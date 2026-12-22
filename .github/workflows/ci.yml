@@ -44,6 +44,9 @@ jobs:
       - name: Tests y cobertura
         run: uv run pytest --cov=src/app --cov-report=xml --cov-fail-under=70
 
+      - name: Cobertura completa del dominio
+        run: uv run coverage report --include="*/domain/*" --fail-under=100
+
   frontend:
     runs-on: ubuntu-latest
     defaults:
