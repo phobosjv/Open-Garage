@@ -158,7 +158,7 @@ personas invitadas (ADR-0015).
   (AC-110). Ahora la reserva al empezar.
 - `slowapi` limita por IP de forma predeterminada y no admite esperas crecientes.
   `itsdangerous` firma cookies, y un identificador aleatorio no necesita firma. Ninguna se
-  usa todavía: se retiran.
+  usaba: retiradas.
 - Las pruebas leían el `.env` y las variables del equipo donde se ejecutan. Con otros valores
   válidos fallaban seis, y podían llegarles claves reales. Ahora solo usan los suyos.
 - El `Makefile` sitúa el comando `backup` dentro del contexto `ops`. Un comando necesita
