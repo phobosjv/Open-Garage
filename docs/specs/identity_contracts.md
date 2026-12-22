@@ -310,6 +310,17 @@ class PagedResult[T]:
     total: int
 ```
 
+`shared/clock.py`
+
+```python
+Clock = Callable[[], datetime]
+
+
+def utc_now() -> datetime: ...
+```
+
+Un caso de uso recibe el reloj al construirse. Así las pruebas pueden adelantar la hora.
+
 `platform/db.py`
 
 | Pieza | Qué hace |
@@ -326,6 +337,9 @@ class ActiveSession:
     session: Session
     account: Account
     workshop: Workshop
+
+    @property
+    def principal(self) -> Principal: ...
 
 
 class WorkshopRepository(Protocol):
@@ -369,6 +383,9 @@ class PasswordHasher(Protocol):
     def needs_rehash(self, password_hash: str) -> bool: ...
 
 
+Fingerprint = Callable[[str], str]
+
+
 class IdentityStore(Protocol):
     """Los repositorios del modulo dentro de una misma transaccion (IDN-R013)."""
 
@@ -390,10 +407,17 @@ IdentityTransaction = Callable[[], AbstractContextManager[IdentityStore]]
 | `AccountRepository.find_by_username` | No pide taller: al entrar aún no se conoce. Solo para el acceso y los comandos del servidor |
 | `AccountRepository.find_owner` | No pide taller: solo para que el `admin` restablezca una contraseña. No devuelve otros roles |
 | `SessionRepository.find_active` | La sesión con su cuenta y su taller. `None` si ha caducado o si alguno está desactivado |
+| `PasswordHasher.verify` | `False` solo si la contraseña es otra. Un hash dañado es un error, no un acceso fallido |
+| `PasswordHasher.needs_rehash` | Si se calculó con un coste distinto del actual. En ese caso se actualiza al entrar |
+| `IdentityTransaction` | Hay dos: una para escribir y otra solo para leer, que no espera a quien escribe. La sesión se comprueba en cada petición con la segunda |
 
 La contraseña se comprueba siempre **fuera** de la transacción: Argon2id tarda décimas de
-segundo y bloquearía las demás escrituras (`PERS-R002`). Las sesiones caducadas y los
-intentos de hace más de 24 horas se limpian al entrar alguien, sin tarea periódica.
+segundo y bloquearía las demás escrituras (`PERS-R002`). Después se vuelve a leer la cuenta.
+Si entre tanto la han restablecido o desactivado, no se entra, y un cambio de contraseña a
+medias no se guarda.
+
+Las sesiones caducadas y los intentos de hace más de 24 horas se limpian al entrar alguien,
+sin tarea periódica.
 
 ## Comandos del servidor
 
@@ -449,7 +473,7 @@ código 1.
 
 | Evento | Cuándo | Datos |
 |---|---|---|
-| `login_failed` | Acceso fallido | `account_id`, si la cuenta existe |
+| `login_failed` | Acceso fallido, o contraseña actual incorrecta al cambiarla | `account_id`, si la cuenta existe |
 | `login_throttled` | Intento durante la espera | `account_id`, si la cuenta existe |
 
 Nunca se anota el nombre escrito (`IDN-R011`).

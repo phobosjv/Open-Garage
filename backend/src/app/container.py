@@ -7,15 +7,18 @@ y se pasan explicitamente a los casos de uso.
 
 from __future__ import annotations
 
-from functools import cached_property
+from functools import cached_property, partial
 
 from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
 from app.contexts.identity.adapters.repositories import identity_transaction
+from app.contexts.identity.adapters.security import Argon2PasswordHasher, hmac_fingerprint
+from app.contexts.identity.application.access import Access
 from app.contexts.identity.ports.repositories import IdentityTransaction
-from app.platform.db import create_db_engine, create_session_factory
+from app.platform.db import create_db_engine, create_session_factory, unit_of_work
+from app.shared.clock import utc_now
 
 
 class Container:
@@ -34,4 +37,18 @@ class Container:
 
     @cached_property
     def identity_transaction(self) -> IdentityTransaction:
+        return identity_transaction(partial(unit_of_work, self.session_factory))
+
+    @cached_property
+    def identity_reading(self) -> IdentityTransaction:
         return identity_transaction(self.session_factory)
+
+    @cached_property
+    def access(self) -> Access:
+        return Access(
+            write=self.identity_transaction,
+            read=self.identity_reading,
+            hasher=Argon2PasswordHasher(),
+            fingerprint=hmac_fingerprint(self.settings.secret_key.get_secret_value()),
+            clock=utc_now,
+        )

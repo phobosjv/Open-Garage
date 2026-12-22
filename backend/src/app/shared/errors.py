@@ -6,6 +6,9 @@ con el formato uniforme de API-R003. El dominio nunca conoce codigos HTTP.
 
 from __future__ import annotations
 
+import math
+from datetime import timedelta
+
 
 class DomainError(Exception):
     """Raiz de todos los errores de negocio."""
@@ -40,6 +43,40 @@ class PermissionDeniedError(DomainError):
     """El usuario no tiene permiso para esta operacion."""
 
     code = "permission_denied"
+
+
+class UnauthenticatedError(DomainError):
+    """No hay sesion, ha caducado o se ha cerrado."""
+
+    code = "unauthenticated"
+
+    def __init__(self) -> None:
+        super().__init__("Tu sesión ha terminado. Vuelve a entrar.")
+
+
+class InvalidCredentialsError(DomainError):
+    """Acceso fallido. No admite otro mensaje: el motivo no se revela (IDN-R009)."""
+
+    code = "invalid_credentials"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Usuario o contraseña incorrectos. Si no la recuerdas, pide que te la restablezcan."
+        )
+
+
+class TooManyAttemptsError(DomainError):
+    """Hay que esperar antes de volver a intentarlo (SEC-R004)."""
+
+    code = "too_many_attempts"
+
+    def __init__(self, wait: timedelta) -> None:
+        minutes = math.ceil(wait / timedelta(minutes=1))
+        super().__init__(
+            "Demasiados intentos. Vuelve a probar en "
+            f"{minutes} {'minuto' if minutes == 1 else 'minutos'}.",
+            {"retry_after_seconds": math.ceil(wait.total_seconds())},
+        )
 
 
 class ServiceUnavailableError(DomainError):

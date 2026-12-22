@@ -2,7 +2,7 @@
 
 - **Contexto:** `identity`
 - **Épica:** `E2`
-- **Estado:** aprobada; implementados el dominio y la persistencia
+- **Estado:** aprobada; implementados el dominio, la persistencia y el acceso, aún sin rutas
 - **ADRs relacionados:** 0009, 0012, 0015, 0016
 
 ## Propósito

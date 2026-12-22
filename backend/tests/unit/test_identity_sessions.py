@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from base64 import urlsafe_b64decode
 from datetime import UTC, datetime, timedelta
 
-from app.contexts.identity.domain.session import Session
+from app.contexts.identity.domain.session import Session, new_token
 
 NOW = datetime(2026, 12, 22, 10, 0, tzinfo=UTC)
 ONE_DAY = timedelta(days=1)
@@ -51,3 +52,11 @@ def test_session_is_extended_once_a_day_at_most() -> None:
 
 def test_session_fingerprint_is_hidden_when_printed() -> None:
     assert "huella-inventada" not in repr(_session())
+
+
+def test_session_token_has_the_agreed_length_and_never_repeats() -> None:
+    """32 bytes aleatorios: no se puede adivinar."""
+    tokens = [new_token() for _ in range(100)]
+
+    assert len(set(tokens)) == len(tokens)
+    assert all(len(urlsafe_b64decode(token + "=")) == 32 for token in tokens)

@@ -14,7 +14,7 @@ from app.contexts.identity.domain.session import Session
 from app.contexts.identity.domain.workshop import Workshop
 from app.shared.audit import AuditLog
 from app.shared.pagination import Page, PagedResult
-from app.shared.principal import Role
+from app.shared.principal import Principal, Role
 
 
 @dataclass(frozen=True)
@@ -22,6 +22,10 @@ class ActiveSession:
     session: Session
     account: Account
     workshop: Workshop
+
+    @property
+    def principal(self) -> Principal:
+        return Principal(self.account.id, self.workshop.id, self.account.role)
 
 
 class WorkshopRepository(Protocol):

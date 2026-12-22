@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+import secrets
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timedelta
 
 LIFETIME = timedelta(days=30)
 # Prolongarla en cada peticion obligaria a escribir en la base de datos en todas.
 EXTEND_EVERY = timedelta(days=1)
+
+TOKEN_BYTES = 32
+
+
+def new_token() -> str:
+    """Lo que va en la cookie. Aqui solo se guarda su huella (IDN-R011)."""
+    return secrets.token_urlsafe(TOKEN_BYTES)
 
 
 @dataclass(frozen=True, kw_only=True)

@@ -6,7 +6,7 @@ anadir un atributo sin su migracion falla en vez de perder el dato.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import asdict
 from datetime import datetime
@@ -15,7 +15,6 @@ import sqlalchemy as sa
 from sqlalchemy.dialects import sqlite
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DbSession
-from sqlalchemy.orm import sessionmaker
 
 from app.contexts.identity.adapters.tables import (
     AccountRow,
@@ -37,7 +36,7 @@ from app.contexts.identity.ports.repositories import (
     WorkshopRepository,
 )
 from app.platform.audit import SqlAuditLog
-from app.platform.db import fetch_page, unit_of_work
+from app.platform.db import fetch_page
 from app.shared.audit import AuditLog
 from app.shared.errors import ConflictError, NotFoundError
 from app.shared.pagination import Page, PagedResult
@@ -237,10 +236,14 @@ class SqlIdentityStore:
         self.audit: AuditLog = SqlAuditLog(db)
 
 
-def identity_transaction(session_factory: sessionmaker[DbSession]) -> IdentityTransaction:
+def identity_transaction(
+    open_session: Callable[[], AbstractContextManager[DbSession]],
+) -> IdentityTransaction:
+    """De `open_session` depende que sirva para escribir o solo para leer."""
+
     @contextmanager
     def transaction() -> Iterator[IdentityStore]:
-        with unit_of_work(session_factory) as db:
+        with open_session() as db:
             yield SqlIdentityStore(db)
 
     return transaction
