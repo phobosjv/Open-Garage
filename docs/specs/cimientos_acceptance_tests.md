@@ -91,6 +91,11 @@
 - **Cuando** llega a la web
 - **Entonces** responde 413 sin pasárselo a la API.
 
+### AC-209 — Actualización interrumpida
+- **Dado** una actualización con varias migraciones que falla o se corta a la mitad
+- **Cuando** se corrige la causa y se vuelve a arrancar
+- **Entonces** se completa sin restaurar la copia, porque la base de datos seguía como estaba.
+
 ## Degradación
 
 ### AC-301 — Sin IA y sin internet
@@ -119,7 +124,7 @@
 |---|---|
 | AC-101, 102, 201, 203, 204, 206, 207 | `backend/tests/` |
 | AC-001, 002, 103, 104, 202, 205, 208, 301 | `scripts/comprobar-docker.sh`; todos salvo AC-002, AC-104 y AC-208, también en `backend/tests/` |
-| AC-003 | `backend/tests/integration/test_migrations.py` |
+| AC-003, AC-209 | `backend/tests/integration/test_migrations.py` |
 | AC-004 | GitHub Actions |
 | AC-401, 402 | A mano, en el mini-PC |
 
@@ -129,7 +134,7 @@
 |---|---|
 | `FND-R001` | AC-201 |
 | `FND-R002` | AC-001, AC-003, AC-101, AC-102 |
-| `FND-R003` | AC-202 |
+| `FND-R003` | AC-202, AC-209 |
 | `FND-R004` | AC-204, AC-206 |
 | `FND-R005` | AC-205 |
 | `FND-R006` | AC-401, AC-402 |

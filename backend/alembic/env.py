@@ -43,12 +43,16 @@ def run_migrations_online() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        # Si no, sqlite3 guarda cada CREATE TABLE en el momento.
+        connect_args={"autocommit": False},
     )
     with connectable.connect() as connection:
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
             render_as_batch=True,  # SQLite necesita batch mode para ALTER TABLE
+            # Todo o nada: una actualizacion cortada a la mitad se puede repetir.
+            transactional_ddl=True,
         )
         with context.begin_transaction():
             context.run_migrations()

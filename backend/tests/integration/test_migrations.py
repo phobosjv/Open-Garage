@@ -26,7 +26,7 @@ depends_on = None
 
 
 def upgrade() -> None:
-    op.execute("{sql}")
+    {upgrade}
 
 
 def downgrade() -> None:
@@ -44,9 +44,10 @@ def script_dir(tmp_path: Path) -> Path:
     return target
 
 
-def _add_revision(script_dir: Path, revision: str, previous: str | None, sql: str) -> None:
+def _add_revision(script_dir: Path, revision: str, previous: str | None, *sql: str) -> None:
     path = script_dir / "versions" / f"{revision}.py"
-    path.write_text(REVISION.format(revision=revision, previous=previous, sql=sql))
+    upgrade = "\n    ".join(f'op.execute("{each}")' for each in sql)
+    path.write_text(REVISION.format(revision=revision, previous=previous, upgrade=upgrade))
 
 
 def _revision(settings: Settings) -> str | None:
@@ -116,6 +117,24 @@ def test_failed_migration_keeps_the_copy(settings: Settings, script_dir: Path) -
 
     assert _revision(settings) == "0001"
     assert len(_copies(settings)) == 1
+
+
+def test_failed_update_changes_nothing_and_can_be_repeated(
+    settings: Settings, script_dir: Path
+) -> None:
+    """AC-209: la segunda falla cuando la primera ya esta y ella misma va por la mitad."""
+    migrate(settings, script_dir)
+    _add_revision(script_dir, "0002", "0001", "CREATE TABLE first (id INTEGER)")
+    create, wrong = "CREATE TABLE second (id INTEGER)", "INSERT INTO no_existe VALUES (1)"
+    _add_revision(script_dir, "0003", "0002", create, wrong)
+
+    with pytest.raises(OperationalError):
+        migrate(settings, script_dir)
+    assert _revision(settings) == "0001"
+
+    _add_revision(script_dir, "0003", "0002", create)
+    migrate(settings, script_dir)
+    assert _revision(settings) == "0003"
 
 
 def test_failed_migration_stops_startup(

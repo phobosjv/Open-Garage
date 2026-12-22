@@ -45,7 +45,7 @@ Situación antes de E1:
 |---|---|
 | `FND-R001` | Con una configuración inválida, la aplicación no arranca. El mensaje nombra la variable y nunca muestra su valor. |
 | `FND-R002` | Las migraciones se aplican una sola vez por arranque, antes que la API y el worker, y con copia previa de la base de datos si hay cambios pendientes. |
-| `FND-R003` | Si una migración falla, ni la API ni el worker arrancan, y la copia previa se conserva. |
+| `FND-R003` | Si una migración falla, ni la API ni el worker arrancan, y la copia previa se conserva. La base de datos se queda como estaba antes de actualizar. |
 | `FND-R004` | Todo error sale con el formato de `API-R003`. Un error inesperado devuelve un identificador de petición, nunca el detalle interno. |
 | `FND-R005` | Los registros no incluyen los parámetros de la dirección, el cuerpo, las cookies ni las cabeceras de autenticación: una búsqueda puede contener una matrícula o un nombre. |
 | `FND-R006` | Solo se publica la web, y solo en el propio equipo. La API, el worker y Ollama no son accesibles desde la red. |
