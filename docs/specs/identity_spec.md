@@ -159,6 +159,8 @@ personas invitadas (ADR-0015).
 - `slowapi` limita por IP de forma predeterminada y no admite esperas crecientes.
   `itsdangerous` firma cookies, y un identificador aleatorio no necesita firma. Ninguna se
   usa todavía: se retiran.
+- Las pruebas leían el `.env` y las variables del equipo donde se ejecutan. Con otros valores
+  válidos fallaban seis, y podían llegarles claves reales. Ahora solo usan los suyos.
 - El `Makefile` sitúa el comando `backup` dentro del contexto `ops`. Un comando necesita
   `container.py`, que importa todos los contextos, y ahí rompe `ARCH-R002` (comprobado con
   `import-linter`). Los comandos van en `app/cli.py`, junto a `main.py`, y E11 debe hacer lo mismo.

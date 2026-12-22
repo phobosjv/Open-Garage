@@ -17,8 +17,15 @@ from app.platform.db import create_db_engine, create_session_factory
 
 
 @pytest.fixture
-def settings(tmp_path: Path) -> Settings:
+def settings(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Settings:
+    """Sin el .env ni las variables del equipo.
+
+    Cambiarian el resultado, y entre ellas puede haber claves reales.
+    """
+    for name in Settings.model_fields:
+        monkeypatch.delenv(name.upper(), raising=False)
     return Settings(
+        _env_file=None,
         secret_key="clave-de-pruebas-suficientemente-larga-000000",
         database_path=tmp_path / "test.db",
         storage_root=tmp_path / "storage",
