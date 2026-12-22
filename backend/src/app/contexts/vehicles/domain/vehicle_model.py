@@ -14,7 +14,18 @@ from app.contexts.vehicles.domain.values import (
     invalid,
     valid_name,
 )
+from app.shared.errors import ConflictError, NotFoundError
 from app.shared.ids import new_id
+
+
+class ModelNotFoundError(NotFoundError):
+    def __init__(self) -> None:
+        super().__init__("No se encontró el modelo")
+
+
+class ModelAlreadyExistsError(ConflictError):
+    def __init__(self) -> None:
+        super().__init__("Ese modelo ya existe")
 
 
 class VehicleKind(StrEnum):
@@ -100,6 +111,10 @@ class VehicleModel:
         return comparable(self.name)
 
     @property
+    def engine_code_key(self) -> str | None:
+        return None if self.engine_code is None else comparable(self.engine_code)
+
+    @property
     def identity_key(self) -> str:
         """Dos modelos con la misma son el mismo. El tipo no cuenta (VEH-R003)."""
         parts = (
@@ -110,7 +125,7 @@ class VehicleModel:
             self.fuel.value,
             self.displacement_cc,
             self.power_cv,
-            None if self.engine_code is None else comparable(self.engine_code),
+            self.engine_code_key,
         )
         return "|".join("" if part is None else str(part) for part in parts)
 

@@ -267,6 +267,7 @@ VehiclesTransaction = Callable[[], AbstractContextManager[VehiclesStore]]
 | | `engine_code` | TEXT | Sí | |
 | | `brand_key` | TEXT | No | Índice. La marca en minúsculas, sin tildes, espacios ni signos, salvo el `+` |
 | | `name_key` | TEXT | No | El nombre, igual |
+| | `engine_code_key` | TEXT | Sí | El código de motor, igual |
 | | `identity_key` | TEXT | No | Único. Todo lo que identifica al modelo (`VEH-R003`) |
 | `vehicle_unit` | `id` | TEXT | No | Clave primaria, UUID |
 | | `workshop_id` | TEXT | No | Clave ajena a `workshop` |

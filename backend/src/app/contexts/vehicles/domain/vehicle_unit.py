@@ -8,6 +8,7 @@ from datetime import datetime
 from typing import TypedDict
 
 from app.contexts.vehicles.domain.values import FIRST_YEAR, ensure_between, invalid, valid_text
+from app.shared.errors import ConflictError, NotFoundError
 from app.shared.ids import new_id
 
 MAX_PLATE_LENGTH = 15
@@ -15,6 +16,20 @@ MAX_NOTES_LENGTH = 2_000
 MAX_MILEAGE_KM = 9_999_999
 
 _VIN = re.compile(r"[A-HJ-NPR-Z0-9]{17}")
+
+
+class UnitNotFoundError(NotFoundError):
+    """El mismo aviso si no existe que si es de otro taller (WKS-R004)."""
+
+    def __init__(self) -> None:
+        super().__init__("No se encontró el coche")
+
+
+class VinTakenError(ConflictError):
+    """Solo se compara dentro del taller: de otro no se dice nada (WKS-R004)."""
+
+    def __init__(self) -> None:
+        super().__init__("Ya tienes un coche con ese VIN", {"fields": ["vin"]})
 
 
 class UnitChanges(TypedDict, total=False):
