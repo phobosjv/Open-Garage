@@ -7,6 +7,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+import app.container  # noqa: F401 - registra en Base las tablas de todos los contextos
 from app.config import get_settings
 from app.platform.db import Base
 

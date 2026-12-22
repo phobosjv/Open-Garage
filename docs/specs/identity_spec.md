@@ -2,7 +2,7 @@
 
 - **Contexto:** `identity`
 - **Épica:** `E2`
-- **Estado:** aprobada; implementada la capa de dominio
+- **Estado:** aprobada; implementados el dominio y la persistencia
 - **ADRs relacionados:** 0009, 0012, 0015, 0016
 
 ## Propósito

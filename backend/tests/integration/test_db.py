@@ -4,13 +4,17 @@ from __future__ import annotations
 
 import sqlite3
 from contextlib import closing
+from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import Column, MetaData, Table, insert, select, text
+from sqlalchemy.exc import StatementError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
-from app.platform.db import BUSY_TIMEOUT_MS, unit_of_work
+from app.platform.db import BUSY_TIMEOUT_MS, UtcDateTime, unit_of_work
+
+MOMENT = Table("moment", MetaData(), Column("at", UtcDateTime))
 
 
 def _count(session_factory: sessionmaker[Session]) -> int:
@@ -82,3 +86,27 @@ def test_reading_session_does_not_see_later_changes(
         writer.execute(text("INSERT INTO sample (id) VALUES (1)"))
 
     assert db_session.execute(count).scalar_one() == before
+
+
+def test_date_is_stored_in_utc_and_read_with_its_timezone(
+    session_factory: sessionmaker[Session],
+) -> None:
+    in_madrid = datetime(2026, 12, 22, 0, 30, 0, 123456, tzinfo=timezone(timedelta(hours=1)))
+
+    with unit_of_work(session_factory) as session:
+        MOMENT.create(session.connection())
+        session.execute(insert(MOMENT).values(at=in_madrid))
+        stored = session.execute(text("SELECT at FROM moment")).scalar_one()
+        read = session.execute(select(MOMENT.c.at)).scalar_one()
+
+    assert stored == "2026-12-21 23:30:00.123456"
+    assert (read, read.tzinfo) == (in_madrid, UTC)
+
+
+def test_date_without_timezone_is_rejected(session_factory: sessionmaker[Session]) -> None:
+    with (
+        pytest.raises(StatementError, match="Fecha sin zona horaria"),
+        unit_of_work(session_factory) as session,
+    ):
+        MOMENT.create(session.connection())
+        session.execute(insert(MOMENT).values(at=datetime(2026, 12, 22, 10, 0)))

@@ -87,9 +87,10 @@ fichero hasta la purga.
 
 ## Auditoría
 
-Se registra en `audit_log`: creación y desactivación de talleres y cuentas, borrado de
-documentos y clientes, cambios en la taxonomía, cambios de configuración, y restauración de
-copias de seguridad. Quién, qué, cuándo. Nunca el contenido del dato sensible.
+Se registra en `audit_log`: creación y desactivación de talleres y cuentas,
+restablecimiento de contraseñas, borrado de documentos y clientes, cambios en la taxonomía,
+cambios de configuración, y restauración de copias de seguridad. Quién, qué, cuándo. Nunca
+el contenido del dato sensible.
 
 ## Copias de seguridad
 

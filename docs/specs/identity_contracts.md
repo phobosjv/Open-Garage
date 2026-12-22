@@ -295,15 +295,39 @@ Acciones de este módulo: `workshop.created`, `workshop.renamed`, `workshop.deac
 `workshop.reactivated`, `account.created`, `account.deactivated`, `account.reactivated` y
 `account.password_reset`.
 
+`shared/pagination.py`
+
+```python
+@dataclass(frozen=True)
+class Page:
+    limit: int = 50  # de 1 a 100; si no, ValidationError
+    offset: int = 0
+
+
+@dataclass(frozen=True)
+class PagedResult[T]:
+    items: Sequence[T]
+    total: int
+```
+
 `platform/db.py`
 
 | Pieza | Qué hace |
 |---|---|
+| `Base` | Raíz de las tablas. Una columna `datetime` se guarda en UTC y se lee con su zona horaria. Una fecha sin zona se rechaza |
 | `unit_of_work` | Transacción de escritura. Reserva la escritura al empezar: lo que se lee dentro no lo cambia nadie hasta que termina. No se anida |
+| `fetch_page` | Las filas de una página y el total |
 
 ## Puertos
 
 ```python
+@dataclass(frozen=True)
+class ActiveSession:
+    session: Session
+    account: Account
+    workshop: Workshop
+
+
 class WorkshopRepository(Protocol):
     def add(self, workshop: Workshop) -> None: ...
     def update(self, workshop: Workshop) -> None: ...
@@ -358,11 +382,10 @@ class IdentityStore(Protocol):
 IdentityTransaction = Callable[[], AbstractContextManager[IdentityStore]]
 ```
 
-`Page` y `PagedResult` viven en `shared/pagination.py`.
-
 | Método | Qué garantiza |
 |---|---|
 | `add` y `update` de talleres y cuentas | `ConflictError` si el nombre está ocupado. Lo decide el índice único, no una consulta previa |
+| `update` de talleres y cuentas | `NotFoundError` si no existe. Una cuenta se busca en su taller: no sirve para tocar la de otro ni para cambiarla de taller |
 | `AccountRepository.get`, `list_page` | Solo ven el taller indicado (`WKS-R003`) |
 | `AccountRepository.find_by_username` | No pide taller: al entrar aún no se conoce. Solo para el acceso y los comandos del servidor |
 | `AccountRepository.find_owner` | No pide taller: solo para que el `admin` restablezca una contraseña. No devuelve otros roles |

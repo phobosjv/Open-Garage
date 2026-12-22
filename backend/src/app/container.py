@@ -10,9 +10,12 @@ from __future__ import annotations
 from functools import cached_property
 
 from sqlalchemy import Engine
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
-from app.platform.db import create_db_engine
+from app.contexts.identity.adapters.repositories import identity_transaction
+from app.contexts.identity.ports.repositories import IdentityTransaction
+from app.platform.db import create_db_engine, create_session_factory
 
 
 class Container:
@@ -24,3 +27,11 @@ class Container:
     @cached_property
     def engine(self) -> Engine:
         return create_db_engine(self.settings.database_url, self.settings.database_path.parent)
+
+    @cached_property
+    def session_factory(self) -> sessionmaker[Session]:
+        return create_session_factory(self.engine)
+
+    @cached_property
+    def identity_transaction(self) -> IdentityTransaction:
+        return identity_transaction(self.session_factory)

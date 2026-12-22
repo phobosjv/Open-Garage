@@ -7,13 +7,29 @@ mientras ejecuta OCR.
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import Any, override
 
-from sqlalchemy import Connection, Engine, MetaData, create_engine, event
+from sqlalchemy import (
+    Connection,
+    DateTime,
+    Dialect,
+    Engine,
+    MetaData,
+    Select,
+    Text,
+    TypeDecorator,
+    create_engine,
+    event,
+    func,
+    select,
+)
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+
+from app.shared.pagination import Page, PagedResult
 
 BUSY_TIMEOUT_MS = 10_000
 
@@ -29,10 +45,34 @@ NAMING_CONVENTION = {
 _BEGIN_OPTION = "sqlite_begin"
 
 
+class UtcDateTime(TypeDecorator[datetime]):
+    """SQLite no guarda la zona horaria: se guarda en UTC y se devuelve indicandola."""
+
+    impl = DateTime
+    cache_ok = True
+
+    @override
+    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        if value is None:
+            return None
+        if value.tzinfo is None:
+            raise ValueError("Fecha sin zona horaria")
+        return value.astimezone(UTC).replace(tzinfo=None)
+
+    @override
+    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        return None if value is None else value.replace(tzinfo=UTC)
+
+
+# Asi ninguna tabla tiene que acordarse de guardar las fechas en UTC.
+COLUMN_TYPES = {str: Text, datetime: UtcDateTime}
+
+
 class Base(DeclarativeBase):
     """Raiz de los modelos ORM de todos los contextos."""
 
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
+    type_annotation_map = COLUMN_TYPES
 
 
 def _configure_connection(dbapi_connection: Any, _record: Any) -> None:
@@ -83,3 +123,12 @@ def unit_of_work(session_factory: sessionmaker[Session]) -> Iterator[Session]:
         raise
     finally:
         session.close()
+
+
+def fetch_page[Row, Entity](
+    session: Session, query: Select[Row], page: Page, to_entity: Callable[[Row], Entity]
+) -> PagedResult[Entity]:
+    """El orden de `query` no puede tener empates: una fila saldria en dos paginas."""
+    count = select(func.count()).select_from(query.order_by(None).subquery())
+    rows = session.scalars(query.limit(page.limit).offset(page.offset))
+    return PagedResult([to_entity(row) for row in rows], session.execute(count).scalar_one())
