@@ -42,7 +42,7 @@ NAMING_CONVENTION = {
     "ck": "ck_%(table_name)s_%(constraint_name)s",
 }
 
-_BEGIN_OPTION = "sqlite_begin"
+_WRITES = "app_writes"
 
 
 class UtcDateTime(TypeDecorator[datetime]):
@@ -87,7 +87,10 @@ def _configure_connection(dbapi_connection: Any, _record: Any) -> None:
 
 
 def _begin(connection: Connection) -> None:
-    connection.exec_driver_sql(connection.get_execution_options().get(_BEGIN_OPTION, "BEGIN"))
+    writes = connection.get_execution_options().get(_WRITES, False)
+    # Fuera de unit_of_work nadie confirma los cambios: mejor un error que perderlos.
+    connection.exec_driver_sql(f"PRAGMA query_only={'OFF' if writes else 'ON'}")
+    connection.exec_driver_sql("BEGIN IMMEDIATE" if writes else "BEGIN")
 
 
 def create_db_engine(database_url: str, storage_dir: Path | None = None) -> Engine:
@@ -115,7 +118,7 @@ def unit_of_work(session_factory: sessionmaker[Session]) -> Iterator[Session]:
     """
     session = session_factory()
     try:
-        session.connection(execution_options={_BEGIN_OPTION: "BEGIN IMMEDIATE"})
+        session.connection(execution_options={_WRITES: True})
         yield session
         session.commit()
     except Exception:

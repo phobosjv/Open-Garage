@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import Column, MetaData, Table, insert, select, text
-from sqlalchemy.exc import StatementError
+from sqlalchemy.exc import OperationalError, StatementError
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
@@ -110,3 +110,10 @@ def test_date_without_timezone_is_rejected(session_factory: sessionmaker[Session
     ):
         MOMENT.create(session.connection())
         session.execute(insert(MOMENT).values(at=datetime(2026, 12, 22, 10, 0)))
+
+
+@pytest.mark.usefixtures("sample_table")
+def test_writing_outside_a_unit_of_work_is_rejected(session_factory: sessionmaker[Session]) -> None:
+    """Nadie confirmaria el cambio: sin este error, se perderia sin avisar."""
+    with pytest.raises(OperationalError, match="readonly"), session_factory() as session:
+        session.execute(text("INSERT INTO sample (id) VALUES (1)"))

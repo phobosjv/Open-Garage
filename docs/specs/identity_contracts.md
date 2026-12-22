@@ -315,7 +315,7 @@ class PagedResult[T]:
 | Pieza | Qué hace |
 |---|---|
 | `Base` | Raíz de las tablas. Una columna `datetime` se guarda en UTC y se lee con su zona horaria. Una fecha sin zona se rechaza |
-| `unit_of_work` | Transacción de escritura. Reserva la escritura al empezar: lo que se lee dentro no lo cambia nadie hasta que termina. No se anida |
+| `unit_of_work` | Transacción de escritura. Fuera de ella, SQLite rechaza cualquier cambio. Reserva la escritura al empezar: lo que se lee dentro no lo cambia nadie hasta que termina. No se anida |
 | `fetch_page` | Las filas de una página y el total |
 
 ## Puertos
