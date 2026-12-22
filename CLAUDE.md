@@ -112,7 +112,7 @@ taller-docs/
 ├── backend/
 │   ├── alembic/
 │   ├── src/app/
-│   │   ├── main.py · config.py · container.py
+│   │   ├── main.py · cli.py · config.py · container.py
 │   │   ├── shared/         # errores, eventos, tipos comunes
 │   │   ├── platform/       # db, migraciones, auditoría, http, sesión, estado, filestore, ocr, llm, logging
 │   │   ├── contexts/<ctx>/{domain,application,ports,adapters}

@@ -2,8 +2,8 @@
 
 - **Contexto:** `identity`
 - **Épica:** `E2`
-- **Estado:** aprobada; implementados el dominio, la persistencia y el acceso, con sus rutas.
-  Faltan la gestión de talleres y cuentas y los comandos del servidor
+- **Estado:** aprobada; implementados el dominio, la persistencia, el acceso con sus rutas y
+  los comandos del servidor. Falta la gestión de talleres y cuentas
 - **ADRs relacionados:** 0009, 0012, 0015, 0016
 
 ## Propósito
@@ -161,7 +161,7 @@ personas invitadas (ADR-0015).
   usa todavía: se retiran.
 - El `Makefile` sitúa el comando `backup` dentro del contexto `ops`. Un comando necesita
   `container.py`, que importa todos los contextos, y ahí rompe `ARCH-R002` (comprobado con
-  `import-linter`). Los comandos irán en `app/cli.py`, junto a `main.py`, y E11 debe hacer lo mismo.
+  `import-linter`). Los comandos van en `app/cli.py`, junto a `main.py`, y E11 debe hacer lo mismo.
 
 Al implementar E2 cambian también `README.md` (crear el administrador), la estructura de
 `CLAUDE.md` (`cli.py`) y la tabla de errores de `cimientos_contracts.md`.

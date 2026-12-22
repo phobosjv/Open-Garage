@@ -49,6 +49,14 @@
   esa cuenta.
 - **Y** `audit_log` guarda quién lo hizo, sobre qué cuenta y cuándo.
 
+### AC-009 — Recuperar la contraseña del administrador
+- **Dado** un `admin` que la ha olvidado, con una sesión abierta y en espera por accesos
+  fallidos
+- **Cuando** se ejecuta `reset-admin-password` y se escribe una nueva
+- **Entonces** entra con ella sin esperar, la anterior deja de valer y la sesión que tenía
+  abierta se ha cerrado.
+- **Y** `audit_log` guarda sobre qué cuenta y cuándo, sin autor.
+
 ## Casos límite
 
 ### AC-101 — Caducidad por falta de uso
@@ -175,6 +183,16 @@
 - **Cuando** termina
 - **Entonces** explica el motivo, sale con código 1 y no ha creado ni la cuenta ni el taller.
 
+### AC-213 — Recuperar una cuenta que no es de administrador
+- **Dado** `reset-admin-password` con el nombre de un `owner`, o con uno que no existe
+- **Cuando** termina
+- **Entonces** explica el motivo, sale con código 1 y no ha cambiado ninguna contraseña.
+
+### AC-214 — La contraseña no se puede ocultar
+- **Dado** cualquiera de los dos comandos, sin un terminal
+- **Cuando** toca escribir la contraseña
+- **Entonces** no la pide, explica el motivo, sale con código 1 y no guarda nada.
+
 ## Degradación
 
 ### AC-301 — Sin IA y sin internet
@@ -205,10 +223,10 @@
 | `IDN-R001` | AC-006, AC-205 |
 | `IDN-R002` | AC-102, AC-108, AC-206 |
 | `IDN-R003` | AC-004, AC-006, AC-209 |
-| `IDN-R004` | AC-001, AC-208, AC-212 |
+| `IDN-R004` | AC-001, AC-009, AC-208, AC-212, AC-213 |
 | `IDN-R005` | AC-004, AC-005, AC-105 |
 | `IDN-R006` | AC-008, AC-208 |
-| `IDN-R007` | AC-007, AC-008, AC-106, AC-107 |
+| `IDN-R007` | AC-007, AC-008, AC-009, AC-106, AC-107 |
 | `IDN-R008` | AC-106, AC-107 |
 | `IDN-R009` | AC-104, AC-201 |
 | `IDN-R010` | AC-103, AC-104, AC-110 |
@@ -217,7 +235,7 @@
 | `IDN-R013` | AC-008, AC-211 |
 | `IDN-R014` | AC-101 |
 | `IDN-R015` | AC-207 |
-| `SEC-R001` | AC-210 |
+| `SEC-R001` | AC-210, AC-214 |
 | `SEC-R002` | AC-002, AC-003 |
 | `SEC-R003` | AC-004, AC-006 |
 | `SEC-R004` | AC-103, AC-110 |
@@ -228,4 +246,4 @@
 | `API-R004` | AC-109 |
 | `ARCH-R008` | AC-301 |
 | `ARCH-R009` | AC-401 |
-| `DATA-R009` | AC-008, AC-211 |
+| `DATA-R009` | AC-008, AC-009, AC-211 |

@@ -441,9 +441,11 @@ docker compose exec api python -m app.cli reset-admin-password
 | `create-admin` | Nombre del taller, usuario y contraseña, dos veces | Crea el taller y su cuenta `admin` |
 | `reset-admin-password` | Usuario de una cuenta `admin` y contraseña nueva, dos veces | Cambia la contraseña, cierra sus sesiones y anula la espera |
 
+Puede haber varios administradores: cada `create-admin` crea otro taller con el suyo.
+
 La contraseña se escribe sin que se vea y no se admite como argumento: quedaría en el
-historial del terminal. Si algo no es válido, no se guarda nada y el comando termina con
-código 1.
+historial del terminal. Donde no se puede ocultar, por ejemplo con `docker compose exec -T`,
+el comando se niega a pedirla. Si algo no es válido, no se guarda nada y termina con código 1.
 
 ## Esquema de datos
 

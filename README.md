@@ -44,10 +44,19 @@ mkdir -p data/storage data/backups
 sudo chown -R 1000:1000 data
 
 docker compose up -d --build
+
+# Crea tu taller y tu cuenta de administrador. La contraseña no se ve al escribirla.
+docker compose exec api python -m app.cli create-admin
 ```
 
 La aplicación queda en `http://localhost:8080`, solo desde ese equipo. La base de datos se
 actualiza sola al arrancar, con una copia previa si hay cambios.
+
+Si olvidas la contraseña de administrador, ponle otra desde el propio equipo:
+
+```bash
+docker compose exec api python -m app.cli reset-admin-password
+```
 
 ### Con asistente de IA
 
@@ -71,11 +80,22 @@ todos los usuarios se carga a tu cuenta. Lee antes
 
 ### Desarrollo local sin contenedores
 
-```bash
-cd backend && uv sync --all-extras && uv run alembic upgrade head
-uv run uvicorn app.main:create_app --factory --no-access-log --reload --app-dir src
+Necesita el mismo `.env`, con tu `SECRET_KEY`. Las órdenes sirven también en PowerShell.
 
-cd ../frontend && npm ci && npm run dev
+```bash
+cd backend
+uv sync --all-extras
+uv run alembic upgrade head
+uv run python -m app.cli create-admin
+uv run uvicorn app.main:create_app --factory --no-access-log --reload --app-dir src
+```
+
+En otro terminal:
+
+```bash
+cd frontend
+npm ci
+npm run dev
 ```
 
 La documentación interactiva de la API está en `http://localhost:8000/api/docs`, solo en
