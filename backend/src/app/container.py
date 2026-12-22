@@ -20,6 +20,8 @@ from app.contexts.identity.application.admin_accounts import AdminAccounts
 from app.contexts.identity.application.management import Accounts, Workshops
 from app.contexts.identity.ports.repositories import IdentityTransaction
 from app.contexts.identity.ports.security import Fingerprint, PasswordHasher
+from app.contexts.taxonomy.adapters.repositories import taxonomy_transaction
+from app.contexts.taxonomy.ports.repositories import TaxonomyTransaction
 from app.platform.db import create_db_engine, create_session_factory, unit_of_work
 from app.shared.clock import Clock, utc_now
 
@@ -97,3 +99,11 @@ class Container:
             fingerprint=self.fingerprint,
             clock=self.clock,
         )
+
+    @cached_property
+    def taxonomy_transaction(self) -> TaxonomyTransaction:
+        return taxonomy_transaction(partial(unit_of_work, self.session_factory))
+
+    @cached_property
+    def taxonomy_reading(self) -> TaxonomyTransaction:
+        return taxonomy_transaction(self.session_factory)

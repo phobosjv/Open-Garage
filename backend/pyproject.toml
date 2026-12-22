@@ -34,6 +34,8 @@ dev = [
     "import-linter>=2.1",
     "schemathesis>=3.38",
     "types-Pillow",
+    # Alembic pone la fecha a cada migracion, y Windows no trae las zonas horarias.
+    "tzdata>=2024.2; sys_platform == 'win32'",
 ]
 
 [build-system]
