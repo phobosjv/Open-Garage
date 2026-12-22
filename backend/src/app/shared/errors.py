@@ -79,6 +79,15 @@ class TooManyAttemptsError(DomainError):
         )
 
 
+class PasswordChangeRequiredError(DomainError):
+    """La contrasena temporal sigue sin cambiarse (IDN-R005)."""
+
+    code = "password_change_required"
+
+    def __init__(self) -> None:
+        super().__init__("Antes de seguir, cambia la contraseña temporal.")
+
+
 class ServiceUnavailableError(DomainError):
     """Un servicio opcional no esta disponible (ARCH-R008).
 

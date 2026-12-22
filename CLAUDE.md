@@ -114,7 +114,7 @@ taller-docs/
 │   ├── src/app/
 │   │   ├── main.py · config.py · container.py
 │   │   ├── shared/         # errores, eventos, tipos comunes
-│   │   ├── platform/       # db, migraciones, auditoría, http, estado, filestore, ocr, llm, logging
+│   │   ├── platform/       # db, migraciones, auditoría, http, sesión, estado, filestore, ocr, llm, logging
 │   │   ├── contexts/<ctx>/{domain,application,ports,adapters}
 │   │   └── worker/         # poller de cola + handlers
 │   └── tests/{unit,integration,contract,e2e}

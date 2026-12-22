@@ -10,8 +10,12 @@ Este es el primer módulo con rutas propias, así que fija lo que seguirán los 
   `GET /health/ready`. En desarrollo, también están abiertas `/api/docs` y
   `/api/openapi.json`.
 - **Cuerpos.** Un campo que no esté en el contrato se rechaza con 422. Así nadie puede colar
-  un `workshop_id` (`WKS-R002`).
+  un `workshop_id` (`WKS-R002`). Un cuerpo que no es JSON se rechaza aunque no haya sesión,
+  porque se lee antes de comprobarla.
 - **Fechas.** En UTC, con formato ISO 8601.
+- **Esquema OpenAPI** (`API-R001`). Está congelado en `backend/tests/contract/openapi.json`.
+  Si cambia, falla `test_openapi.py`. Para aceptar el cambio se borra ese fichero, se ejecuta
+  la prueba, que lo vuelve a crear, y se revisa la diferencia.
 - **Paginación** (`API-R004`). Parámetros `limit`, de 1 a 100 y 50 por defecto, y `offset`,
   desde 0. Toda colección responde así:
 
@@ -115,6 +119,7 @@ días y, según `SESSION_COOKIE_SECURE`, `Secure`.
 | Código | `error.code` | Cuándo |
 |---|---|---|
 | 401 | `invalid_credentials` | Usuario inexistente, contraseña incorrecta, cuenta o taller desactivados, o contraseña temporal caducada |
+| 422 | `validation_error` | Falta un campo, sobra alguno o pasa de 512 caracteres. No cuenta como acceso fallido |
 | 429 | `too_many_attempts` | Hay que esperar, aunque la contraseña sea correcta |
 
 - El intento se anota **antes** de comprobar la contraseña, para que varios a la vez no se
@@ -129,7 +134,7 @@ Quién soy. **200**, con el mismo cuerpo que al entrar.
 
 La sesión se prolonga con el uso. Se anota como mucho una vez al día, para no escribir en
 cada petición, y entonces la respuesta vuelve a enviar la cookie. Esto vale para cualquier
-ruta, no solo para esta.
+ruta, no solo para esta, y también si responde con un error.
 
 ### `DELETE /api/v1/sessions/current`
 
@@ -147,7 +152,7 @@ Cambiar mi contraseña, también la temporal.
 
 | Código | `error.code` | Cuándo |
 |---|---|---|
-| 422 | `validation_error` | La actual no es correcta o la nueva no vale. `details.fields` dice cuál |
+| 422 | `validation_error` | La actual no es correcta o la nueva no vale. `details.fields` dice cuál: `body.current_password` o `body.new_password` |
 | 429 | `too_many_attempts` | Los fallos con la contraseña actual cuentan como accesos fallidos |
 
 ### `GET /api/v1/accounts`
@@ -237,9 +242,6 @@ Renombrar, desactivar o reactivar. Admite uno de los dos campos o ambos.
 Responsables de un taller, para poder restablecer su contraseña. **200**, colección de
 cuentas `owner`. No incluye las `user`. Si el taller no existe, 404 `not_found`.
 
-Al implementar estas rutas, su esquema OpenAPI se congela en una prueba de contrato
-(`API-R001`).
-
 ## Lo que usan los demás módulos
 
 `shared/principal.py`
@@ -266,11 +268,19 @@ class Principal:
 
 | Dependencia de FastAPI | Qué da |
 |---|---|
-| `current_principal` | El `Principal` de la petición |
+| `current_principal` | El `Principal` de la petición. Si la ruta no exige sesión, falla |
 | `require_role(*roles)` | Lo mismo, o 403 si su rol no está en la lista |
 
-`create_app` cuelga las rutas de todos los módulos de un router que exige sesión y contraseña
-definitiva (`IDN-R012`). Un módulo no tiene que acordarse de protegerlas.
+`create_app` cuelga las rutas de todos los módulos de `protected_router`, que exige sesión y
+contraseña definitiva (`IDN-R012`). Un módulo no tiene que acordarse de protegerlas.
+
+`platform/http.py`
+
+| Pieza | Qué hace |
+|---|---|
+| `API_PREFIX` | `/api/v1`. Cada módulo lo pone en su propio router: si se añadiera al colgarlo, el registro de peticiones lo perdería |
+| `ERROR_RESPONSES` | El formato de error, para que cada router lo publique en el esquema OpenAPI |
+| `fields_in_body` | Traduce los nombres de campo del dominio a los del cuerpo de la petición |
 
 `shared/audit.py`
 

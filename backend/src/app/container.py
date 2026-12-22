@@ -17,15 +17,26 @@ from app.contexts.identity.adapters.repositories import identity_transaction
 from app.contexts.identity.adapters.security import Argon2PasswordHasher, hmac_fingerprint
 from app.contexts.identity.application.access import Access
 from app.contexts.identity.ports.repositories import IdentityTransaction
+from app.contexts.identity.ports.security import PasswordHasher
 from app.platform.db import create_db_engine, create_session_factory, unit_of_work
-from app.shared.clock import utc_now
+from app.shared.clock import Clock, utc_now
 
 
 class Container:
-    """Contenedor de dependencias. Cada contexto anade aqui sus proveedores."""
+    """Contenedor de dependencias. Cada contexto anade aqui sus proveedores.
 
-    def __init__(self, settings: Settings) -> None:
+    Las pruebas pasan un reloj simulado y un Argon2id barato. Todo lo demas es lo real.
+    """
+
+    def __init__(
+        self,
+        settings: Settings,
+        clock: Clock = utc_now,
+        password_hasher: PasswordHasher | None = None,
+    ) -> None:
         self.settings = settings
+        self.clock = clock
+        self.password_hasher = password_hasher or Argon2PasswordHasher()
 
     @cached_property
     def engine(self) -> Engine:
@@ -48,7 +59,7 @@ class Container:
         return Access(
             write=self.identity_transaction,
             read=self.identity_reading,
-            hasher=Argon2PasswordHasher(),
+            hasher=self.password_hasher,
             fingerprint=hmac_fingerprint(self.settings.secret_key.get_secret_value()),
-            clock=utc_now,
+            clock=self.clock,
         )

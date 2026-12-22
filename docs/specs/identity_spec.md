@@ -2,7 +2,8 @@
 
 - **Contexto:** `identity`
 - **Épica:** `E2`
-- **Estado:** aprobada; implementados el dominio, la persistencia y el acceso, aún sin rutas
+- **Estado:** aprobada; implementados el dominio, la persistencia y el acceso, con sus rutas.
+  Faltan la gestión de talleres y cuentas y los comandos del servidor
 - **ADRs relacionados:** 0009, 0012, 0015, 0016
 
 ## Propósito

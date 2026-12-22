@@ -17,7 +17,11 @@
 
 | `error.code` | HTTP | Origen |
 |---|---|---|
-| `validation_error` | 422 | `ValidationError`, o petición con formato incorrecto |
+| `validation_error` | 422 | `ValidationError`, o petición con formato incorrecto. Si el cuerpo no se puede ni leer, 400 y sin `details.fields` |
+| `unauthenticated` | 401 | `UnauthenticatedError` |
+| `invalid_credentials` | 401 | `InvalidCredentialsError` |
+| `password_change_required` | 403 | `PasswordChangeRequiredError` |
+| `too_many_attempts` | 429 | `TooManyAttemptsError` |
 | `permission_denied` | 403 | `PermissionDeniedError` |
 | `not_found` | 404 | `NotFoundError`, o ruta inexistente |
 | `method_not_allowed` | 405 | Ruta existente con otro método |
@@ -26,11 +30,14 @@
 | `service_unavailable` | 503 | `ServiceUnavailableError` |
 | `internal_error` | 500 | Cualquier otra excepción |
 
-En `internal_error`, `details` contiene solo `request_id`. En los errores de formato,
-`details.fields` lista los campos incorrectos **sin** el valor recibido.
+En `internal_error`, `details` contiene solo `request_id`. En `validation_error`,
+`details.fields` lista los campos incorrectos **sin** el valor recibido. Los nombra como en
+la petición, con el lugar delante: `body.new_password`, `query.limit`.
 
-Toda respuesta lleva la cabecera `X-Request-ID`. La genera el servidor; si el cliente
-envía una, se ignora.
+Toda respuesta lleva dos cabeceras:
+
+- `X-Request-ID`. La genera el servidor; si el cliente envía una, se ignora.
+- `Cache-Control: no-store`, salvo que la ruta indique otra cosa.
 
 ## Endpoints HTTP
 

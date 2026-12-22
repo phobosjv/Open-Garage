@@ -1,4 +1,4 @@
-"""Borde HTTP comun: formato de error y registro de peticiones.
+"""Borde HTTP comun: formato de error, cabeceras y registro de peticiones.
 
 FND-R004: todo error sale con el formato de API-R003 y sin detalles internos.
 FND-R005: del registro quedan fuera la direccion real, sus parametros, el cuerpo y
@@ -9,31 +9,45 @@ matricula o un nombre.
 from __future__ import annotations
 
 import time
+from collections.abc import Iterator, Mapping
+from contextlib import contextmanager
 from http import HTTPStatus
 from typing import Any
 
 import structlog
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from pydantic import BaseModel
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+from app.platform.auth import delete_session_cookie
 from app.platform.logging import get_logger
 from app.shared.errors import (
     ConflictError,
     DomainError,
+    InvalidCredentialsError,
     NotFoundError,
+    PasswordChangeRequiredError,
     PermissionDeniedError,
     ServiceUnavailableError,
+    TooManyAttemptsError,
+    UnauthenticatedError,
     ValidationError,
 )
 from app.shared.ids import new_id
 
+# Va en el router de cada modulo. Si se anadiera al incluirlo, el registro lo perderia.
+API_PREFIX = "/api/v1"
 REQUEST_ID_HEADER = "X-Request-ID"
 
 _DOMAIN_STATUS: tuple[tuple[type[DomainError], HTTPStatus], ...] = (
+    (UnauthenticatedError, HTTPStatus.UNAUTHORIZED),
+    (InvalidCredentialsError, HTTPStatus.UNAUTHORIZED),
+    (PasswordChangeRequiredError, HTTPStatus.FORBIDDEN),
+    (TooManyAttemptsError, HTTPStatus.TOO_MANY_REQUESTS),
     (ValidationError, HTTPStatus.UNPROCESSABLE_ENTITY),
     (PermissionDeniedError, HTTPStatus.FORBIDDEN),
     (NotFoundError, HTTPStatus.NOT_FOUND),
@@ -48,20 +62,56 @@ _FRAMEWORK_ERRORS: dict[int, tuple[str, str]] = {
 }
 
 
+class ErrorBody(BaseModel):
+    code: str
+    message: str
+    details: dict[str, object]
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorBody
+
+
+# Para el esquema OpenAPI de cada router: si no, anunciaria el formato de FastAPI.
+ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
+    "default": {"model": ErrorResponse, "description": "Error"}
+}
+
+
 def _error(
     status: int, code: str, message: str, details: dict[str, object] | None = None
 ) -> JSONResponse:
-    body = {"error": {"code": code, "message": message, "details": details or {}}}
-    return JSONResponse(body, status_code=status)
+    error = ErrorBody(code=code, message=message, details=details or {})
+    return JSONResponse(ErrorResponse(error=error).model_dump(), status_code=status)
 
 
-def _handle_domain_error(_request: Request, error: Exception) -> JSONResponse:
+@contextmanager
+def fields_in_body(names: Mapping[str, str]) -> Iterator[None]:
+    """El dominio no sabe como se llaman sus campos en el cuerpo de la peticion.
+
+    `names` solo lleva los que alli se llaman de otra forma.
+    """
+    try:
+        yield
+    except DomainError as error:
+        fields = error.details.get("fields")
+        if isinstance(fields, list):
+            error.details["fields"] = [f"body.{names.get(field, field)}" for field in fields]
+        raise
+
+
+def _handle_domain_error(request: Request, error: Exception) -> JSONResponse:
     assert isinstance(error, DomainError)
     status = next(
         (status for kind, status in _DOMAIN_STATUS if isinstance(error, kind)),
         HTTPStatus.BAD_REQUEST,
     )
-    return _error(status, error.code, error.message, error.details)
+    response = _error(status, error.code, error.message, error.details)
+    if isinstance(error, UnauthenticatedError):
+        delete_session_cookie(request)
+    if isinstance(error, TooManyAttemptsError):
+        response.headers["Retry-After"] = str(error.details["retry_after_seconds"])
+    return response
 
 
 def _handle_invalid_request(_request: Request, error: Exception) -> JSONResponse:
@@ -99,17 +149,20 @@ class RequestContextMiddleware:
         status: int = HTTPStatus.INTERNAL_SERVER_ERROR
         response_started = False
 
-        async def send_with_id(message: Message) -> None:
+        async def send_with_headers(message: Message) -> None:
             nonlocal status, response_started
             if message["type"] == "http.response.start":
                 status, response_started = message["status"], True
-                MutableHeaders(scope=message)[REQUEST_ID_HEADER] = request_id
+                headers = MutableHeaders(scope=message)
+                headers[REQUEST_ID_HEADER] = request_id
+                # Casi todo lo que responde la API es privado. Una ruta puede decir otra cosa.
+                headers.setdefault("Cache-Control", "no-store")
             await send(message)
 
         started_at = time.perf_counter()
         with structlog.contextvars.bound_contextvars(request_id=request_id):
             try:
-                await self._app(scope, receive, send_with_id)
+                await self._app(scope, receive, send_with_headers)
             except Exception:
                 self._log.exception("unexpected_error")
                 if response_started:
@@ -120,7 +173,7 @@ class RequestContextMiddleware:
                     "Ha ocurrido un error inesperado",
                     {"request_id": request_id},
                 )
-                await response(scope, receive, send_with_id)
+                await response(scope, receive, send_with_headers)
             finally:
                 self._log.info("http_request", **_summary(scope, status, started_at))
 

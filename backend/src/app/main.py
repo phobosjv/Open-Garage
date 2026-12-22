@@ -2,8 +2,8 @@
 
     uvicorn app.main:create_app --factory --no-access-log
 
-Los routers de cada contexto se registran aqui conforme se implementan (E2-E12).
-Este modulo no contiene logica de negocio (ARCH-R006).
+Los routers de cada contexto se registran aqui conforme se implementan (E2-E12), siempre
+dentro de `protected_router`. Este modulo no contiene logica de negocio (ARCH-R006).
 """
 
 from __future__ import annotations
@@ -12,15 +12,18 @@ from fastapi import FastAPI
 
 from app.config import Settings, get_settings
 from app.container import Container
+from app.contexts.identity.adapters.access_routes import create_access_router
+from app.contexts.identity.domain.session import LIFETIME as SESSION_LIFETIME
+from app.platform.auth import SessionCookieMiddleware
 from app.platform.health import check_database, check_storage, create_health_router
 from app.platform.http import install_http_conventions
 from app.platform.logging import configure_logging
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    settings = settings or get_settings()
+def create_app(settings: Settings | None = None, container: Container | None = None) -> FastAPI:
+    container = container or Container(settings or get_settings())
+    settings = container.settings
     configure_logging(settings.log_level)
-    container = Container(settings)
 
     # SEC-R005: la documentacion interactiva no exige sesion, asi que solo existe
     # en desarrollo.
@@ -34,6 +37,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/api/openapi.json" if docs else None,
     )
     install_http_conventions(app)
+    # Al anadirla la ultima envuelve a todo: la cookie va tambien con un error inesperado.
+    app.add_middleware(
+        SessionCookieMiddleware,
+        secure=settings.session_cookie_secure,
+        max_age=int(SESSION_LIFETIME.total_seconds()),
+    )
     app.include_router(
         create_health_router(
             {
@@ -42,4 +51,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             }
         )
     )
+    app.include_router(create_access_router(container.access))
     return app
