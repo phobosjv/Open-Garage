@@ -6,12 +6,11 @@ para que no se repita un nombre en el mismo lugar y para encontrar todo lo que c
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator, Sequence
-from contextlib import AbstractContextManager, contextmanager
+from collections.abc import Callable, Sequence
+from contextlib import AbstractContextManager
 from dataclasses import asdict
 
 import sqlalchemy as sa
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DbSession
 
 from app.contexts.taxonomy.adapters.tables import CategoryRow
@@ -22,35 +21,22 @@ from app.contexts.taxonomy.domain.category import (
 )
 from app.contexts.taxonomy.ports.repositories import (
     CategoryRepository,
-    TaxonomyStore,
     TaxonomyTransaction,
 )
 from app.platform.audit import SqlAuditLog
-from app.platform.db import fetch_page
+from app.platform.db import fetch_page, rejection_as, store_transaction
 from app.shared.audit import AuditLog
 from app.shared.errors import ConflictError
 from app.shared.pagination import Page, PagedResult
 
 
-@contextmanager
-def _rejection(reason: str, error: ConflictError) -> Iterator[None]:
-    """La ultima palabra la tiene la base de datos: aqui solo se traduce su rechazo."""
-    try:
-        yield
-    except IntegrityError as rejection:
-        # SQLite solo dice que restriccion ha fallado en el texto del error.
-        if str(rejection.orig) != reason:
-            raise
-        raise error from rejection
-
-
 def _name_is_free() -> AbstractContextManager[None]:
-    return _rejection("UNIQUE constraint failed: category.path", CategoryNameTakenError("name"))
+    return rejection_as(CategoryNameTakenError("name"), "UNIQUE constraint failed: category.path")
 
 
 def _is_unused() -> AbstractContextManager[None]:
     error = ConflictError("No se puede borrar: la categoría se está usando")
-    return _rejection("FOREIGN KEY constraint failed", error)
+    return rejection_as(error, "FOREIGN KEY constraint failed")
 
 
 def _to_category(row: CategoryRow) -> Category:
@@ -122,11 +108,4 @@ class SqlTaxonomyStore:
 def taxonomy_transaction(
     open_session: Callable[[], AbstractContextManager[DbSession]],
 ) -> TaxonomyTransaction:
-    """De `open_session` depende que sirva para escribir o solo para leer."""
-
-    @contextmanager
-    def transaction() -> Iterator[TaxonomyStore]:
-        with open_session() as db:
-            yield SqlTaxonomyStore(db)
-
-    return transaction
+    return store_transaction(open_session, SqlTaxonomyStore)

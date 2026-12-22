@@ -8,7 +8,7 @@ mientras ejecuta OCR.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import AbstractContextManager, contextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, override
@@ -27,8 +27,10 @@ from sqlalchemy import (
     func,
     select,
 )
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
+from app.shared.errors import DomainError
 from app.shared.pagination import Page, PagedResult
 
 BUSY_TIMEOUT_MS = 10_000
@@ -126,6 +128,35 @@ def unit_of_work(session_factory: sessionmaker[Session]) -> Iterator[Session]:
         raise
     finally:
         session.close()
+
+
+def store_transaction[Store](
+    open_session: Callable[[], AbstractContextManager[Session]],
+    create_store: Callable[[Session], Store],
+) -> Callable[[], AbstractContextManager[Store]]:
+    """Los repositorios de un contexto dentro de una misma transaccion.
+
+    De `open_session` depende que sirva para escribir o solo para leer.
+    """
+
+    @contextmanager
+    def transaction() -> Iterator[Store]:
+        with open_session() as session:
+            yield create_store(session)
+
+    return transaction
+
+
+@contextmanager
+def rejection_as(error: DomainError, reason: str) -> Iterator[None]:
+    """La ultima palabra la tiene la base de datos: aqui solo se traduce su rechazo."""
+    try:
+        yield
+    except IntegrityError as rejection:
+        # SQLite solo dice que restriccion ha fallado en el texto del error.
+        if str(rejection.orig) != reason:
+            raise
+        raise error from rejection
 
 
 def fetch_page[Row, Entity](

@@ -6,14 +6,13 @@ anadir un atributo sin su migracion falla en vez de perder el dato.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
-from contextlib import AbstractContextManager, contextmanager
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from dataclasses import asdict
 from datetime import datetime
 
 import sqlalchemy as sa
 from sqlalchemy.dialects import sqlite
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session as DbSession
 
 from app.contexts.identity.adapters.tables import (
@@ -29,39 +28,28 @@ from app.contexts.identity.domain.workshop import Workshop
 from app.contexts.identity.ports.repositories import (
     AccountRepository,
     ActiveSession,
-    IdentityStore,
     IdentityTransaction,
     LoginAttemptsRepository,
     SessionRepository,
     WorkshopRepository,
 )
 from app.platform.audit import SqlAuditLog
-from app.platform.db import fetch_page
+from app.platform.db import fetch_page, rejection_as, store_transaction
 from app.shared.audit import AuditLog
 from app.shared.errors import ConflictError, NotFoundError
 from app.shared.pagination import Page, PagedResult
 from app.shared.principal import Role
 
 
-@contextmanager
-def _unique(column: str, message: str) -> Iterator[None]:
-    """El indice unico decide si un nombre esta ocupado: aqui solo se traduce su rechazo."""
-    try:
-        yield
-    except IntegrityError as error:
-        # SQLite solo dice que restriccion ha fallado en el texto del error.
-        if str(error.orig) != f"UNIQUE constraint failed: {column}":
-            raise
-        raise ConflictError(message, {"fields": [column.rpartition(".")[2]]}) from error
-
-
 def _unique_workshop_name() -> AbstractContextManager[None]:
-    return _unique("workshop.name", "Ya hay un taller con ese nombre")
+    error = ConflictError("Ya hay un taller con ese nombre", {"fields": ["name"]})
+    return rejection_as(error, "UNIQUE constraint failed: workshop.name")
 
 
 def _unique_username() -> AbstractContextManager[None]:
     # No dice en que taller esta ni si sigue activa (AC-206).
-    return _unique("account.username", "Ese nombre de usuario no está disponible")
+    error = ConflictError("Ese nombre de usuario no está disponible", {"fields": ["username"]})
+    return rejection_as(error, "UNIQUE constraint failed: account.username")
 
 
 def _to_workshop(row: WorkshopRow) -> Workshop:
@@ -239,11 +227,4 @@ class SqlIdentityStore:
 def identity_transaction(
     open_session: Callable[[], AbstractContextManager[DbSession]],
 ) -> IdentityTransaction:
-    """De `open_session` depende que sirva para escribir o solo para leer."""
-
-    @contextmanager
-    def transaction() -> Iterator[IdentityStore]:
-        with open_session() as db:
-            yield SqlIdentityStore(db)
-
-    return transaction
+    return store_transaction(open_session, SqlIdentityStore)
