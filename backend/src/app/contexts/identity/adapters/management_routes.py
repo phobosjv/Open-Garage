@@ -7,10 +7,10 @@ from __future__ import annotations
 
 from datetime import datetime
 from http import HTTPStatus
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.contexts.identity.application.management import Accounts, Workshops
 from app.contexts.identity.domain.account import Account
@@ -18,6 +18,7 @@ from app.contexts.identity.domain.workshop import Workshop
 from app.platform.auth import require_role
 from app.platform.http import (
     API_PREFIX,
+    ChangeRequest,
     CollectionResponse,
     RequestedPage,
     collection,
@@ -49,18 +50,10 @@ class NewWorkshopRequest(BaseModel):
     owner_username: str
 
 
-class WorkshopChangeRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+class WorkshopChangeRequest(ChangeRequest):
     # Se pueden omitir, pero no enviar como null. Con `str | None` se admitiria.
     name: str = None  # type: ignore[assignment]
     is_active: bool = None  # type: ignore[assignment]
-
-    @model_validator(mode="after")
-    def _says_what_to_change(self) -> Self:
-        if not self.model_fields_set:
-            raise ValueError("no se indica ningun cambio")
-        return self
 
 
 class AccountResponse(BaseModel):

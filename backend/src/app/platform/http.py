@@ -12,12 +12,12 @@ import time
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from http import HTTPStatus
-from typing import Annotated, Any
+from typing import Annotated, Any, Self
 
 import structlog
 from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, model_validator
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse
@@ -79,6 +79,18 @@ ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
 }
 
 
+class ChangeRequest(BaseModel):
+    """Lo que no se envia no cambia, pero hay que enviar algo."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    @model_validator(mode="after")
+    def _says_what_to_change(self) -> Self:
+        if not self.model_fields_set:
+            raise ValueError("no se indica ningun cambio")
+        return self
+
+
 def _requested_page(
     limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
     offset: Annotated[int, Query(ge=0, le=MAX_OFFSET)] = 0,
@@ -117,12 +129,25 @@ def fields_in_body(names: Mapping[str, str]) -> Iterator[None]:
 
     `names` solo lleva los que alli se llaman de otra forma.
     """
+    with _fields_in("body", names):
+        yield
+
+
+@contextmanager
+def fields_in_query() -> Iterator[None]:
+    """Lo mismo, cuando el dato va en la direccion."""
+    with _fields_in("query", {}):
+        yield
+
+
+@contextmanager
+def _fields_in(place: str, names: Mapping[str, str]) -> Iterator[None]:
     try:
         yield
     except DomainError as error:
         fields = error.details.get("fields")
         if isinstance(fields, list):
-            error.details["fields"] = [f"body.{names.get(field, field)}" for field in fields]
+            error.details["fields"] = [f"{place}.{names.get(field, field)}" for field in fields]
         raise
 
 

@@ -7,16 +7,17 @@ Cuelgan de `protected_router`, que exige la sesion. Para cambiarlo se exige adem
 from __future__ import annotations
 
 from http import HTTPStatus
-from typing import Annotated, Self
+from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict
 
 from app.contexts.taxonomy.application.categories import Categories
 from app.contexts.taxonomy.domain.category import Category, Destination
 from app.platform.auth import require_role
 from app.platform.http import (
     API_PREFIX,
+    ChangeRequest,
     CollectionResponse,
     RequestedPage,
     collection,
@@ -34,19 +35,11 @@ class NewCategoryRequest(BaseModel):
     parent_id: str | None = None
 
 
-class CategoryChangeRequest(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
+class CategoryChangeRequest(ChangeRequest):
     # Se puede omitir, pero no enviar como null. Con `str | None` se admitiria.
     name: str = None  # type: ignore[assignment]
     # Aqui null si vale: pasa a ser principal.
     parent_id: str | None = None
-
-    @model_validator(mode="after")
-    def _says_what_to_change(self) -> Self:
-        if not self.model_fields_set:
-            raise ValueError("no se indica ningun cambio")
-        return self
 
     @property
     def destination(self) -> Destination | None:
