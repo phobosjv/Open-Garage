@@ -109,11 +109,23 @@
 - **Cuando** se piden sin `limit`
 - **Entonces** llegan 50 y el total.
 - **Y** pedir `limit=101` responde 422.
+- **Y** un `offset` de más de 1.000.000 responde 422, no un error del servidor.
 
 ### AC-110 — Intentos simultáneos
 - **Dado** cuatro fallos seguidos con un nombre
 - **Cuando** llegan diez intentos a la vez con ese nombre
 - **Entonces** solo en uno se comprueba la contraseña; los demás reciben 429.
+
+### AC-111 — Dos responsables se desactivan a la vez
+- **Dado** los dos únicos `owner` de un taller
+- **Cuando** cada uno desactiva al otro al mismo tiempo
+- **Entonces** solo uno lo consigue, el otro recibe 401 y el taller conserva un
+  responsable.
+
+### AC-112 — Repetir un cambio ya hecho
+- **Dado** una cuenta y un taller desactivados
+- **Cuando** se vuelven a desactivar
+- **Entonces** responde 200 y `audit_log` no guarda otra anotación.
 
 ## Casos de error
 
@@ -193,6 +205,16 @@
 - **Cuando** toca escribir la contraseña
 - **Entonces** no la pide, explica el motivo, sale con código 1 y no guarda nada.
 
+### AC-215 — Cambio de un taller sin decir cuál
+- **Dado** un `admin`
+- **Cuando** envía un cambio sin ningún campo, o con uno a `null`
+- **Entonces** responde 422 y el taller sigue igual.
+
+### AC-216 — Alta de un taller con un nombre ocupado
+- **Dado** el taller «Taller Sur» y la cuenta `paco`
+- **Cuando** el `admin` crea otro taller con uno de esos dos nombres
+- **Entonces** responde 409, dice cuál es y no crea ni el taller ni la cuenta.
+
 ## Degradación
 
 ### AC-301 — Sin IA y sin internet
@@ -221,12 +243,12 @@
 | Regla | Criterios |
 |---|---|
 | `IDN-R001` | AC-006, AC-205 |
-| `IDN-R002` | AC-102, AC-108, AC-206 |
-| `IDN-R003` | AC-004, AC-006, AC-209 |
+| `IDN-R002` | AC-102, AC-108, AC-206, AC-216 |
+| `IDN-R003` | AC-004, AC-006, AC-209, AC-216 |
 | `IDN-R004` | AC-001, AC-009, AC-208, AC-212, AC-213 |
 | `IDN-R005` | AC-004, AC-005, AC-105 |
 | `IDN-R006` | AC-008, AC-208 |
-| `IDN-R007` | AC-007, AC-008, AC-009, AC-106, AC-107 |
+| `IDN-R007` | AC-007, AC-008, AC-009, AC-106, AC-107, AC-111 |
 | `IDN-R008` | AC-106, AC-107 |
 | `IDN-R009` | AC-104, AC-201 |
 | `IDN-R010` | AC-103, AC-104, AC-110 |
@@ -243,7 +265,8 @@
 | `WKS-R002` | AC-205 |
 | `WKS-R003`, `WKS-R004`, `TEST-R010` | AC-204 |
 | `WKS-R005` | AC-209 |
+| `API-R001` | AC-205, AC-215 |
 | `API-R004` | AC-109 |
 | `ARCH-R008` | AC-301 |
 | `ARCH-R009` | AC-401 |
-| `DATA-R009` | AC-008, AC-009, AC-211 |
+| `DATA-R009` | AC-008, AC-009, AC-112, AC-211 |

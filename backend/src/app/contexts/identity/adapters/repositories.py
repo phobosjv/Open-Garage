@@ -22,7 +22,7 @@ from app.contexts.identity.adapters.tables import (
     SessionRow,
     WorkshopRow,
 )
-from app.contexts.identity.domain.account import Account
+from app.contexts.identity.domain.account import Account, AccountNotFoundError
 from app.contexts.identity.domain.login_attempts import LoginAttempts
 from app.contexts.identity.domain.session import Session
 from app.contexts.identity.domain.workshop import Workshop
@@ -129,7 +129,7 @@ class SqlAccountRepository:
         with _unique_username():
             changed = self._db.scalar(query.values(**asdict(account)).returning(AccountRow.id))
         if changed is None:
-            raise NotFoundError("No se encontró la cuenta")
+            raise AccountNotFoundError
 
     def get(self, workshop_id: str, account_id: str) -> Account | None:
         return self._find(AccountRow.workshop_id == workshop_id, AccountRow.id == account_id)

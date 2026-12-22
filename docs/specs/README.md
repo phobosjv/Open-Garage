@@ -17,7 +17,7 @@ bloque de respuesta obligatorio previo. Ver `CLAUDE.md`, sección 10.
 | Épica | Módulo | Estado |
 |---|---|---|
 | E1 | [cimientos](cimientos_spec.md) | implementado; faltan AC-401 y AC-402 en el mini-PC |
-| E2 | [identity](identity_spec.md) (talleres, cuentas, roles) | spec aprobada; implementados el dominio, la persistencia, el acceso con sus rutas y los comandos del servidor; falta la gestión de talleres y cuentas |
+| E2 | [identity](identity_spec.md) (talleres, cuentas, roles) | implementado; falta AC-401 en el mini-PC |
 | E3 | taxonomy | pendiente |
 | E4 | vehicles | pendiente |
 | E18 | customers (clientes y sus coches) | pendiente |

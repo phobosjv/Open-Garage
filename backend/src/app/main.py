@@ -8,11 +8,18 @@ dentro de `protected_router`. Este modulo no contiene logica de negocio (ARCH-R0
 
 from __future__ import annotations
 
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 
 from app.config import Settings, get_settings
 from app.container import Container
-from app.contexts.identity.adapters.access_routes import create_access_router
+from app.contexts.identity.adapters.access_routes import (
+    create_access_router,
+    protected_router,
+)
+from app.contexts.identity.adapters.management_routes import (
+    create_accounts_router,
+    create_workshops_router,
+)
 from app.contexts.identity.domain.session import LIFETIME as SESSION_LIFETIME
 from app.platform.auth import SessionCookieMiddleware
 from app.platform.health import check_database, check_storage, create_health_router
@@ -52,4 +59,13 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         )
     )
     app.include_router(create_access_router(container.access))
+    app.include_router(_protected_routes(container))
     return app
+
+
+def _protected_routes(container: Container) -> APIRouter:
+    """Todo lo que exige haber entrado, de cualquier contexto (IDN-R012)."""
+    router = protected_router(container.access)
+    router.include_router(create_accounts_router(container.accounts))
+    router.include_router(create_workshops_router(container.workshops))
+    return router

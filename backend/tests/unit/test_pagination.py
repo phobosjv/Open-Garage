@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.shared.errors import ValidationError
-from app.shared.pagination import Page
+from app.shared.pagination import MAX_OFFSET, Page
 
 
 def test_page_without_arguments_uses_the_agreed_defaults() -> None:
@@ -25,6 +25,19 @@ def test_page_out_of_limits_is_rejected(limit: int) -> None:
         Page(limit=limit)
 
     assert rejected.value.details == {"fields": ["limit"]}
+
+
+@pytest.mark.parametrize("offset", [0, MAX_OFFSET])
+def test_page_accepts_the_agreed_offsets(offset: int) -> None:
+    assert Page(offset=offset).offset == offset
+
+
+def test_page_with_a_huge_offset_is_rejected() -> None:
+    """SQLite no admite cualquier numero: seria un error del servidor."""
+    with pytest.raises(ValidationError) as rejected:
+        Page(offset=MAX_OFFSET + 1)
+
+    assert rejected.value.details == {"fields": ["offset"]}
 
 
 def test_page_with_negative_offset_is_rejected() -> None:

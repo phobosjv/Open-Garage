@@ -9,6 +9,8 @@ from app.shared.errors import ValidationError
 
 DEFAULT_LIMIT = 50
 MAX_LIMIT = 100
+# SQLite falla con un numero que no le cabe. Ninguna coleccion se acerca a este.
+MAX_OFFSET = 1_000_000
 
 
 @dataclass(frozen=True)
@@ -22,8 +24,10 @@ class Page:
             raise ValidationError(
                 f"El límite debe estar entre 1 y {MAX_LIMIT}", {"fields": ["limit"]}
             )
-        if self.offset < 0:
-            raise ValidationError("El inicio no puede ser negativo", {"fields": ["offset"]})
+        if not 0 <= self.offset <= MAX_OFFSET:
+            raise ValidationError(
+                f"El inicio debe estar entre 0 y {MAX_OFFSET}", {"fields": ["offset"]}
+            )
 
 
 @dataclass(frozen=True)

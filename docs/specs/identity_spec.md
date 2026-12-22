@@ -2,8 +2,7 @@
 
 - **Contexto:** `identity`
 - **Épica:** `E2`
-- **Estado:** aprobada; implementados el dominio, la persistencia, el acceso con sus rutas y
-  los comandos del servidor. Falta la gestión de talleres y cuentas
+- **Estado:** aprobada e implementada; falta la comprobación en el mini-PC
 - **ADRs relacionados:** 0009, 0012, 0015, 0016
 
 ## Propósito

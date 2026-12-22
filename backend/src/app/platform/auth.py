@@ -5,12 +5,14 @@ Vale para todos los contextos. Quien comprueba la sesion es `identity`.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+
 from fastapi import Request
 from starlette.datastructures import MutableHeaders
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from app.shared.principal import Principal
+from app.shared.principal import Principal, Role
 
 SESSION_COOKIE = "session"
 
@@ -21,6 +23,17 @@ def current_principal(request: Request) -> Principal:
     """En una ruta que no exija sesion falla: mejor un error que dejar pasar."""
     principal: Principal = request.state.principal
     return principal
+
+
+def require_role(*roles: Role) -> Callable[[Request], Principal]:
+    """El `Principal` de la peticion, o un 403 si su rol no es uno de estos."""
+
+    def guard(request: Request) -> Principal:
+        principal = current_principal(request)
+        principal.require_role(*roles)
+        return principal
+
+    return guard
 
 
 def send_session_cookie(request: Request, token: str) -> None:

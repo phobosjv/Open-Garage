@@ -10,14 +10,15 @@ Este es el primer módulo con rutas propias, así que fija lo que seguirán los 
   `GET /health/ready`. En desarrollo, también están abiertas `/api/docs` y
   `/api/openapi.json`.
 - **Cuerpos.** Un campo que no esté en el contrato se rechaza con 422. Así nadie puede colar
-  un `workshop_id` (`WKS-R002`). Un cuerpo que no es JSON se rechaza aunque no haya sesión,
-  porque se lee antes de comprobarla.
+  un `workshop_id` (`WKS-R002`). Un campo opcional se puede omitir, pero no enviar como
+  `null`, salvo que su ruta diga otra cosa. Un cuerpo que no es JSON se rechaza aunque no
+  haya sesión, porque se lee antes de comprobarla.
 - **Fechas.** En UTC, con formato ISO 8601.
 - **Esquema OpenAPI** (`API-R001`). Está congelado en `backend/tests/contract/openapi.json`.
   Si cambia, falla `test_openapi.py`. Para aceptar el cambio se borra ese fichero, se ejecuta
   la prueba, que lo vuelve a crear, y se revisa la diferencia.
 - **Paginación** (`API-R004`). Parámetros `limit`, de 1 a 100 y 50 por defecto, y `offset`,
-  desde 0. Toda colección responde así:
+  de 0 a 1.000.000 y 0 por defecto. Toda colección responde así:
 
 ```json
 { "items": [], "total": 0, "limit": 50, "offset": 0 }
@@ -184,7 +185,7 @@ Desactivar o reactivar una cuenta de mi taller.
 { "is_active": false }
 ```
 
-**200**: la cuenta.
+**200**: la cuenta, también si ya estaba así.
 
 | Código | `error.code` | Cuándo |
 |---|---|---|
@@ -196,7 +197,7 @@ Desactivar o reactivar una cuenta de mi taller.
 Restablecer la contraseña de otra persona. Sin cuerpo.
 
 **201**: `temporary_password` y `temporary_password_expires_at`. También anula la espera por
-accesos fallidos.
+accesos fallidos. No reactiva una cuenta desactivada.
 
 | Código | `error.code` | Cuándo |
 |---|---|---|
@@ -220,7 +221,10 @@ Crear un taller con su primer responsable.
 
 | Código | `error.code` | Cuándo |
 |---|---|---|
-| 409 | `conflict` | El nombre del taller o el de usuario están ocupados. `details.fields` dice cuál |
+| 409 | `conflict` | El nombre del taller o el de usuario están ocupados |
+| 422 | `validation_error` | Alguno de los dos no es válido |
+
+`details.fields` dice cuál: `body.name` o `body.owner_username`.
 
 ### `PATCH /api/v1/workshops/{workshop_id}`
 
@@ -230,12 +234,13 @@ Renombrar, desactivar o reactivar. Admite uno de los dos campos o ambos.
 { "name": "Taller Sur", "is_active": false }
 ```
 
-**200**: el taller.
+**200**: el taller, también si ya estaba así.
 
 | Código | `error.code` | Cuándo |
 |---|---|---|
 | 404 | `not_found` | No existe |
 | 409 | `conflict` | El nombre está ocupado, o el `admin` intenta desactivar su propio taller |
+| 422 | `validation_error` | No se indica ningún cambio, o el nombre no es válido |
 
 ### `GET /api/v1/workshops/{workshop_id}/owners`
 
@@ -281,6 +286,8 @@ contraseña definitiva (`IDN-R012`). Un módulo no tiene que acordarse de proteg
 | `API_PREFIX` | `/api/v1`. Cada módulo lo pone en su propio router: si se añadiera al colgarlo, el registro de peticiones lo perdería |
 | `ERROR_RESPONSES` | El formato de error, para que cada router lo publique en el esquema OpenAPI |
 | `fields_in_body` | Traduce los nombres de campo del dominio a los del cuerpo de la petición |
+| `RequestedPage` | La página que pide quien consulta una colección, con `limit` y `offset` ya comprobados |
+| `collection` | La respuesta de una colección, a partir de lo que devuelve el repositorio |
 
 `shared/audit.py`
 
@@ -299,7 +306,8 @@ class AuditLog(Protocol):
 ```
 
 La tabla y su adaptador viven en `platform/`. Solo se guardan identificadores: nunca nombres
-ni valores anteriores. No hay método para modificar ni borrar.
+ni valores anteriores. No hay método para modificar ni borrar. Lo que no cambia nada no se
+anota.
 
 Acciones de este módulo: `workshop.created`, `workshop.renamed`, `workshop.deactivated`,
 `workshop.reactivated`, `account.created`, `account.deactivated`, `account.reactivated` y
@@ -311,7 +319,7 @@ Acciones de este módulo: `workshop.created`, `workshop.renamed`, `workshop.deac
 @dataclass(frozen=True)
 class Page:
     limit: int = 50  # de 1 a 100; si no, ValidationError
-    offset: int = 0
+    offset: int = 0  # de 0 a 1.000.000; si no, ValidationError
 
 
 @dataclass(frozen=True)
@@ -425,6 +433,11 @@ La contraseña se comprueba siempre **fuera** de la transacción: Argon2id tarda
 segundo y bloquearía las demás escrituras (`PERS-R002`). Después se vuelve a leer la cuenta.
 Si entre tanto la han restablecido o desactivado, no se entra, y un cambio de contraseña a
 medias no se guarda.
+
+Al gestionar talleres y cuentas se comprueba, ya dentro de la transacción, que la cuenta y el
+taller de quien lo pide siguen activos. Si no, `unauthenticated`. Sin esto, dos responsables
+que se desactivan a la vez dejarían el taller sin ninguno, y nadie podría arreglarlo desde la
+web.
 
 Las sesiones caducadas y los intentos de hace más de 24 horas se limpian al entrar alguien,
 sin tarea periódica.

@@ -9,13 +9,13 @@ matricula o un nombre.
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator, Mapping
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from http import HTTPStatus
-from typing import Any
+from typing import Annotated, Any
 
 import structlog
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel
 from starlette.datastructures import MutableHeaders
@@ -38,6 +38,7 @@ from app.shared.errors import (
     ValidationError,
 )
 from app.shared.ids import new_id
+from app.shared.pagination import DEFAULT_LIMIT, MAX_LIMIT, MAX_OFFSET, Page, PagedResult
 
 # Va en el router de cada modulo. Si se anadiera al incluirlo, el registro lo perderia.
 API_PREFIX = "/api/v1"
@@ -76,6 +77,31 @@ class ErrorResponse(BaseModel):
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     "default": {"model": ErrorResponse, "description": "Error"}
 }
+
+
+def _requested_page(
+    limit: Annotated[int, Query(ge=1, le=MAX_LIMIT)] = DEFAULT_LIMIT,
+    offset: Annotated[int, Query(ge=0, le=MAX_OFFSET)] = 0,
+) -> Page:
+    return Page(limit, offset)
+
+
+RequestedPage = Annotated[Page, Depends(_requested_page)]
+
+
+class CollectionResponse[Item](BaseModel):
+    items: list[Item]
+    total: int
+    limit: int
+    offset: int
+
+
+def collection[Entity, Item](
+    result: PagedResult[Entity], page: Page, to_item: Callable[[Entity], Item]
+) -> CollectionResponse[Item]:
+    """Todas las colecciones responden igual (API-R004)."""
+    items = [to_item(entity) for entity in result.items]
+    return CollectionResponse(items=items, total=result.total, limit=page.limit, offset=page.offset)
 
 
 def _error(

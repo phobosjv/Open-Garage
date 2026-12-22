@@ -17,6 +17,7 @@ from app.contexts.identity.adapters.repositories import identity_transaction
 from app.contexts.identity.adapters.security import Argon2PasswordHasher, hmac_fingerprint
 from app.contexts.identity.application.access import Access
 from app.contexts.identity.application.admin_accounts import AdminAccounts
+from app.contexts.identity.application.management import Accounts, Workshops
 from app.contexts.identity.ports.repositories import IdentityTransaction
 from app.contexts.identity.ports.security import Fingerprint, PasswordHasher
 from app.platform.db import create_db_engine, create_session_factory, unit_of_work
@@ -66,6 +67,25 @@ class Container:
             read=self.identity_reading,
             hasher=self.password_hasher,
             fingerprint=self.fingerprint,
+            clock=self.clock,
+        )
+
+    @cached_property
+    def accounts(self) -> Accounts:
+        return Accounts(
+            write=self.identity_transaction,
+            read=self.identity_reading,
+            hasher=self.password_hasher,
+            fingerprint=self.fingerprint,
+            clock=self.clock,
+        )
+
+    @cached_property
+    def workshops(self) -> Workshops:
+        return Workshops(
+            write=self.identity_transaction,
+            read=self.identity_reading,
+            hasher=self.password_hasher,
             clock=self.clock,
         )
 

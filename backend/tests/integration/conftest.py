@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterator
 
 import pytest
+import sqlalchemy as sa
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from identity_support import PASSWORD, FakeClock, SpyHasher
@@ -17,7 +18,10 @@ from app.contexts.identity.domain.account import Account
 from app.contexts.identity.domain.workshop import Workshop
 from app.contexts.identity.ports.repositories import IdentityTransaction
 from app.main import create_app
+from app.platform.db import Base
 from app.platform.migrations import migrate
+from app.shared.ids import new_id
+from app.shared.principal import Role
 
 
 @pytest.fixture
@@ -68,11 +72,53 @@ def paco(identity: IdentityTransaction, hasher: SpyHasher, clock: FakeClock) -> 
 
 
 @pytest.fixture
+def add_account(
+    identity: IdentityTransaction, hasher: SpyHasher, clock: FakeClock
+) -> Callable[..., Account]:
+    """Una cuenta mas, con su contrasena definitiva, sin pasar por la aplicacion."""
+
+    def add(workshop_id: str, username: str, role: Role = Role.USER) -> Account:
+        account = Account(
+            id=new_id(),
+            workshop_id=workshop_id,
+            username=username,
+            role=role,
+            created_at=clock(),
+            password_hash=hasher.hash(PASSWORD),
+        )
+        with identity() as store:
+            store.accounts.add(account)
+        return account
+
+    return add
+
+
+@pytest.fixture
+def saved(container: Container) -> Callable[[], dict[str, list[sa.Row]]]:
+    """Todo lo guardado, tabla a tabla. Sirve para ver que nada ha cambiado."""
+
+    def read() -> dict[str, list[sa.Row]]:
+        with container.engine.connect() as connection:
+            return {
+                table.name: list(connection.execute(table.select().order_by(*table.primary_key)))
+                for table in Base.metadata.sorted_tables
+            }
+
+    return read
+
+
+@pytest.fixture
 def app_container(container: Container, clock: FakeClock, hasher: SpyHasher) -> Iterator[Container]:
     """Lo mismo que usa la aplicacion, salvo el reloj y el coste de Argon2id."""
     app_container = Container(container.settings, clock, hasher)
     yield app_container
     app_container.engine.dispose()
+
+
+@pytest.fixture
+def ana(app_container: Container) -> Account:
+    """Cuenta `admin`, con su propio taller."""
+    return app_container.admin_accounts.create("Taller Norte", "ana", PASSWORD)
 
 
 @pytest.fixture
@@ -84,3 +130,16 @@ def app(app_container: Container) -> FastAPI:
 def new_browser(app: FastAPI) -> Callable[[], TestClient]:
     """Cada navegador guarda sus cookies. Sin HTTPS no enviaria la de sesion."""
     return lambda: TestClient(app, base_url="https://testserver")
+
+
+@pytest.fixture
+def signed_in(new_browser: Callable[[], TestClient]) -> Callable[..., TestClient]:
+    """Un navegador con la sesion ya abierta."""
+
+    def sign_in(username: str, password: str = PASSWORD) -> TestClient:
+        browser = new_browser()
+        credentials = {"username": username, "password": password}
+        assert browser.post("/api/v1/sessions", json=credentials).status_code == 201
+        return browser
+
+    return sign_in

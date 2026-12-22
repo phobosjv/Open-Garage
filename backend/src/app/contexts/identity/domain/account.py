@@ -19,6 +19,13 @@ TEMPORARY_PASSWORD_LIFETIME = timedelta(days=7)
 _USERNAME = re.compile(r"[a-z0-9._-]{3,32}")
 
 
+class AccountNotFoundError(NotFoundError):
+    """El mismo aviso si no existe que si es de otro taller (WKS-R004)."""
+
+    def __init__(self) -> None:
+        super().__init__("No se encontró la cuenta")
+
+
 def normalize_username(text: str) -> str:
     """El teclado del movil pone una mayuscula al empezar y un espacio al terminar."""
     return text.strip().lower()
@@ -118,8 +125,8 @@ class Account:
     def _ensure_managed_by(self, actor: Principal) -> None:
         actor.require_role(Role.OWNER, Role.ADMIN)
         if self.workshop_id != actor.workshop_id:
-            # Antes que cualquier otro motivo: igual que si no existiera (WKS-R004).
-            raise NotFoundError("No se encontró la cuenta")
+            # Antes que cualquier otro motivo: que exista no se revela.
+            raise AccountNotFoundError
         if self.role is Role.ADMIN:
             raise PermissionDeniedError(
                 "Las cuentas de administrador solo se gestionan desde el servidor"
