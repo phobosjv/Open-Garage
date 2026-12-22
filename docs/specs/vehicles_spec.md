@@ -137,6 +137,8 @@ números correctos.
 | `conflict` | VIN de un coche activo del taller | «Ya tienes un coche con ese VIN» |
 | `conflict` | VIN de un coche archivado del taller | «Ya tienes un coche con ese VIN, pero está archivado» |
 | `validation_error` | Falta la motorización | «Indica el código de motor, o la cilindrada y la potencia» |
+| `validation_error` | Falta la motorización de un eléctrico | «Indica el código de motor o la potencia» |
+| `validation_error` | Eléctrico con cilindrada | «Un vehículo eléctrico no tiene cilindrada» |
 | `validation_error` | Años al revés | «El último año no puede ser anterior al primero» |
 | `validation_error` | VIN no válido | «El VIN debe tener 17 letras o números, sin I, O ni Q» |
 | `validation_error` | El modelo elegido no existe | «El modelo elegido no existe» |
