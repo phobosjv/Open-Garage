@@ -21,6 +21,7 @@ from app.contexts.identity.adapters.management_routes import (
     create_workshops_router,
 )
 from app.contexts.identity.domain.session import LIFETIME as SESSION_LIFETIME
+from app.contexts.taxonomy.adapters.routes import create_categories_router
 from app.platform.auth import SessionCookieMiddleware
 from app.platform.health import check_database, check_storage, create_health_router
 from app.platform.http import install_http_conventions
@@ -68,4 +69,5 @@ def _protected_routes(container: Container) -> APIRouter:
     router = protected_router(container.access)
     router.include_router(create_accounts_router(container.accounts))
     router.include_router(create_workshops_router(container.workshops))
+    router.include_router(create_categories_router(container.categories))
     return router

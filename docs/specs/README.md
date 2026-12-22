@@ -18,7 +18,7 @@ bloque de respuesta obligatorio previo. Ver `CLAUDE.md`, sección 10.
 |---|---|---|
 | E1 | [cimientos](cimientos_spec.md) | implementado; faltan AC-401 y AC-402 en el mini-PC |
 | E2 | [identity](identity_spec.md) (talleres, cuentas, roles) | implementado; falta AC-401 en el mini-PC |
-| E3 | [taxonomy](taxonomy_spec.md) (categorías) | en curso: hechas las reglas y el árbol guardado; faltan las rutas |
+| E3 | [taxonomy](taxonomy_spec.md) (categorías) | implementado |
 | E4 | vehicles | pendiente |
 | E18 | customers (clientes y sus coches) | pendiente |
 | E5 | documents (privados y compartidos, anotaciones) | pendiente |
