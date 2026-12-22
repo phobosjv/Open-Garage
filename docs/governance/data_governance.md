@@ -80,8 +80,9 @@ ficheros originales (`DATA-R010`). Perderlos es una molestia, no una pérdida de
 
 ## Retención
 
-Sin borrado automático. Borrado lógico, con purga manual por el administrador. La
-excepción son los clientes, que se borran de forma definitiva (`DATA-R014`).
+Sin borrado automático. Borrado lógico, con purga manual por el administrador. Hay dos
+excepciones, que se borran de forma definitiva: los clientes (`DATA-R014`) y las categorías
+vacías (`TAX-R007`).
 Un documento borrado lógicamente desaparece de las búsquedas pero conserva su
 fichero hasta la purga.
 

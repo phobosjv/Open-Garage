@@ -18,7 +18,7 @@ bloque de respuesta obligatorio previo. Ver `CLAUDE.md`, sección 10.
 |---|---|---|
 | E1 | [cimientos](cimientos_spec.md) | implementado; faltan AC-401 y AC-402 en el mini-PC |
 | E2 | [identity](identity_spec.md) (talleres, cuentas, roles) | implementado; falta AC-401 en el mini-PC |
-| E3 | taxonomy | pendiente |
+| E3 | [taxonomy](taxonomy_spec.md) (categorías) | spec aprobada |
 | E4 | vehicles | pendiente |
 | E18 | customers (clientes y sus coches) | pendiente |
 | E5 | documents (privados y compartidos, anotaciones) | pendiente |
@@ -32,6 +32,9 @@ bloque de respuesta obligatorio previo. Ver `CLAUDE.md`, sección 10.
 
 El orden de la tabla es el de construcción. Los identificadores no se renumeran: E13 a E17
 ya estaban reservados para la Fase 2.
+
+No se despliega con Docker hasta llegar al MVP (decisión del propietario, 2026-12-22). Las
+comprobaciones en el mini-PC quedan para entonces.
 
 Fase 2: intervenciones · vídeos y transcripción · embeddings y RAG · asistente ·
 descubrimiento heurístico de fuentes.

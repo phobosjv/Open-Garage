@@ -17,7 +17,7 @@
 | `DATA-R002` | El VIN, la matrícula y los datos de clientes son sensibles: no aparecen en logs ni en nombres de fichero. |
 | `DATA-R003` | Los ficheros se referencian con **ruta relativa** a `STORAGE_ROOT`, para permitir mover el almacén a un disco externo sin migrar datos. |
 | `DATA-R004` | *Lineage*: todo texto indexado registra su origen (`native` / `ocr`), el motor, su versión y la fecha de extracción. |
-| `DATA-R005` | Retención: sin borrado automático. Borrado lógico y purga manual por administrador. |
+| `DATA-R005` | Retención: sin borrado automático. Borrado lógico y purga manual por administrador. Excepciones: `DATA-R014` y `TAX-R007`. |
 | `DATA-R006` | Deduplicación por `sha256` del contenido. Ante duplicado se avisa y se ofrece vincular, no duplicar. |
 | `DATA-R007` | Los ficheros binarios nunca se guardan en la base de datos. |
 | `DATA-R008` | Una copia de seguridad incluye siempre la base de datos **y** los ficheros. Una copia con solo la BD es una copia inútil. |
@@ -26,7 +26,7 @@
 | `DATA-R011` | A un proveedor externo solo se envían la conversación y los fragmentos necesarios de documentos **compartidos**. Nunca documentos privados ni completos, VIN, matrícula, alias, anotaciones ni datos de clientes o usuarios. |
 | `DATA-R012` | Los embeddings se generan siempre en local: hacerlo fuera enviaría todo el archivo documental. |
 | `DATA-R013` | Los datos de clientes viven solo en su ficha, en la matrícula del coche y en documentos privados del taller. Nunca en documentos compartidos ni en categorías. |
-| `DATA-R014` | Borrar un cliente elimina sus datos de forma definitiva. Es la excepción a `DATA-R005`. |
+| `DATA-R014` | Borrar un cliente elimina sus datos de forma definitiva. Es una excepción a `DATA-R005`. |
 
 ## Calidad del dato
 

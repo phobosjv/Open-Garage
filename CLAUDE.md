@@ -205,6 +205,8 @@ tabla de cola.
 | `DOC-R009` | El tamaño máximo de un documento lo ajusta el `admin` desde la web, y vale para todos los talleres. |
 | `TAX-R001` | Las categorías del sistema (`is_system`) no se borran; se pueden renombrar y se les pueden colgar hijas. |
 | `TAX-R002` | Borrar una categoría con documentos exige reasignarlos primero. |
+| `TAX-R003` | El árbol de categorías es común a todos los talleres. Lo consulta cualquier cuenta y solo lo modifica el `admin`. |
+| `TAX-R007` | Solo se borra una categoría vacía, sin subcategorías ni documentos. El borrado es definitivo. |
 | `CUS-R001` | La ficha de cliente tiene una lista cerrada de campos: nombre o alias (obligatorio), teléfono y notas. Añadir uno exige un ADR. |
 | `CUS-R002` | Un coche tiene como mucho un cliente, y puede no tener ninguno. |
 | `CUS-R003` | Cliente y coche vinculados pertenecen siempre al mismo taller. |
@@ -263,12 +265,12 @@ tabla de cola.
 | `DATA-R002` | El VIN, la matrícula y los datos de clientes son sensibles: no aparecen en logs ni en nombres de fichero. |
 | `DATA-R003` | Los ficheros se referencian con **ruta relativa** a `STORAGE_ROOT`, para poder mover el almacén a un disco externo sin migrar datos. |
 | `DATA-R004` | *Lineage*: todo texto indexado registra su origen (`native` / `ocr`), el motor, su versión y la fecha. |
-| `DATA-R005` | Retención: sin borrado automático. Borrado lógico y purga manual por administrador. |
+| `DATA-R005` | Retención: sin borrado automático. Borrado lógico y purga manual por administrador. Excepciones: `DATA-R014` y `TAX-R007`. |
 | `DATA-R006` | Deduplicación por `sha256`. Ante duplicado se avisa y se ofrece vincular, no duplicar. |
 | `DATA-R011` | A un proveedor externo solo se envían la conversación y los fragmentos necesarios de documentos **compartidos**. Nunca documentos privados ni completos, VIN, matrícula, alias, anotaciones ni datos de clientes o usuarios. |
 | `DATA-R012` | Los embeddings se generan siempre en local: hacerlo fuera enviaría todo el archivo documental. |
 | `DATA-R013` | Los datos de clientes viven solo en su ficha, en la matrícula del coche y en documentos privados del taller. Nunca en documentos compartidos ni en categorías. |
-| `DATA-R014` | Borrar un cliente elimina sus datos de forma definitiva. Es la excepción a `DATA-R005`. |
+| `DATA-R014` | Borrar un cliente elimina sus datos de forma definitiva. Es una excepción a `DATA-R005`. |
 
 Clasificación: público (taxonomía, códigos OBD2), interno (documentos compartidos), privado
 del taller (documentos no compartidos, coches, anotaciones, clientes), sensible (hash de contraseña, sesión, VIN,
