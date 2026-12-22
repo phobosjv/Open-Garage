@@ -24,6 +24,8 @@ from app.contexts.taxonomy.adapters.repositories import taxonomy_transaction
 from app.contexts.taxonomy.application.categories import Categories
 from app.contexts.taxonomy.ports.repositories import TaxonomyTransaction
 from app.contexts.vehicles.adapters.repositories import vehicles_transaction
+from app.contexts.vehicles.application.models import Models
+from app.contexts.vehicles.application.units import Units
 from app.contexts.vehicles.ports.repositories import VehiclesTransaction
 from app.platform.db import create_db_engine, create_session_factory, unit_of_work
 from app.shared.clock import Clock, utc_now
@@ -124,3 +126,11 @@ class Container:
     @cached_property
     def vehicles_reading(self) -> VehiclesTransaction:
         return vehicles_transaction(self.session_factory)
+
+    @cached_property
+    def vehicle_models(self) -> Models:
+        return Models(write=self.vehicles_transaction, read=self.vehicles_reading, clock=self.clock)
+
+    @cached_property
+    def vehicle_units(self) -> Units:
+        return Units(write=self.vehicles_transaction, read=self.vehicles_reading, clock=self.clock)

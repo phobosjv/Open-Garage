@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, replace
 from datetime import datetime
 from enum import StrEnum
-from typing import TypedDict
+from typing import NotRequired, TypedDict, Unpack
 
 from app.contexts.vehicles.domain.values import (
     FIRST_YEAR,
@@ -14,7 +14,7 @@ from app.contexts.vehicles.domain.values import (
     invalid,
     valid_name,
 )
-from app.shared.errors import ConflictError, NotFoundError
+from app.shared.errors import ConflictError, NotFoundError, ValidationError
 from app.shared.ids import new_id
 
 
@@ -24,8 +24,18 @@ class ModelNotFoundError(NotFoundError):
 
 
 class ModelAlreadyExistsError(ConflictError):
-    def __init__(self) -> None:
-        super().__init__("Ese modelo ya existe")
+    """Un modelo es comun: decir cual es no revela nada de otro taller."""
+
+    def __init__(self, existing_id: str | None = None) -> None:
+        details: dict[str, object] = {} if existing_id is None else {"existing_id": existing_id}
+        super().__init__("Ese modelo ya existe", details)
+
+
+class ChosenModelNotFoundError(ValidationError):
+    """El que se elige para un coche no existe. `field` es donde se elige."""
+
+    def __init__(self, field: str = "model_id") -> None:
+        super().__init__("El modelo elegido no existe", {"fields": [field]})
 
 
 class VehicleKind(StrEnum):
@@ -40,6 +50,18 @@ class Fuel(StrEnum):
     HYBRID = "hybrid"
     ELECTRIC = "electric"
     OTHER = "other"
+
+
+class NewModel(TypedDict):
+    kind: VehicleKind
+    brand: str
+    name: str
+    year_from: int
+    year_to: NotRequired[int | None]
+    fuel: Fuel
+    displacement_cc: NotRequired[int | None]
+    power_cv: NotRequired[int | None]
+    engine_code: NotRequired[str | None]
 
 
 class ModelChanges(TypedDict, total=False):
@@ -70,33 +92,8 @@ class VehicleModel:
     engine_code: str | None = None
 
     @classmethod
-    def create(
-        cls,
-        now: datetime,
-        *,
-        kind: VehicleKind,
-        brand: str,
-        name: str,
-        year_from: int,
-        fuel: Fuel,
-        year_to: int | None = None,
-        displacement_cc: int | None = None,
-        power_cv: int | None = None,
-        engine_code: str | None = None,
-    ) -> VehicleModel:
-        model = cls(
-            id=new_id(),
-            kind=kind,
-            brand=brand,
-            name=name,
-            year_from=year_from,
-            year_to=year_to,
-            fuel=fuel,
-            displacement_cc=displacement_cc,
-            power_cv=power_cv,
-            engine_code=engine_code,
-        )
-        return model._checked(now)
+    def create(cls, now: datetime, **data: Unpack[NewModel]) -> VehicleModel:
+        return cls(id=new_id(), **data)._checked(now)
 
     def changed(self, changes: ModelChanges, now: datetime) -> VehicleModel:
         """El resultado se comprueba entero: un cambio puede invalidar otro dato."""

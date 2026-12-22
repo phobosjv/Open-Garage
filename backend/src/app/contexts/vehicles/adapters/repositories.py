@@ -14,8 +14,9 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Session as DbSession
 
 from app.contexts.vehicles.adapters.tables import VehicleModelRow, VehicleUnitRow
-from app.contexts.vehicles.domain.values import comparable, invalid
+from app.contexts.vehicles.domain.values import comparable
 from app.contexts.vehicles.domain.vehicle_model import (
+    ChosenModelNotFoundError,
     Fuel,
     ModelAlreadyExistsError,
     ModelNotFoundError,
@@ -45,7 +46,10 @@ _FOREIGN_KEY = "FOREIGN KEY constraint failed"
 
 
 def _is_unused() -> AbstractContextManager[None]:
-    error = ConflictError("Hay coches de este modelo. Elige otro para ellos antes de borrarlo")
+    error = ConflictError(
+        "Hay coches de este modelo. Elige otro para ellos antes de borrarlo",
+        {"fields": ["replacement_id"]},
+    )
     return rejection_as(error, _FOREIGN_KEY)
 
 
@@ -61,7 +65,7 @@ def _vin_is_free() -> AbstractContextManager[None]:
 
 def _model_exists() -> AbstractContextManager[None]:
     # La otra clave ajena es el taller, que sale de la sesion: existe siempre.
-    return rejection_as(invalid("El modelo elegido no existe", "model_id"), _FOREIGN_KEY)
+    return rejection_as(ChosenModelNotFoundError(), _FOREIGN_KEY)
 
 
 def _to_model(row: VehicleModelRow) -> VehicleModel:

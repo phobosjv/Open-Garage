@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field, replace
 from datetime import datetime
-from typing import TypedDict
+from typing import NotRequired, TypedDict, Unpack
 
 from app.contexts.vehicles.domain.values import FIRST_YEAR, ensure_between, invalid, valid_text
 from app.shared.errors import ConflictError, NotFoundError
@@ -28,8 +28,24 @@ class UnitNotFoundError(NotFoundError):
 class VinTakenError(ConflictError):
     """Solo se compara dentro del taller: de otro no se dice nada (WKS-R004)."""
 
-    def __init__(self) -> None:
-        super().__init__("Ya tienes un coche con ese VIN", {"fields": ["vin"]})
+    def __init__(self, existing: VehicleUnit | None = None) -> None:
+        message, details = "Ya tienes un coche con ese VIN", {"fields": ["vin"]}
+        if existing is None:
+            super().__init__(message, {**details})
+            return
+        archived = ", pero está archivado" if existing.is_archived else ""
+        super().__init__(message + archived, {**details, "existing_id": existing.id})
+
+
+class NewUnit(TypedDict):
+    alias: str
+    model_id: str
+    plate: NotRequired[str | None]
+    vin: NotRequired[str | None]
+    year: NotRequired[int | None]
+    mileage_km: NotRequired[int | None]
+    color: NotRequired[str | None]
+    notes: NotRequired[str | None]
 
 
 class UnitChanges(TypedDict, total=False):
@@ -91,34 +107,8 @@ class VehicleUnit:
     created_at: datetime
 
     @classmethod
-    def create(
-        cls,
-        workshop_id: str,
-        now: datetime,
-        *,
-        alias: str,
-        model_id: str,
-        plate: str | None = None,
-        vin: str | None = None,
-        year: int | None = None,
-        mileage_km: int | None = None,
-        color: str | None = None,
-        notes: str | None = None,
-    ) -> VehicleUnit:
-        unit = cls(
-            id=new_id(),
-            workshop_id=workshop_id,
-            model_id=model_id,
-            alias=alias,
-            plate=plate,
-            vin=vin,
-            year=year,
-            mileage_km=mileage_km,
-            color=color,
-            notes=notes,
-            created_at=now,
-        )
-        return unit._checked(now)
+    def create(cls, workshop_id: str, now: datetime, **data: Unpack[NewUnit]) -> VehicleUnit:
+        return cls(id=new_id(), workshop_id=workshop_id, created_at=now, **data)._checked(now)
 
     def changed(self, changes: UnitChanges, now: datetime) -> VehicleUnit:
         return replace(self, **changes)._checked(now)
