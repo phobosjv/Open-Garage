@@ -1,0 +1,80 @@
+# Dentro del contenedor los datos están siempre en /data, que es lo que se conserva
+# en el equipo. Las rutas de .env indican qué carpeta del equipo se monta ahí.
+x-registros: &registros
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "5"
+
+x-backend: &backend
+  build:
+    context: ./backend
+  env_file: .env
+  environment:
+    APP_ENV: production
+    DATABASE_PATH: /data/taller.db
+    STORAGE_ROOT: /data/storage
+    BACKUP_TARGET_PATH: /data/backups
+  volumes:
+    - ./data:/data
+    - ${STORAGE_ROOT:-./data/storage}:/data/storage
+    - ${BACKUP_TARGET_PATH:-./data/backups}:/data/backups
+  logging: *registros
+
+services:
+  # Actualiza la base de datos y termina. Si falla, no arranca nada más (FND-R003).
+  migrate:
+    <<: *backend
+    container_name: taller-migrate
+    command: ["python", "-m", "app.platform.migrations"]
+    restart: "no"
+
+  api:
+    <<: *backend
+    container_name: taller-api
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health/ready')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+      start_interval: 2s
+
+  worker:
+    <<: *backend
+    container_name: taller-worker
+    command: ["python", "-m", "app.worker.main"]
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./frontend
+    container_name: taller-web
+    restart: unless-stopped
+    # Solo este equipo (FND-R006). Desde fuera se entra por Tailscale (ADR-0015).
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    logging: *registros
+
+  # Opcional. Se levanta con:  docker compose --profile ia up -d
+  ollama:
+    image: ollama/ollama:latest
+    container_name: taller-ollama
+    restart: unless-stopped
+    profiles: ["ia"]
+    volumes:
+      - ollama-models:/root/.ollama
+    logging: *registros
+
+volumes:
+  ollama-models:

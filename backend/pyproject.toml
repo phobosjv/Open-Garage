@@ -1,0 +1,91 @@
+[project]
+name = "taller-docs"
+version = "0.1.0"
+description = "Repositorio local de documentacion tecnica de automocion"
+requires-python = ">=3.12"
+license = { text = "UNLICENSED" }
+
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "sqlalchemy>=2.0.36",
+    "alembic>=1.14",
+    "argon2-cffi>=23.1",
+    "python-multipart>=0.0.12",
+    "itsdangerous>=2.2",
+    "httpx>=0.27",
+    "pypdf>=5.1",
+    "pdfminer.six>=20240706",
+    "pytesseract>=0.3.13",
+    "pdf2image>=1.17",
+    "Pillow>=11.0",
+    "python-magic>=0.4.27",
+    "structlog>=24.4",
+    "slowapi>=0.1.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "pytest-asyncio>=0.24",
+    "mypy>=1.13",
+    "ruff>=0.8",
+    "import-linter>=2.1",
+    "schemathesis>=3.38",
+    "types-Pillow",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/app"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "N", "UP", "B", "C4", "SIM", "ARG", "PTH", "RUF", "C90", "S"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "ARG"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+mypy_path = "src"
+packages = ["app"]
+
+[[tool.mypy.overrides]]
+module = ["pytesseract.*", "pdf2image.*", "magic.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q --strict-markers"
+markers = [
+    "unit: pruebas de dominio y casos de uso sin infraestructura",
+    "integration: pruebas con SQLite y disco reales",
+    "contract: pruebas de contrato de puertos y OpenAPI",
+    "e2e: recorridos completos",
+]
+
+[tool.coverage.run]
+source = ["src/app"]
+omit = ["*/alembic/*", "*/__init__.py"]
+
+[tool.coverage.report]
+fail_under = 70
+show_missing = true

@@ -1,0 +1,37 @@
+# Entorno
+.env
+*.local
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Datos de la aplicación (nunca se versionan)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+# Entregables
+dist-release/
+*.zip
+
+# Editor / SO
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

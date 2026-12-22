@@ -1,0 +1,45 @@
+"""Punto de entrada de la API.
+
+    uvicorn app.main:create_app --factory --no-access-log
+
+Los routers de cada contexto se registran aqui conforme se implementan (E2-E12).
+Este modulo no contiene logica de negocio (ARCH-R006).
+"""
+
+from __future__ import annotations
+
+from fastapi import FastAPI
+
+from app.config import Settings, get_settings
+from app.container import Container
+from app.platform.health import check_database, check_storage, create_health_router
+from app.platform.http import install_http_conventions
+from app.platform.logging import configure_logging
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
+    configure_logging(settings.log_level)
+    container = Container(settings)
+
+    # SEC-R005: la documentacion interactiva no exige sesion, asi que solo existe
+    # en desarrollo.
+    docs = settings.is_development
+    app = FastAPI(
+        title="Taller Docs",
+        description="Repositorio local de documentacion tecnica de automocion",
+        version="0.1.0",
+        docs_url="/api/docs" if docs else None,
+        redoc_url=None,
+        openapi_url="/api/openapi.json" if docs else None,
+    )
+    install_http_conventions(app)
+    app.include_router(
+        create_health_router(
+            {
+                "database": lambda: check_database(container.engine),
+                "storage": lambda: check_storage(settings.storage_root),
+            }
+        )
+    )
+    return app

@@ -1,0 +1,84 @@
+"""Configuracion por entorno (Twelve-Factor).
+
+Fuente unica de los parametros de ejecucion. Nada de leer os.environ disperso
+por el codigo: todo pasa por aqui y se inyecta desde container.py (ARCH-R005).
+"""
+
+from __future__ import annotations
+
+from functools import lru_cache
+from pathlib import Path
+
+from pydantic import Field, SecretStr, ValidationError
+from pydantic_core import ErrorDetails
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    # El .env vive en la raiz del proyecto y el backend se ejecuta desde backend/.
+    # env_ignore_empty: una clave en blanco equivale a no tener clave.
+    # hide_input_in_errors: un valor incorrecto puede ser un secreto (FND-R001).
+    model_config = SettingsConfigDict(
+        env_file=("../.env", ".env"),
+        extra="ignore",
+        env_ignore_empty=True,
+        hide_input_in_errors=True,
+    )
+
+    app_env: str = "development"
+    secret_key: SecretStr = Field(min_length=32)
+
+    database_path: Path = Path("./data/taller.db")
+    storage_root: Path = Path("./data/storage")
+    backup_target_path: Path = Path("./data/backups")
+
+    ocr_enabled: bool = True
+    ocr_langs: str = "spa+eng"
+    max_upload_mb: int = 200
+
+    # ADR-0006: con llm_enabled=False la aplicacion funciona igual, sin asistente.
+    llm_enabled: bool = False
+    llm_base_url: str = "http://ollama:11434"
+    llm_model: str = "qwen2.5:3b-instruct"
+
+    # ADR-0011: claves de proveedores externos. SecretStr evita que aparezcan en
+    # logs o trazas (SEC-R015). Tener clave no activa el proveedor (SEC-R014).
+    openai_api_key: SecretStr | None = None
+    anthropic_api_key: SecretStr | None = None
+    gemini_api_key: SecretStr | None = None
+    nvidia_api_key: SecretStr | None = None
+
+    log_level: str = "INFO"
+    session_cookie_secure: bool = True
+
+    @property
+    def database_url(self) -> str:
+        return f"sqlite:///{self.database_path}"
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
+
+    @property
+    def is_development(self) -> bool:
+        return self.app_env == "development"
+
+
+def _explain(item: ErrorDetails) -> str:
+    """Nombra la variable y el problema, nunca el valor recibido (FND-R001)."""
+    name = str(item["loc"][0]).upper()
+    if item["type"] == "missing":
+        return f"{name}: falta"
+    if item["type"] == "too_short":
+        return f"{name}: demasiado corta, minimo {item['ctx']['min_length']} caracteres"
+    return f"{name}: {item['msg']}"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Lee la configuracion o detiene el arranque con un mensaje claro (FND-R001)."""
+    try:
+        return Settings()  # type: ignore[call-arg]
+    except ValidationError as error:
+        problems = "\n".join(f"  - {_explain(item)}" for item in error.errors())
+        raise SystemExit(f"Configuracion no valida. Revisa el fichero .env:\n{problems}") from None

@@ -1,0 +1,103 @@
+# Contratos — `cimientos`
+
+> **Fuente de verdad** (`API-R001`). Añadir es posible; cambiar o
+> quitar, no.
+
+## Formato de error (`API-R003`)
+
+```json
+{
+  "error": {
+    "code": "not_found",
+    "message": "No se encontró el documento",
+    "details": {}
+  }
+}
+```
+
+| `error.code` | HTTP | Origen |
+|---|---|---|
+| `validation_error` | 422 | `ValidationError`, o petición con formato incorrecto |
+| `permission_denied` | 403 | `PermissionDeniedError` |
+| `not_found` | 404 | `NotFoundError`, o ruta inexistente |
+| `method_not_allowed` | 405 | Ruta existente con otro método |
+| `conflict` | 409 | `ConflictError` |
+| `domain_error` | 400 | Otro `DomainError` |
+| `service_unavailable` | 503 | `ServiceUnavailableError` |
+| `internal_error` | 500 | Cualquier otra excepción |
+
+En `internal_error`, `details` contiene solo `request_id`. En los errores de formato,
+`details.fields` lista los campos incorrectos **sin** el valor recibido.
+
+Toda respuesta lleva la cabecera `X-Request-ID`. La genera el servidor; si el cliente
+envía una, se ignora.
+
+## Endpoints HTTP
+
+### `GET /health`
+
+**Autorización:** ninguna. Indica que el proceso responde.
+
+**200** `{"status": "ok"}`
+
+### `GET /health/ready`
+
+**Autorización:** ninguna. Indica que la aplicación puede trabajar.
+
+**200**
+
+```json
+{ "status": "ok", "checks": { "database": "ok", "storage": "ok" } }
+```
+
+**503** — mismo cuerpo, con `"status": "error"` y `"error"` en lo que falle.
+
+| Comprobación | Pasa si |
+|---|---|
+| `database` | Responde a una consulta y está en la última migración |
+| `storage` | Se puede escribir en `STORAGE_ROOT` |
+
+Ninguno de los dos se publica en la web: solo los usa Docker.
+
+### `GET /api/docs` y `GET /api/openapi.json`
+
+Solo con `APP_ENV=development`. En producción responden 404.
+
+## Registro de peticiones
+
+Una línea JSON por petición:
+
+| Campo | Ejemplo |
+|---|---|
+| `timestamp`, `level`, `event` | `2026-12-22T10:00:00Z`, `info`, `http_request` |
+| `request_id` | UUID |
+| `method`, `status`, `duration_ms` | `GET`, `200`, `12` |
+| `route` | `/api/v1/vehicles/{vehicle_id}`: la plantilla, no la dirección real |
+
+nginx registra método, ruta **sin parámetros**, estado y duración.
+
+## Esquema de datos
+
+Primera migración vacía, como raíz del historial. Convención de nombres:
+
+| Elemento | Patrón |
+|---|---|
+| Clave primaria | `pk_<tabla>` |
+| Clave ajena | `fk_<tabla>_<columna>_<tabla referida>` |
+| Único | `uq_<tabla>_<columna>` |
+| Índice | `ix_<tabla>_<columna>` |
+| Comprobación | `ck_<tabla>_<nombre>` |
+
+SQLite necesita restricciones con nombre para poder modificarlas en migraciones futuras.
+
+## Servicios de Docker Compose
+
+| Servicio | Arranca cuando | Puerto publicado |
+|---|---|---|
+| `migrate` | Siempre el primero; termina al acabar | Ninguno |
+| `api` | `migrate` ha terminado bien | Ninguno |
+| `worker` | `migrate` ha terminado bien | Ninguno |
+| `web` | `api` está lista | `127.0.0.1:8080` |
+| `ollama` | Solo con `--profile ia` | Ninguno |
+
+Copias previas a migración: `BACKUP_TARGET_PATH/pre-migracion/<fecha>_<revision>.db`.

@@ -1,0 +1,148 @@
+# Taller Docs
+
+Repositorio local de documentación técnica de automoción para talleres de aficionados.
+Centraliza manuales, esquemas y notas; los organiza por vehículo y categoría; los
+indexa para poder buscarlos, y los sirve **sin depender de internet**.
+
+Pensado para autoalojarse en un mini-PC en la red local del taller. Instalable en
+el móvil como PWA. El asistente de IA es **opcional**: la aplicación funciona
+íntegramente con él desactivado.
+
+---
+
+## Stack
+
+| Capa | Tecnología |
+|---|---|
+| Backend | Python 3.12 · FastAPI · SQLAlchemy 2 · Alembic |
+| Datos | SQLite (WAL) + FTS5 · sqlite-vec (Fase 2) |
+| Procesamiento | Worker propio · Tesseract OCR |
+| Frontend | React 18 · Vite · TypeScript · PWA |
+| IA (opcional) | Ollama + Qwen en local, o proveedor externo con clave propia |
+| Despliegue | Docker Compose |
+
+## Arquitectura
+
+Monolito modular hexagonal con Clean Architecture y un worker asíncrono separado,
+para que el OCR y la indexación nunca bloqueen la interfaz. Las decisiones y su
+porqué están en [`docs/adr/`](docs/adr/). La visión completa, en
+[`CLAUDE.md`](CLAUDE.md).
+
+---
+
+## Puesta en marcha
+
+Requisitos: Docker y Docker Compose.
+
+```bash
+cp .env.example .env
+# Genera una clave propia y ponla en SECRET_KEY:
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+
+# El contenedor escribe con el usuario 1000; sin esto no podrá guardar datos.
+mkdir -p data/storage data/backups
+sudo chown -R 1000:1000 data
+
+docker compose up -d --build
+```
+
+La aplicación queda en `http://localhost:8080`, solo desde ese equipo. La base de datos se
+actualiza sola al arrancar, con una copia previa si hay cambios.
+
+### Con asistente de IA
+
+```bash
+docker compose --profile ia up -d
+docker compose exec ollama ollama pull qwen2.5:3b-instruct
+```
+
+Después, pon `LLM_ENABLED=true` en `.env` y reinicia. Con `false`, la aplicación
+funciona igual salvo el chat del asistente.
+
+### IA con un proveedor externo
+
+El diseño admite OpenAI, Anthropic, Gemini y NVIDIA. Las claves van en `.env`; el
+proveedor y el modelo los elegirá el administrador en el panel. El asistente llega en
+la Fase 2: hasta entonces estas variables no tienen efecto.
+
+Al usarla, la conversación y fragmentos de documentos salen del equipo, y el consumo de
+todos los usuarios se carga a tu cuenta. Lee antes
+[`docs/adr/0011-proveedores-externos-de-ia.md`](docs/adr/0011-proveedores-externos-de-ia.md).
+
+### Desarrollo local sin contenedores
+
+```bash
+cd backend && uv sync --all-extras && uv run alembic upgrade head
+uv run uvicorn app.main:create_app --factory --no-access-log --reload --app-dir src
+
+cd ../frontend && npm ci && npm run dev
+```
+
+La documentación interactiva de la API está en `http://localhost:8000/api/docs`, solo en
+desarrollo.
+
+---
+
+## Almacenamiento y copias de seguridad
+
+Los ficheros viven en `STORAGE_ROOT` y se referencian con rutas relativas, así que
+puedes mover el almacén a un disco externo cambiando esa variable, sin migrar nada.
+Las copias de seguridad se lanzan a mano desde el panel de administración o de forma
+programada hacia `BACKUP_TARGET_PATH` (disco externo o recurso de red). Una copia
+incluye siempre la base de datos **y** los ficheros.
+
+## Acceso desde el móvil y desde fuera de casa
+
+La web solo escucha en el propio mini-PC. Los demás equipos entran por HTTPS a través de
+[Tailscale](https://tailscale.com), una red privada gratuita para uso no comercial. El
+porqué está en `docs/adr/0015-acceso-remoto-con-tailscale.md`.
+
+1. Instala Tailscale en el mini-PC, fuera de Docker, y dale un nombre neutro: queda en un
+   registro público de certificados.
+2. En la consola de Tailscale, apartado DNS, activa **MagicDNS** y **HTTPS Certificates**.
+3. Publica la web en tu red privada. Se mantiene tras reiniciar:
+
+   ```bash
+   sudo tailscale serve --bg 8080
+   tailscale serve status        # muestra la dirección https://...ts.net
+   ```
+
+4. En la consola, comparte **solo esa máquina** con cada persona. Instalará Tailscale,
+   aceptará la invitación y abrirá esa dirección.
+
+**No uses `tailscale funnel`**: abriría la aplicación a todo internet.
+
+---
+
+## Comandos
+
+```bash
+make test        # tests con cobertura
+make lint        # ruff + mypy + import-linter
+make migrate     # aplicar migraciones
+make docker-check  # comprobar el despliegue, en una copia limpia
+make backup      # copia de seguridad manual (a partir de E11)
+```
+
+## Convenciones
+
+Conventional Commits · `main` estable con ramas `feat/*` y `fix/*` · cobertura
+mínima del 70 % (100 % en el dominio) · funciones ≤ 40 líneas, ficheros ≤ 400,
+complejidad ≤ 10.
+
+## Talleres y datos personales
+
+Cada taller ve solo lo suyo: clientes, coches, anotaciones y documentos. **Lo que subes es
+privado de tu taller** hasta que eliges «Compartir con la comunidad». Antes de compartir,
+comprueba que el documento no tiene datos de clientes.
+
+De cada cliente se guarda lo mínimo: nombre o alias, teléfono opcional y notas. Quien
+administra el servidor puede leer la base de datos y las copias de seguridad, que incluyen
+todos los talleres; díselo a quienes la usen.
+
+Está pensada para aficionados. Antes de usarla con un taller que cobre por su trabajo, lee
+[`docs/adr/0013-datos-de-clientes.md`](docs/adr/0013-datos-de-clientes.md).
+
+## Licencia
+
+Uso privado. Sin licencia de distribución.

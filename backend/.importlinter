@@ -1,0 +1,61 @@
+[importlinter]
+root_package = app
+include_external_packages = True
+
+[importlinter:contract:1]
+name = El dominio no depende de frameworks (ARCH-R001)
+type = forbidden
+source_modules =
+    app.contexts.identity.domain
+    app.contexts.taxonomy.domain
+    app.contexts.vehicles.domain
+    app.contexts.customers.domain
+    app.contexts.documents.domain
+    app.contexts.search.domain
+    app.contexts.obd.domain
+    app.contexts.sources.domain
+    app.contexts.jobs.domain
+    app.contexts.ops.domain
+    app.contexts.assistant.domain
+forbidden_modules =
+    fastapi
+    sqlalchemy
+    httpx
+    alembic
+    pydantic_settings
+
+[importlinter:contract:2]
+name = Regla de dependencia por capas (ARCH-R001)
+type = layers
+layers =
+    adapters
+    application
+    domain
+containers =
+    app.contexts.identity
+    app.contexts.taxonomy
+    app.contexts.vehicles
+    app.contexts.customers
+    app.contexts.documents
+    app.contexts.search
+    app.contexts.obd
+    app.contexts.sources
+    app.contexts.jobs
+    app.contexts.ops
+    app.contexts.assistant
+
+[importlinter:contract:3]
+name = Los contextos estan aislados entre si (ARCH-R002)
+type = independence
+modules =
+    app.contexts.identity
+    app.contexts.taxonomy
+    app.contexts.vehicles
+    app.contexts.customers
+    app.contexts.documents
+    app.contexts.search
+    app.contexts.obd
+    app.contexts.sources
+    app.contexts.jobs
+    app.contexts.ops
+    app.contexts.assistant
