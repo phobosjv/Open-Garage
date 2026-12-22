@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Comprueba con Docker los criterios de E1 que los tests no pueden cubrir:
-# AC-001, AC-002, AC-103, AC-202, AC-205, AC-208, AC-301 y FND-R006.
+# AC-001, AC-002, AC-103, AC-104, AC-202, AC-205, AC-208, AC-301 y FND-R006.
 #
 # Es para la CI o para una copia limpia del proyecto: crea y borra su propio .env y su
 # propia carpeta data/. No toca una instalación en marcha.
@@ -61,6 +61,14 @@ codigo=$(head -c 2000000 /dev/zero | curl -s -o /dev/null -w '%{http_code}' \
     --data-binary @- http://127.0.0.1:8080/api/v1/sessions || true)
 [[ $codigo == 413 ]] || fallo "AC-208: la web admite envíos demasiado grandes ($codigo)"
 echo "OK     AC-208: la web rechaza los envíos demasiado grandes"
+
+# Un cambio en .env recrea la API. Hasta que la web la encuentra responde 502, y curl reintenta.
+sed -i 's/^LOG_LEVEL=.*/LOG_LEVEL=WARNING/' .env
+docker compose up -d
+codigo=$(curl -s -o /dev/null -w '%{http_code}' --retry 5 --retry-connrefused \
+    http://127.0.0.1:8080/api/v1/sessions/current || true)
+[[ $codigo == 401 ]] || fallo "AC-104: la web no llega a la API después de recrearla ($codigo)"
+echo "OK     AC-104: la web vuelve a llegar a la API después de recrearla"
 
 docker compose stop worker >/dev/null 2>&1
 [[ $(docker inspect -f '{{.State.ExitCode}}' taller-worker) == 0 ]] \

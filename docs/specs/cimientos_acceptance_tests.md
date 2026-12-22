@@ -42,6 +42,12 @@
 - **Cuando** Docker pide que pare
 - **Entonces** termina en menos de 10 segundos y sin error.
 
+### AC-104 — Cambio de versión o de configuración
+- **Dado** la aplicación en marcha
+- **Cuando** cambia `.env` o la versión de la API y se ejecuta `docker compose up -d`
+- **Entonces** la web vuelve a llegar a la API en menos de 30 segundos, sin reiniciar nada a
+  mano.
+
 ## Casos de error
 
 ### AC-201 — Clave de sesión inválida
@@ -112,7 +118,7 @@
 | Criterios | Dónde |
 |---|---|
 | AC-101, 102, 201, 203, 204, 206, 207 | `backend/tests/` |
-| AC-001, 002, 103, 202, 205, 208, 301 | `scripts/comprobar-docker.sh`; todos salvo AC-002 y AC-208, también en `backend/tests/` |
+| AC-001, 002, 103, 104, 202, 205, 208, 301 | `scripts/comprobar-docker.sh`; todos salvo AC-002, AC-104 y AC-208, también en `backend/tests/` |
 | AC-003 | `backend/tests/integration/test_migrations.py` |
 | AC-004 | GitHub Actions |
 | AC-401, 402 | A mano, en el mini-PC |
