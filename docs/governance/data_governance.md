@@ -80,18 +80,18 @@ ficheros originales (`DATA-R010`). Perderlos es una molestia, no una pérdida de
 
 ## Retención
 
-Sin borrado automático. Borrado lógico, con purga manual por el administrador. Hay dos
-excepciones, que se borran de forma definitiva: los clientes (`DATA-R014`) y las categorías
-vacías (`TAX-R007`).
+Sin borrado automático. Borrado lógico, con purga manual por el administrador. Hay tres
+excepciones, que se borran de forma definitiva: los clientes (`DATA-R014`), las categorías
+vacías (`TAX-R007`) y los modelos de vehículo que no usa ningún coche (`VEH-R007`).
 Un documento borrado lógicamente desaparece de las búsquedas pero conserva su
 fichero hasta la purga.
 
 ## Auditoría
 
 Se registra en `audit_log`: creación y desactivación de talleres y cuentas,
-restablecimiento de contraseñas, borrado de documentos y clientes, cambios en la taxonomía,
-cambios de configuración, y restauración de copias de seguridad. Quién, qué, cuándo. Nunca
-el contenido del dato sensible.
+restablecimiento de contraseñas, borrado de documentos y clientes, cambios en la taxonomía
+y en los modelos de vehículo, cambios de configuración, y restauración de copias
+de seguridad. Quién, qué, cuándo. Nunca el contenido del dato sensible.
 
 ## Copias de seguridad
 

@@ -1,0 +1,244 @@
+# Criterios de aceptación — `vehicles`
+
+> Fuente de verdad de los tests (`TEST-R002`). Se escriben antes del código y no se
+> modifican para que pasen (`TEST-R001`).
+
+Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEAT Ibiza,
+1999-2002, diésel, 1.896 cc, 90 CV». Matrículas y VIN son inventados.
+
+## Camino feliz
+
+### AC-001 — Crear un modelo
+- **Dado** una cuenta de cualquier rol
+- **Cuando** crea un modelo nuevo
+- **Entonces** responde 201, y lo ven las cuentas de todos los talleres.
+
+### AC-002 — Dar de alta un coche
+- **Dado** un modelo
+- **Cuando** se da de alta un coche solo con el alias y el modelo
+- **Entonces** responde 201 con el modelo completo, y los demás datos vacíos.
+- **Y** aparece en la lista de su taller.
+
+### AC-003 — Ficha completa
+- **Dado** un modelo
+- **Cuando** se da de alta un coche con todos los datos
+- **Entonces** al consultarlo se reciben todos, con la matrícula y el VIN en mayúsculas y sin
+  espacios ni guiones, y las notas con sus saltos de línea.
+
+### AC-004 — Modificar un coche
+- **Dado** un coche con matrícula y kilómetros
+- **Cuando** se cambian los kilómetros y se envía la matrícula con `null`
+- **Entonces** cambian los kilómetros, se vacía la matrícula y lo demás sigue igual.
+
+### AC-005 — Archivar y recuperar
+- **Dado** un coche con todos sus datos
+- **Cuando** se archiva
+- **Entonces** sale de la lista y aparece en la de archivados.
+- **Y** al recuperarlo vuelve a la lista con todos sus datos.
+
+### AC-006 — Buscar un modelo
+- **Dado** varios modelos de varias marcas y tipos
+- **Cuando** se busca «IBIZA seat», o se filtra por marca o por tipo
+- **Entonces** salen solo los que cumplen todo lo pedido, por marca, nombre y primer año.
+
+### AC-007 — Marcas existentes
+- **Dado** modelos de tres marcas, varios de la misma
+- **Cuando** se consultan las marcas
+- **Entonces** sale cada una una sola vez, por orden alfabético.
+
+### AC-008 — Corregir un modelo
+- **Dado** un modelo que usan coches de dos talleres
+- **Cuando** el `admin` corrige su potencia
+- **Entonces** responde 200, y los dos talleres ven el dato corregido en sus coches.
+
+### AC-009 — Borrar un modelo sin coches
+- **Dado** un modelo que nadie usa
+- **Cuando** el `admin` lo borra
+- **Entonces** responde 204, desaparece y se puede volver a crear.
+
+### AC-010 — Unir dos modelos
+- **Dado** un modelo con un coche activo y otro archivado, en talleres distintos
+- **Cuando** el `admin` lo borra indicando otro en su lugar
+- **Entonces** responde 204, y los dos coches tienen el nuevo modelo y conservan lo demás.
+- **Y** la respuesta no dice que hubiera coches.
+
+### AC-011 — Lista de partida
+- **Dado** una instalación nueva, o una anterior recién actualizada
+- **Cuando** se consultan los modelos
+- **Entonces** están los de la lista aprobada, todos cumplen las validaciones de la spec y no
+  hay ninguno repetido.
+- **Y** si alguno ya existía, sigue como estaba, con su identificador.
+
+## Casos límite
+
+### AC-101 — Modelos que parecen distintos
+- **Dado** el «Mazda CX-5» con unos años y un motor
+- **Cuando** se crea «MAZDA cx5» con los mismos años y motor
+- **Entonces** responde 409 y devuelve el identificador del que ya existe.
+
+### AC-102 — Modelos que parecen iguales
+- **Dado** el modelo de partida
+- **Cuando** se crea otro que solo cambia en el último año, en el combustible, en la potencia o
+  en el código de motor
+- **Entonces** responde 201.
+- **Y** también si solo se diferencian en el `+`, como «206» y «206+».
+
+### AC-103 — Una marca, una forma de escribirla
+- **Dado** la marca «SEAT»
+- **Cuando** se crea un modelo de «seat»
+- **Entonces** queda con la marca «SEAT», y en la lista de marcas hay una sola.
+
+### AC-104 — Corregir cómo se escribe una marca
+- **Dado** dos modelos de «Citroen»
+- **Cuando** el `admin` cambia la marca de uno por «Citroën»
+- **Entonces** cambia en los dos.
+
+### AC-105 — Motorización mínima
+- **Dado** un modelo nuevo
+- **Cuando** se crea solo con el código de motor, o solo con cilindrada y potencia, o es
+  eléctrico y solo tiene la potencia
+- **Entonces** responde 201.
+
+### AC-106 — Modelo que se sigue fabricando
+- **Dado** un modelo sin último año
+- **Cuando** se crea dos veces
+- **Entonces** la primera responde 201 y la segunda, 409.
+
+### AC-107 — El mismo VIN en dos talleres
+- **Dado** un coche con VIN en el taller A
+- **Cuando** el taller B da de alta otro con ese VIN
+- **Entonces** responde 201, sin ningún aviso.
+
+### AC-108 — VIN de un coche archivado
+- **Dado** un coche archivado con VIN
+- **Cuando** el mismo taller da de alta otro con ese VIN
+- **Entonces** responde 409, dice que está archivado y devuelve su identificador.
+
+### AC-109 — Datos repetidos que sí se admiten
+- **Dado** un coche con alias y matrícula
+- **Cuando** el taller da de alta otro con los mismos
+- **Entonces** responde 201.
+- **Y** varios coches pueden no tener VIN.
+
+### AC-110 — Repetir un cambio ya hecho
+- **Dado** un modelo o un coche
+- **Cuando** se le envían los datos que ya tiene
+- **Entonces** responde 200 y `audit_log` no guarda nada.
+
+### AC-111 — Dos altas a la vez
+- **Dado** dos peticiones simultáneas con el mismo modelo, o con el mismo VIN en un taller
+- **Cuando** se atienden
+- **Entonces** una responde 201, la otra 409, y existe uno solo.
+
+### AC-112 — Listas por páginas
+- **Dado** varios modelos con la misma marca y nombre, y varios coches con el mismo alias
+- **Cuando** se piden en páginas seguidas
+- **Entonces** al juntarlas salen todos, sin repetir ninguno.
+
+### AC-113 — Año fuera del modelo
+- **Dado** un modelo de 1999 a 2002
+- **Cuando** se da de alta un coche de 2003
+- **Entonces** responde 201.
+
+### AC-114 — Búsqueda con símbolos
+- **Dado** varios modelos
+- **Cuando** se busca «%», «_» o unas comillas
+- **Entonces** responde 200: se tratan como signos, no como comodines.
+
+## Casos de error
+
+### AC-201 — Rol insuficiente
+- **Dado** una cuenta `user` y otra `owner`
+- **Cuando** intentan corregir o borrar un modelo, incluso uno que han creado
+- **Entonces** responde 403 `permission_denied` y no cambia nada.
+
+### AC-202 — Aislamiento entre talleres
+- **Dado** dos talleres con coches del mismo modelo
+- **Cuando** uno lista, filtra por modelo, consulta, modifica o archiva
+- **Entonces** solo alcanza a los suyos. Un coche del otro responde 404, igual que uno que no
+  existe, y no cambia.
+- **Y** tampoco los alcanza el `admin` desde el suyo.
+
+### AC-203 — El taller no se elige
+- **Dado** una sesión
+- **Cuando** envía `workshop_id` al dar de alta o modificar un coche
+- **Entonces** responde 422 y no cambia nada.
+
+### AC-204 — Borrar un modelo con coches
+- **Dado** un modelo con un coche, activo o archivado
+- **Cuando** el `admin` lo borra sin indicar otro
+- **Entonces** responde 409, sin decir cuántos hay ni de quién, y no cambia nada.
+- **Y** si el sustituto no existe o es él mismo, responde 422.
+
+### AC-205 — Modelo no válido
+- **Dado** un modelo nuevo o uno que se corrige
+- **Cuando** incumple una validación de la spec: años al revés o fuera de rango, sin
+  motorización, eléctrico con cilindrada, o textos vacíos, largos o solo con signos
+- **Entonces** responde 422 y nombra el campo.
+
+### AC-206 — Coche no válido
+- **Dado** un coche nuevo o uno que se modifica
+- **Cuando** incumple una validación de la spec: VIN de 16 caracteres o con I, O o Q, matrícula
+  solo con signos, kilómetros negativos, sin alias, o notas demasiado largas
+- **Entonces** responde 422, nombra el campo y no repite lo escrito.
+
+### AC-207 — Modelo inexistente
+- **Dado** un identificador que no es de ningún modelo
+- **Cuando** se consulta, se corrige o se borra
+- **Entonces** responde 404.
+- **Y** si es el modelo que se elige para un coche, responde 422.
+
+### AC-208 — Cambio sin decir cuál
+- **Dado** un modelo y un coche
+- **Cuando** se envía un cambio sin ningún campo, o con `null` en uno obligatorio
+- **Entonces** responde 422 y no cambia nada.
+
+### AC-209 — La acción y su anotación van juntas
+- **Dado** un fallo al escribir en `audit_log`
+- **Cuando** se crea, se corrige o se borra un modelo, también con sustituto
+- **Entonces** responde 500 y no cambia nada, tampoco los coches.
+
+### AC-210 — Qué se anota
+- **Dado** un modelo que se crea, se corrige y se borra
+- **Cuando** se consulta `audit_log`
+- **Entonces** hay una anotación por acción, con quién, cuál y cuándo, y ninguna lleva taller.
+
+### AC-211 — Nada privado en los registros
+- **Dado** un coche con matrícula, VIN, alias y notas
+- **Cuando** se da de alta, se modifica, se provoca un VIN repetido y falla la base de datos
+- **Entonces** ninguno de esos datos aparece en los registros ni en `audit_log`.
+
+## Degradación
+
+### AC-301 — Sin IA y sin internet
+- **Dado** `LLM_ENABLED=false` y sin salida a internet
+- **Cuando** se usa el módulo
+- **Entonces** todo funciona con normalidad, también la lista de partida.
+
+## Cómo se comprueba cada uno
+
+| Criterios | Dónde |
+|---|---|
+| Validaciones, comparación de nombres y motorización | `backend/tests/unit/`, sin base de datos (`TEST-R003`) |
+| AC-001 a AC-301 | `backend/tests/integration/`, con SQLite real |
+| AC-107, AC-202 y AC-203 | Además, prueba de aislamiento del repositorio con dos talleres (`TEST-R010`) |
+
+## Trazabilidad
+
+| Regla | Criterios |
+|---|---|
+| `VEH-R001` | AC-002, AC-010, AC-113, AC-204, AC-207 |
+| `VEH-R002` | AC-003, AC-107, AC-108, AC-109, AC-111, AC-206 |
+| `VEH-R003` | AC-011, AC-102, AC-105, AC-106, AC-205 |
+| `VEH-R004` | AC-002, AC-003, AC-109, AC-202 |
+| `VEH-R005` | AC-001, AC-008, AC-201 |
+| `VEH-R006` | AC-101, AC-103, AC-104, AC-111 |
+| `VEH-R007` | AC-009, AC-010, AC-204 |
+| `VEH-R008` | AC-005, AC-108 |
+| `WKS-R001` a `WKS-R005` | AC-107, AC-202, AC-203, AC-204 |
+| `API-R001` | AC-004, AC-207, AC-208 |
+| `API-R003` | AC-205, AC-206 |
+| `API-R004` | AC-006, AC-007, AC-112, AC-114 |
+| `ARCH-R008` | AC-301 |
+| `DATA-R002` | AC-206, AC-211 |
+| `DATA-R009` | AC-110, AC-209, AC-210 |
