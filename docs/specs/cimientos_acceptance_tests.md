@@ -103,16 +103,16 @@
 - **Cuando** se arranca con las imágenes ya construidas
 - **Entonces** `/health/ready` responde 200.
 
-## Comprobaciones manuales en el mini-PC
+## Comprobaciones manuales en el servidor
 
 ### AC-401 — Nada expuesto
 - **Dado** la aplicación en marcha
-- **Cuando** se prueba desde otro equipo de casa la IP del mini-PC en los puertos 8000,
-  8080 y 11434
+- **Cuando** se prueba desde otro equipo de casa la IP del servidor en los puertos 8000,
+  11434 y el de la web
 - **Entonces** ninguno responde.
 
 ### AC-402 — Acceso por Tailscale
-- **Dado** el mini-PC compartido con una segunda cuenta
+- **Dado** el servidor compartido con una segunda cuenta
 - **Cuando** esa persona abre la dirección HTTPS desde fuera de casa
 - **Entonces** carga con certificado válido y no ve ningún otro equipo de la red.
 - **Y** con internet cortado, los equipos de casa siguen entrando por esa dirección. Si no
@@ -126,7 +126,7 @@
 | AC-001, 002, 103, 104, 202, 205, 208, 301 | `scripts/comprobar-docker.sh`; todos salvo AC-002, AC-104 y AC-208, también en `backend/tests/` |
 | AC-003, AC-209 | `backend/tests/integration/test_migrations.py` |
 | AC-004 | GitHub Actions |
-| AC-401, 402 | A mano, en el mini-PC |
+| AC-401, 402 | A mano, en el servidor |
 
 ## Trazabilidad
 

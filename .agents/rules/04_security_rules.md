@@ -23,7 +23,7 @@
 Red local doméstica, un administrador y un grupo reducido de aficionados, cada uno con su
 taller aislado (ADR-0012). El aislamiento protege a unos usuarios de otros, no de quien
 administra el servidor.
-**No** se asume un atacante con acceso físico al mini-PC ni cifrado en reposo del
+**No** se asume un atacante con acceso físico al servidor ni cifrado en reposo del
 disco. Si el equipo va a estar en un local accesible, cifra el disco a nivel de
 sistema operativo; eso está fuera del alcance de la aplicación.
 

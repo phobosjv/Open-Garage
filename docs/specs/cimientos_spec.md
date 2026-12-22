@@ -2,8 +2,8 @@
 
 - **Contexto:** transversal (`shared/`, `platform/`, `worker/`, despliegue)
 - **Épica:** `E1`
-- **Estado:** aprobada e implementada; faltan las comprobaciones en el mini-PC
-- **ADRs relacionados:** 0001, 0002, 0003, 0004, 0015
+- **Estado:** aprobada e implementada; falta AC-402, el acceso por Tailscale
+- **ADRs relacionados:** 0001, 0002, 0003, 0004, 0015, 0017
 
 ## Propósito
 

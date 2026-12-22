@@ -2,7 +2,7 @@
 
 - **Contexto:** `identity`
 - **Épica:** `E2`
-- **Estado:** aprobada e implementada; falta la comprobación en el mini-PC
+- **Estado:** aprobada e implementada
 - **ADRs relacionados:** 0009, 0012, 0015, 0016
 
 ## Propósito

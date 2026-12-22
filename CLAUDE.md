@@ -47,10 +47,10 @@ incierta. Esta aplicación centraliza esa documentación en un repositorio local
 la organiza por vehículo y categoría, la indexa para poder buscarla, y la sirve
 sin depender de conexión a internet.
 
-Se ejecuta en un mini-PC N150 con 16 GB de RAM, en red local. La usan el propietario y un
-pequeño grupo de aficionados, **cada uno con su taller aislado** (ADR-0012). Todo es
-privado del taller, también lo que se sube, salvo los documentos que alguien comparte con
-la comunidad (ADR-0014).
+Se ejecuta con Docker en cualquier equipo; hoy, en un servidor doméstico de 4 GB compartido con
+otros proyectos (ADR-0017), en red local. La usan el propietario y un pequeño grupo de
+aficionados, **cada uno con su taller aislado** (ADR-0012). Todo es privado del taller, también
+lo que se sube, salvo los documentos que alguien comparte con la comunidad (ADR-0014).
 
 ### Objetivos
 
@@ -58,8 +58,8 @@ la comunidad (ADR-0014).
 2. Encontrar el documento correcto en segundos, con filtros estrictos y, si hacen
    falta, con búsqueda de texto completo dentro de los PDFs.
 3. Funcionar **sin internet** y **sin IA**.
-4. Permitir, como mejora opcional, un asistente con un modelo local o, si se
-   activa, con un proveedor externo (ADR-0011).
+4. Permitir, como mejora opcional, un asistente con un modelo local si el equipo puede
+   con él o, si se activa, con un proveedor externo (ADR-0011, ADR-0017).
 
 ### Fuera de alcance (MVP)
 
@@ -93,7 +93,7 @@ Patrones aplicados y su justificación aquí:
 
 Patrones **deliberadamente excluidos**: microservicios, message broker externo,
 event sourcing, Kubernetes, CQRS con almacenes separados. Desproporcionados para
-un usuario, un mini-PC y unos miles de documentos.
+un usuario, un servidor doméstico y unos miles de documentos.
 
 ---
 

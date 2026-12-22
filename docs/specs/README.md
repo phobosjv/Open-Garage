@@ -16,8 +16,8 @@ bloque de respuesta obligatorio previo. Ver `CLAUDE.md`, sección 10.
 
 | Épica | Módulo | Estado |
 |---|---|---|
-| E1 | [cimientos](cimientos_spec.md) | implementado; faltan AC-401 y AC-402 en el mini-PC |
-| E2 | [identity](identity_spec.md) (talleres, cuentas, roles) | implementado; falta AC-401 en el mini-PC |
+| E1 | [cimientos](cimientos_spec.md) | implementado; falta AC-402, el acceso por Tailscale |
+| E2 | [identity](identity_spec.md) (talleres, cuentas, roles) | implementado |
 | E3 | [taxonomy](taxonomy_spec.md) (categorías) | implementado |
 | E4 | vehicles | pendiente |
 | E18 | customers (clientes y sus coches) | pendiente |
@@ -33,9 +33,8 @@ bloque de respuesta obligatorio previo. Ver `CLAUDE.md`, sección 10.
 El orden de la tabla es el de construcción. Los identificadores no se renumeran: E13 a E17
 ya estaban reservados para la Fase 2.
 
-En el mini-PC no se despliega hasta llegar al MVP (decisión del propietario, 2026-12-22), y sus
-comprobaciones quedan para entonces. Hasta ese momento, cada módulo se prueba con Docker en otro
-equipo.
+Cada módulo se instala al terminarlo en el servidor definitivo (ADR-0017). Empieza a usarse con el
+MVP; hasta entonces solo tiene un taller de pruebas.
 
 Fase 2: intervenciones · vídeos y transcripción · embeddings y RAG · asistente ·
 descubrimiento heurístico de fuentes.

@@ -1,7 +1,7 @@
 """Worker de procesamiento en segundo plano (ADR-0001, ADR-0004).
 
 Proceso separado de la API (ARCH-R004). Toma trabajos de la tabla de cola con
-concurrencia 1: en un N150, dos OCR simultaneos no terminan antes, solo hacen
+concurrencia 1: en un equipo pequeno, dos OCR simultaneos no terminan antes, solo hacen
 que la maquina responda peor a todo lo demas.
 """
 

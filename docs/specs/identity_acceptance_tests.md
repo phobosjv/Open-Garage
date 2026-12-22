@@ -222,10 +222,10 @@
 - **Cuando** se usa el módulo
 - **Entonces** todo funciona con normalidad.
 
-## Comprobación manual en el mini-PC
+## Comprobación manual en el servidor
 
 ### AC-401 — Tiempo de acceso
-- **Dado** la aplicación en el N150
+- **Dado** la aplicación en el servidor
 - **Cuando** se entra con una contraseña correcta
 - **Entonces** responde en menos de 2 segundos. Si no, hay que revisar los valores de
   Argon2id.
@@ -236,7 +236,7 @@
 |---|---|
 | Reglas de contraseñas, nombres, esperas y permisos | `backend/tests/unit/`, sin base de datos (`TEST-R003`) |
 | AC-001 a AC-301 | `backend/tests/integration/`, con SQLite real y un reloj simulado |
-| AC-401 | A mano, en el mini-PC |
+| AC-401 | A mano, en el servidor. Hecha el 2026-12-22: 0,2 segundos |
 
 ## Trazabilidad
 

@@ -33,11 +33,11 @@
 | Convención de commits | Conventional Commits |
 | Estrategia de ramas | `main` estable + `feat/*`, `fix/*` |
 | Licencia | UNLICENSED (uso privado) |
-| Despliegue | Docker Compose en mini-PC N150 (16 GB), red local |
+| Despliegue | Docker Compose en cualquier equipo; hoy, un servidor doméstico compartido de 4 GB (ADR-0017) |
 | Acceso remoto | Red privada con Tailscale, plan gratuito (ADR-0015) |
 | Presupuesto | Cero: solo servicios gratuitos |
-| IA | Opcional. Local por defecto (Ollama + Qwen); externa si se activa: OpenAI, Anthropic, Gemini, NVIDIA (ADR-0011). La app funciona íntegramente sin ella. |
+| IA | Opcional. Local (Ollama + Qwen) si el equipo puede; si no, externa con claves de API: OpenAI, Anthropic, Gemini, NVIDIA (ADR-0011). En la instalación actual, externa (ADR-0017). La app funciona íntegramente sin ella. |
 | Usuarios | Varios talleres de aficionados, aislados entre sí; documentos privados salvo que se compartan (ADR-0012, ADR-0014) |
-| Repositorio | GitHub, privado |
+| Repositorio | GitHub, público |
 | Stakeholder técnico | Propietario de la instalación (administrador) |
 | URL de documentación | `docs/` en este repositorio |

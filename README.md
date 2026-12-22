@@ -4,7 +4,7 @@ Repositorio local de documentación técnica de automoción para talleres de afi
 Centraliza manuales, esquemas y notas; los organiza por vehículo y categoría; los
 indexa para poder buscarlos, y los sirve **sin depender de internet**.
 
-Pensado para autoalojarse en un mini-PC en la red local del taller. Instalable en
+Pensado para autoalojarse en un equipo pequeño de la red local. Instalable en
 el móvil como PWA. El asistente de IA es **opcional**: la aplicación funciona
 íntegramente con él desactivado.
 
@@ -58,6 +58,9 @@ docker compose exec api python -m app.cli reset-admin-password
 ```
 
 ### Con asistente de IA
+
+El modelo local pide un equipo potente, mejor con tarjeta gráfica. En uno modesto, usa un
+proveedor externo (apartado siguiente).
 
 ```bash
 docker compose --profile ia up -d
@@ -113,11 +116,11 @@ incluye siempre la base de datos **y** los ficheros.
 
 ## Acceso desde el móvil y desde fuera de casa
 
-La web solo escucha en el propio mini-PC. Los demás equipos entran por HTTPS a través de
+La web solo escucha en el propio servidor. Los demás equipos entran por HTTPS a través de
 [Tailscale](https://tailscale.com), una red privada gratuita para uso no comercial. El
 porqué está en `docs/adr/0015-acceso-remoto-con-tailscale.md`.
 
-1. Instala Tailscale en el mini-PC, fuera de Docker, y dale un nombre neutro: queda en un
+1. Instala Tailscale en el servidor, fuera de Docker, y dale un nombre neutro: queda en un
    registro público de certificados.
 2. En la consola de Tailscale, apartado DNS, activa **MagicDNS** y **HTTPS Certificates**.
 3. Publica la web en tu red privada. Se mantiene tras reiniciar:

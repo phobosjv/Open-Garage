@@ -61,5 +61,5 @@ devuelve valor: si necesitas la respuesta, es una llamada, no un evento.
 ## Excluido deliberadamente
 
 Microservicios · message broker externo · event sourcing · Kubernetes · CQRS con
-almacenes separados. Desproporcionados para un usuario, un mini-PC y unos miles
+almacenes separados. Desproporcionados para un usuario, un servidor doméstico y unos miles
 de documentos. Reconsiderarlo exige un ADR que sustituya al 0001.
