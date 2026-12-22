@@ -80,6 +80,11 @@
 - **Cuando** se pide `/api/docs` o `/api/openapi.json`
 - **Entonces** responde 404.
 
+### AC-208 — Envío demasiado grande
+- **Dado** un envío de 2 MB a una ruta que no sube documentos, sin sesión
+- **Cuando** llega a la web
+- **Entonces** responde 413 sin pasárselo a la API.
+
 ## Degradación
 
 ### AC-301 — Sin IA y sin internet
@@ -107,7 +112,7 @@
 | Criterios | Dónde |
 |---|---|
 | AC-101, 102, 201, 203, 204, 206, 207 | `backend/tests/` |
-| AC-001, 002, 103, 202, 205, 301 | `scripts/comprobar-docker.sh`; todos salvo AC-002, también en `backend/tests/` |
+| AC-001, 002, 103, 202, 205, 208, 301 | `scripts/comprobar-docker.sh`; todos salvo AC-002 y AC-208, también en `backend/tests/` |
 | AC-003 | `backend/tests/integration/test_migrations.py` |
 | AC-004 | GitHub Actions |
 | AC-401, 402 | A mano, en el mini-PC |

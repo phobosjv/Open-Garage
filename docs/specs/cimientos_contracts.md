@@ -39,6 +39,9 @@ Toda respuesta lleva dos cabeceras:
 - `X-Request-ID`. La genera el servidor; si el cliente envía una, se ignora.
 - `Cache-Control: no-store`, salvo que la ruta indique otra cosa.
 
+nginx rechaza con 413 cualquier envío de más de 1 MB, antes de que llegue a la API y por eso
+sin este formato de error. La subida de documentos tendrá su propio límite (`DOC-R009`).
+
 ## Endpoints HTTP
 
 ### `GET /health`

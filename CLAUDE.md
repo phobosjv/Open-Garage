@@ -202,6 +202,7 @@ tabla de cola.
 | `DOC-R006` | Las anotaciones son privadas del taller, también las escritas sobre un documento compartido. Se buscan en un índice propio, filtrado por taller. |
 | `DOC-R007` | Lo que la aplicación descarga por sí misma de internet es compartido. |
 | `DOC-R008` | De un duplicado solo se avisa si el original es del propio taller o está compartido. El fichero físico se borra cuando ningún documento lo usa. |
+| `DOC-R009` | El tamaño máximo de un documento lo ajusta el `admin` desde la web, y vale para todos los talleres. |
 | `TAX-R001` | Las categorías del sistema (`is_system`) no se borran; se pueden renombrar y se les pueden colgar hijas. |
 | `TAX-R002` | Borrar una categoría con documentos exige reasignarlos primero. |
 | `CUS-R001` | La ficha de cliente tiene una lista cerrada de campos: nombre o alias (obligatorio), teléfono y notas. Añadir uno exige un ADR. |

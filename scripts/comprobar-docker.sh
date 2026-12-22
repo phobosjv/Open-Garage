@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Comprueba con Docker los criterios de E1 que los tests no pueden cubrir:
-# AC-001, AC-002, AC-103, AC-202, AC-205, AC-301 y FND-R006.
+# AC-001, AC-002, AC-103, AC-202, AC-205, AC-208, AC-301 y FND-R006.
 #
 # Es para la CI o para una copia limpia del proyecto: crea y borra su propio .env y su
 # propia carpeta data/. No toca una instalación en marcha.
@@ -56,6 +56,11 @@ if docker compose logs | grep -E "1234ABC|SESIONFALSA"; then
     fallo "AC-205: hay datos sensibles en los registros"
 fi
 echo "OK     AC-205: los registros no guardan lo que se busca"
+
+codigo=$(head -c 2000000 /dev/zero | curl -s -o /dev/null -w '%{http_code}' \
+    --data-binary @- http://127.0.0.1:8080/api/v1/sessions || true)
+[[ $codigo == 413 ]] || fallo "AC-208: la web admite envíos demasiado grandes ($codigo)"
+echo "OK     AC-208: la web rechaza los envíos demasiado grandes"
 
 docker compose stop worker >/dev/null 2>&1
 [[ $(docker inspect -f '{{.State.ExitCode}}' taller-worker) == 0 ]] \
