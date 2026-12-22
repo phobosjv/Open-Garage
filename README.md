@@ -32,12 +32,11 @@ porqué están en [`docs/adr/`](docs/adr/). La visión completa, en
 
 ## Puesta en marcha
 
-Requisitos: Docker y Docker Compose.
+Requisitos: Linux con Docker 25 o posterior, y Docker Compose.
 
 ```bash
-cp .env.example .env
-# Genera una clave propia y ponla en SECRET_KEY:
-python -c "import secrets; print(secrets.token_urlsafe(48))"
+# Crea .env con una clave propia en SECRET_KEY:
+sed "s|^SECRET_KEY=.*|SECRET_KEY=$(head -c 48 /dev/urandom | base64)|" .env.example > .env
 
 # El contenedor escribe con el usuario 1000; sin esto no podrá guardar datos.
 mkdir -p data/storage data/backups
@@ -80,7 +79,8 @@ todos los usuarios se carga a tu cuenta. Lee antes
 
 ### Desarrollo local sin contenedores
 
-Necesita el mismo `.env`, con tu `SECRET_KEY`. Las órdenes sirven también en PowerShell.
+Copia `.env.example` como `.env` y pon tu clave en `SECRET_KEY`. Las órdenes sirven también
+en PowerShell.
 
 ```bash
 cd backend
