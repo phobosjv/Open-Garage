@@ -13,14 +13,14 @@ from sqlalchemy.exc import OperationalError
 from app.config import Settings, get_settings
 from app.platform import migrations
 from app.platform.db import create_db_engine
-from app.platform.migrations import ALEMBIC_DIR, current_revision, migrate
+from app.platform.migrations import ALEMBIC_DIR, current_revision, head_revision, migrate
 
 REVISION = '''"""Migracion de prueba."""
 
 from alembic import op
 
 revision = "{revision}"
-down_revision = "{previous}"
+down_revision = {previous!r}
 branch_labels = None
 depends_on = None
 
@@ -36,13 +36,15 @@ def downgrade() -> None:
 
 @pytest.fixture
 def script_dir(tmp_path: Path) -> Path:
-    """Copia del historial real, para anadirle migraciones de prueba."""
+    """Historial propio, con una sola revision: el real crece con cada modulo."""
     target = tmp_path / "alembic"
-    shutil.copytree(ALEMBIC_DIR, target)
+    shutil.copytree(ALEMBIC_DIR, target, ignore=shutil.ignore_patterns("versions"))
+    (target / "versions").mkdir()
+    _add_revision(target, "0001", None, "SELECT 1")
     return target
 
 
-def _add_revision(script_dir: Path, revision: str, previous: str, sql: str) -> None:
+def _add_revision(script_dir: Path, revision: str, previous: str | None, sql: str) -> None:
     path = script_dir / "versions" / f"{revision}.py"
     path.write_text(REVISION.format(revision=revision, previous=previous, sql=sql))
 
@@ -62,7 +64,8 @@ def _copies(settings: Settings) -> list[Path]:
 def test_first_start_creates_database_without_copy(settings: Settings) -> None:
     """AC-001."""
     assert migrate(settings) is None
-    assert _revision(settings) == "0001"
+    assert head_revision() is not None
+    assert _revision(settings) == head_revision()
     assert _copies(settings) == []
 
 
@@ -76,12 +79,12 @@ def test_start_without_pending_changes_makes_no_copy(settings: Settings) -> None
 
 def test_pending_migration_copies_data_first(settings: Settings, script_dir: Path) -> None:
     """AC-003."""
-    _add_revision(script_dir, "0002", "0001", "CREATE TABLE sample (id INTEGER)")
-    migrate(settings)
+    migrate(settings, script_dir)
     with closing(sqlite3.connect(settings.database_path)) as db:
         db.execute("CREATE TABLE previous (id INTEGER)")
         db.execute("INSERT INTO previous VALUES (7)")
         db.commit()
+    _add_revision(script_dir, "0002", "0001", "CREATE TABLE sample (id INTEGER)")
 
     copy = migrate(settings, script_dir)
 
@@ -94,7 +97,7 @@ def test_pending_migration_copies_data_first(settings: Settings, script_dir: Pat
 
 def test_only_last_five_copies_are_kept(settings: Settings, script_dir: Path) -> None:
     """AC-102."""
-    migrate(settings)
+    migrate(settings, script_dir)
     for number in range(2, 8):
         _add_revision(script_dir, f"{number:04}", f"{number - 1:04}", "SELECT 1")
         migrate(settings, script_dir)
@@ -105,7 +108,7 @@ def test_only_last_five_copies_are_kept(settings: Settings, script_dir: Path) ->
 
 def test_failed_migration_keeps_the_copy(settings: Settings, script_dir: Path) -> None:
     """AC-202."""
-    migrate(settings)
+    migrate(settings, script_dir)
     _add_revision(script_dir, "0002", "0001", "INSERT INTO no_existe VALUES (1)")
 
     with pytest.raises(OperationalError):
@@ -148,4 +151,4 @@ def test_command_line_alembic_uses_the_configured_database(
     command.upgrade(config, "head")
 
     get_settings.cache_clear()
-    assert _revision(settings) == "0001"
+    assert _revision(settings) == head_revision()
