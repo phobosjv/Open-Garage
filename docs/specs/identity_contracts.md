@@ -1,0 +1,430 @@
+# Contratos — `identity`
+
+> **Fuente de verdad** (`API-R001`). Añadir es posible; cambiar o quitar, no.
+
+## Común a toda la API
+
+Este es el primer módulo con rutas propias, así que fija lo que seguirán los demás.
+
+- **Sesión.** La exigen todas las rutas salvo `POST /api/v1/sessions`, `GET /health` y
+  `GET /health/ready`. En desarrollo, también están abiertas `/api/docs` y
+  `/api/openapi.json`.
+- **Cuerpos.** Un campo que no esté en el contrato se rechaza con 422. Así nadie puede colar
+  un `workshop_id` (`WKS-R002`).
+- **Fechas.** En UTC, con formato ISO 8601.
+- **Paginación** (`API-R004`). Parámetros `limit`, de 1 a 100 y 50 por defecto, y `offset`,
+  desde 0. Toda colección responde así:
+
+```json
+{ "items": [], "total": 0, "limit": 50, "offset": 0 }
+```
+
+### Códigos de error nuevos
+
+Se suman a los de `cimientos_contracts.md`.
+
+| `error.code` | HTTP | Cuándo |
+|---|---|---|
+| `unauthenticated` | 401 | No hay sesión, ha caducado o se ha cerrado. La respuesta borra la cookie |
+| `invalid_credentials` | 401 | Acceso fallido, por cualquier motivo |
+| `password_change_required` | 403 | La contraseña temporal sigue sin cambiarse |
+| `too_many_attempts` | 429 | Hay que esperar. Los segundos van en `details.retry_after_seconds` y en la cabecera `Retry-After` |
+
+## Endpoints HTTP
+
+| Ruta | Quién |
+|---|---|
+| `POST /api/v1/sessions` | Cualquiera |
+| `GET /api/v1/sessions/current` | Cualquier sesión \* |
+| `DELETE /api/v1/sessions/current` | Cualquier sesión \* |
+| `PUT /api/v1/accounts/me/password` | Cualquier sesión \* |
+| `GET /api/v1/accounts` | `owner`, `admin` |
+| `POST /api/v1/accounts` | `owner`, `admin` |
+| `PATCH /api/v1/accounts/{account_id}` | `owner`, `admin` |
+| `POST /api/v1/accounts/{account_id}/password-resets` | `owner`, `admin` |
+| `GET /api/v1/workshops` | `admin` |
+| `POST /api/v1/workshops` | `admin` |
+| `PATCH /api/v1/workshops/{workshop_id}` | `admin` |
+| `GET /api/v1/workshops/{workshop_id}/owners` | `admin` |
+
+\* También con la contraseña temporal sin cambiar.
+
+- Con un rol que no figura en la tabla se responde 403 `permission_denied`.
+- Todas las respuestas llevan `Cache-Control: no-store`: algunas contienen una contraseña
+  temporal.
+- En las rutas de talleres, `{workshop_id}` indica qué taller se administra. Nunca da acceso
+  a sus datos privados: solo a su nombre, su estado y sus responsables.
+
+### Objetos comunes
+
+**Cuenta**
+
+```json
+{
+  "id": "5f0c8a52-6a0e-4c3e-9b57-2f1f3c1d7a10",
+  "username": "lola",
+  "role": "user",
+  "is_active": true,
+  "must_change_password": true,
+  "created_at": "2026-12-22T10:00:00Z"
+}
+```
+
+**Taller**
+
+```json
+{
+  "id": "0d3b7c1e-93a4-4f0e-8a55-6b1f0c9e2d47",
+  "name": "Taller Sur",
+  "is_active": true,
+  "created_at": "2026-12-22T10:00:00Z"
+}
+```
+
+**Contraseña temporal.** Dieciséis letras minúsculas y números en grupos de cuatro, sin los
+que se confunden (`0` y `o`; `1`, `i` y `l`), porque se copiará de un mensaje o se dictará.
+
+```json
+{
+  "temporary_password": "k7mf-q2xr-9hdt-w4pb",
+  "temporary_password_expires_at": "2026-12-29T10:00:00Z"
+}
+```
+
+### `POST /api/v1/sessions`
+
+Entrar.
+
+```json
+{ "username": "paco", "password": "una frase larga inventada" }
+```
+
+**201**, con la cookie de sesión y este cuerpo:
+
+```json
+{
+  "account": { "id": "9a1e6f0b-2c55-4d0c-8e21-7d4b3a5c6f18", "username": "paco", "role": "owner" },
+  "workshop": { "id": "0d3b7c1e-93a4-4f0e-8a55-6b1f0c9e2d47", "name": "Taller Sur" },
+  "must_change_password": false
+}
+```
+
+La cookie se llama `session` y lleva `HttpOnly`, `SameSite=Lax`, `Path=/`, `Max-Age` de 30
+días y, según `SESSION_COOKIE_SECURE`, `Secure`.
+
+| Código | `error.code` | Cuándo |
+|---|---|---|
+| 401 | `invalid_credentials` | Usuario inexistente, contraseña incorrecta, cuenta o taller desactivados, o contraseña temporal caducada |
+| 429 | `too_many_attempts` | Hay que esperar, aunque la contraseña sea correcta |
+
+- El intento se anota **antes** de comprobar la contraseña, para que varios a la vez no se
+  salten el límite. Si acierta, la cuenta de fallos vuelve a cero.
+- Los intentos hechos durante la espera no la alargan.
+- Si el usuario no existe, se comprueba una contraseña ficticia: la respuesta tarda lo mismo.
+- Si el navegador traía otra sesión, se cierra.
+
+### `GET /api/v1/sessions/current`
+
+Quién soy. **200**, con el mismo cuerpo que al entrar.
+
+La sesión se prolonga con el uso. Se anota como mucho una vez al día, para no escribir en
+cada petición, y entonces la respuesta vuelve a enviar la cookie. Esto vale para cualquier
+ruta, no solo para esta.
+
+### `DELETE /api/v1/sessions/current`
+
+Salir. **204**. Borra la sesión y la cookie.
+
+### `PUT /api/v1/accounts/me/password`
+
+Cambiar mi contraseña, también la temporal.
+
+```json
+{ "current_password": "k7mf-q2xr-9hdt-w4pb", "new_password": "otra frase larga inventada" }
+```
+
+**204**. Cierra las demás sesiones y renueva la de este navegador, con otro identificador.
+
+| Código | `error.code` | Cuándo |
+|---|---|---|
+| 422 | `validation_error` | La actual no es correcta o la nueva no vale. `details.fields` dice cuál |
+| 429 | `too_many_attempts` | Los fallos con la contraseña actual cuentan como accesos fallidos |
+
+### `GET /api/v1/accounts`
+
+Cuentas de mi taller, por orden de nombre. **200**, colección de cuentas.
+
+### `POST /api/v1/accounts`
+
+Crear una cuenta en mi taller.
+
+```json
+{ "username": "lola", "role": "user" }
+```
+
+`role` admite `user`, por defecto, y `owner`.
+
+**201**: `account`, `temporary_password` y `temporary_password_expires_at`.
+
+| Código | `error.code` | Cuándo |
+|---|---|---|
+| 409 | `conflict` | El nombre está ocupado. No se dice en qué taller |
+| 422 | `validation_error` | Nombre no válido, o un rol que no se admite |
+
+### `PATCH /api/v1/accounts/{account_id}`
+
+Desactivar o reactivar una cuenta de mi taller.
+
+```json
+{ "is_active": false }
+```
+
+**200**: la cuenta.
+
+| Código | `error.code` | Cuándo |
+|---|---|---|
+| 403 | `permission_denied` | Es la propia cuenta o una `admin` |
+| 404 | `not_found` | No existe o es de otro taller |
+
+### `POST /api/v1/accounts/{account_id}/password-resets`
+
+Restablecer la contraseña de otra persona. Sin cuerpo.
+
+**201**: `temporary_password` y `temporary_password_expires_at`. También anula la espera por
+accesos fallidos.
+
+| Código | `error.code` | Cuándo |
+|---|---|---|
+| 403 | `permission_denied` | Es la propia cuenta o una `admin` |
+| 404 | `not_found` | No existe o es de otro taller. El `admin` sí llega a los `owner` de otros talleres |
+
+### `GET /api/v1/workshops`
+
+Talleres, por orden de nombre. **200**, colección de talleres.
+
+### `POST /api/v1/workshops`
+
+Crear un taller con su primer responsable.
+
+```json
+{ "name": "Taller Sur", "owner_username": "paco" }
+```
+
+**201**: `workshop`, `owner` (una cuenta), `temporary_password` y
+`temporary_password_expires_at`.
+
+| Código | `error.code` | Cuándo |
+|---|---|---|
+| 409 | `conflict` | El nombre del taller o el de usuario están ocupados. `details.fields` dice cuál |
+
+### `PATCH /api/v1/workshops/{workshop_id}`
+
+Renombrar, desactivar o reactivar. Admite uno de los dos campos o ambos.
+
+```json
+{ "name": "Taller Sur", "is_active": false }
+```
+
+**200**: el taller.
+
+| Código | `error.code` | Cuándo |
+|---|---|---|
+| 404 | `not_found` | No existe |
+| 409 | `conflict` | El nombre está ocupado, o el `admin` intenta desactivar su propio taller |
+
+### `GET /api/v1/workshops/{workshop_id}/owners`
+
+Responsables de un taller, para poder restablecer su contraseña. **200**, colección de
+cuentas `owner`. No incluye las `user`. Si el taller no existe, 404 `not_found`.
+
+Al implementar estas rutas, su esquema OpenAPI se congela en una prueba de contrato
+(`API-R001`).
+
+## Lo que usan los demás módulos
+
+`shared/principal.py`
+
+```python
+class Role(StrEnum):
+    ADMIN = "admin"
+    OWNER = "owner"
+    USER = "user"
+
+
+@dataclass(frozen=True)
+class Principal:
+    """Quien hace la peticion. Sale siempre de la sesion (WKS-R002)."""
+
+    account_id: str
+    workshop_id: str
+    role: Role
+
+    def require_role(self, *roles: Role) -> None: ...  # PermissionDeniedError
+```
+
+`platform/auth.py`
+
+| Dependencia de FastAPI | Qué da |
+|---|---|
+| `current_principal` | El `Principal` de la petición |
+| `require_role(*roles)` | Lo mismo, o 403 si su rol no está en la lista |
+
+`create_app` cuelga las rutas de todos los módulos de un router que exige sesión y contraseña
+definitiva (`IDN-R012`). Un módulo no tiene que acordarse de protegerlas.
+
+`shared/audit.py`
+
+```python
+@dataclass(frozen=True)
+class AuditEntry:
+    action: str
+    target_id: str
+    actor_account_id: str | None  # None: comando del servidor
+    workshop_id: str | None  # None: accion comun a toda la instalacion
+    occurred_at: datetime
+
+
+class AuditLog(Protocol):
+    def record(self, entry: AuditEntry) -> None: ...
+```
+
+La tabla y su adaptador viven en `platform/`. Solo se guardan identificadores: nunca nombres
+ni valores anteriores. No hay método para modificar ni borrar.
+
+Acciones de este módulo: `workshop.created`, `workshop.renamed`, `workshop.deactivated`,
+`workshop.reactivated`, `account.created`, `account.deactivated`, `account.reactivated` y
+`account.password_reset`.
+
+## Puertos
+
+```python
+class WorkshopRepository(Protocol):
+    def add(self, workshop: Workshop) -> None: ...
+    def update(self, workshop: Workshop) -> None: ...
+    def get(self, workshop_id: str) -> Workshop | None: ...
+    def list_page(self, page: Page) -> PagedResult[Workshop]: ...
+
+
+class AccountRepository(Protocol):
+    def add(self, account: Account) -> None: ...
+    def update(self, account: Account) -> None: ...
+    def get(self, workshop_id: str, account_id: str) -> Account | None: ...
+    def list_page(
+        self, workshop_id: str, page: Page, role: Role | None = None
+    ) -> PagedResult[Account]: ...
+    def find_by_username(self, username: str) -> Account | None: ...
+    def find_owner(self, account_id: str) -> Account | None: ...
+
+
+class SessionRepository(Protocol):
+    def add(self, session: Session) -> None: ...
+    def find_active(self, token_hash: str, now: datetime) -> ActiveSession | None: ...
+    def extend(self, token_hash: str, expires_at: datetime) -> None: ...
+    def delete(self, token_hash: str) -> None: ...
+    def delete_by_account(self, account_id: str, except_hash: str | None = None) -> None: ...
+    def delete_by_workshop(self, workshop_id: str) -> None: ...
+    def delete_expired(self, now: datetime) -> None: ...
+
+
+class LoginAttemptsRepository(Protocol):
+    def get(self, username_hash: str) -> LoginAttempts | None: ...
+    def save(self, attempts: LoginAttempts) -> None: ...
+    def delete(self, username_hash: str) -> None: ...
+    def delete_older_than(self, limit: datetime) -> None: ...
+
+
+class PasswordHasher(Protocol):
+    def hash(self, password: str) -> str: ...
+    def verify(self, password_hash: str, password: str) -> bool: ...
+    def needs_rehash(self, password_hash: str) -> bool: ...
+
+
+class IdentityStore(Protocol):
+    """Los repositorios del modulo dentro de una misma transaccion (IDN-R013)."""
+
+    workshops: WorkshopRepository
+    accounts: AccountRepository
+    sessions: SessionRepository
+    login_attempts: LoginAttemptsRepository
+    audit: AuditLog
+
+
+IdentityTransaction = Callable[[], AbstractContextManager[IdentityStore]]
+```
+
+`Page` y `PagedResult` viven en `shared/pagination.py`.
+
+| Método | Qué garantiza |
+|---|---|
+| `add` y `update` de talleres y cuentas | `ConflictError` si el nombre está ocupado. Lo decide el índice único, no una consulta previa |
+| `AccountRepository.get`, `list_page` | Solo ven el taller indicado (`WKS-R003`) |
+| `AccountRepository.find_by_username` | No pide taller: al entrar aún no se conoce. Solo para el acceso y los comandos del servidor |
+| `AccountRepository.find_owner` | No pide taller: solo para que el `admin` restablezca una contraseña. No devuelve otros roles |
+| `SessionRepository.find_active` | La sesión con su cuenta y su taller. `None` si ha caducado o si alguno está desactivado |
+
+La contraseña se comprueba siempre **fuera** de la transacción: Argon2id tarda décimas de
+segundo y bloquearía las demás escrituras (`PERS-R002`). Las sesiones caducadas y los
+intentos de hace más de 24 horas se limpian al entrar alguien, sin tarea periódica.
+
+## Comandos del servidor
+
+```bash
+docker compose exec api python -m app.cli create-admin
+docker compose exec api python -m app.cli reset-admin-password
+```
+
+| Comando | Pide | Hace |
+|---|---|---|
+| `create-admin` | Nombre del taller, usuario y contraseña, dos veces | Crea el taller y su cuenta `admin` |
+| `reset-admin-password` | Usuario de una cuenta `admin` y contraseña nueva, dos veces | Cambia la contraseña, cierra sus sesiones y anula la espera |
+
+La contraseña se escribe sin que se vea y no se admite como argumento: quedaría en el
+historial del terminal. Si algo no es válido, no se guarda nada y el comando termina con
+código 1.
+
+## Esquema de datos
+
+| Tabla | Columna | Tipo | Nulo | Notas |
+|---|---|---|---|---|
+| `workshop` | `id` | TEXT | No | Clave primaria, UUID |
+| | `name` | TEXT | No | Único |
+| | `is_active` | BOOLEAN | No | |
+| | `created_at` | DATETIME | No | UTC |
+| `account` | `id` | TEXT | No | Clave primaria, UUID |
+| | `workshop_id` | TEXT | No | Clave ajena a `workshop`. Índice |
+| | `username` | TEXT | No | Único, en minúsculas |
+| | `password_hash` | TEXT | No | Argon2id |
+| | `role` | TEXT | No | Solo `admin`, `owner` o `user` |
+| | `is_active` | BOOLEAN | No | |
+| | `temporary_password_expires_at` | DATETIME | Sí | Con valor, la contraseña es temporal |
+| | `created_at` | DATETIME | No | UTC |
+| `session` | `token_hash` | TEXT | No | Clave primaria. Huella, nunca el identificador |
+| | `account_id` | TEXT | No | Clave ajena a `account`. Índice |
+| | `created_at` | DATETIME | No | UTC |
+| | `expires_at` | DATETIME | No | UTC |
+| `login_attempt` | `username_hash` | TEXT | No | Clave primaria. Huella del nombre escrito |
+| | `failures` | INTEGER | No | Fallos seguidos |
+| | `last_attempt_at` | DATETIME | No | UTC |
+| `audit_log` | `id` | TEXT | No | Clave primaria, UUID |
+| | `occurred_at` | DATETIME | No | UTC. Índice |
+| | `actor_account_id` | TEXT | Sí | Sin valor: comando del servidor |
+| | `workshop_id` | TEXT | Sí | Taller afectado. Sin valor: acción común |
+| | `action` | TEXT | No | Por ejemplo, `account.password_reset` |
+| | `target_id` | TEXT | No | Lo que se ha modificado |
+
+- La huella es HMAC-SHA-256 con `SECRET_KEY`. Cambiar esa clave cierra todas las sesiones.
+- El identificador de sesión son 32 bytes aleatorios.
+- `session` y `login_attempt` no llevan `workshop_id`: son datos de acceso, no del taller.
+
+## Registro
+
+| Evento | Cuándo | Datos |
+|---|---|---|
+| `login_failed` | Acceso fallido | `account_id`, si la cuenta existe |
+| `login_throttled` | Intento durante la espera | `account_id`, si la cuenta existe |
+
+Nunca se anota el nombre escrito (`IDN-R011`).
+
+## Eventos
+
+Ninguno.

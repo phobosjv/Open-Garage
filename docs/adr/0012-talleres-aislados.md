@@ -1,6 +1,7 @@
 # ADR-0012 — Varios talleres aislados en una sola instalación
 
 - **Estado:** aceptado; sustituido parcialmente por ADR-0014 (visibilidad de los documentos)
+  y por ADR-0016 (contraseñas de los responsables y nombres de usuario)
 - **Fecha:** 2026-12-22
 - **Sustituye parcialmente a:** ADR-0009, solo en los roles y en que todos los usuarios
   lo ven todo
