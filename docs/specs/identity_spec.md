@@ -151,6 +151,10 @@ personas invitadas (ADR-0015).
 - Cinco tests de `test_migrations.py` daban por hecho que la última revisión es `0001` y
   fallaban al añadir la primera tabla, sin que las migraciones tuvieran ningún defecto.
   Ahora usan un historial propio (cambio autorizado, `TEST-R001`).
+- `unit_of_work` no reservaba la escritura hasta la primera orden de escribir. Dos
+  operaciones simultáneas leían lo mismo y la segunda deshacía lo guardado por la primera:
+  con diez a la vez se perdían hasta ocho, y el límite de intentos se podía saltar
+  (AC-110). Ahora la reserva al empezar.
 - `slowapi` limita por IP de forma predeterminada y no admite esperas crecientes.
   `itsdangerous` firma cookies, y un identificador aleatorio no necesita firma. Ninguna se
   usa todavía: se retiran.

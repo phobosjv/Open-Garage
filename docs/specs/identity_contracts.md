@@ -295,6 +295,12 @@ Acciones de este módulo: `workshop.created`, `workshop.renamed`, `workshop.deac
 `workshop.reactivated`, `account.created`, `account.deactivated`, `account.reactivated` y
 `account.password_reset`.
 
+`platform/db.py`
+
+| Pieza | Qué hace |
+|---|---|
+| `unit_of_work` | Transacción de escritura. Reserva la escritura al empezar: lo que se lee dentro no lo cambia nadie hasta que termina. No se anida |
+
 ## Puertos
 
 ```python
