@@ -221,13 +221,15 @@ menos de 2 GB libres. Llenar el disco pararía también lo demás.
 - Depende de E2 (`Principal`, `AuditLog`, las rutas protegidas y el nombre de quien anota), E3
   (las categorías) y E4 (los modelos y los coches).
 - Ningún contexto importa a otro (`ARCH-R002`): los une `container.py`.
-- No emite eventos de dominio. Lo que ocurre al borrar un modelo, una categoría o un coche va en
-  la misma transacción, y un evento no lo garantiza.
+- Desde E6 emite `DocumentIngested` al subir un documento, para que entre en la cola de
+  [`jobs`](jobs_spec.md).
+- Lo que ocurre al borrar un modelo, una categoría o un coche no va por eventos: quien borra
+  necesita saber si hay documentos, y un evento no responde.
 
 ## Pendiente para otros módulos
 
-- **E6 y E7.** Poner en cola lo que se sube, incluido lo que ya haya, para extraer su texto y
-  preparar la versión en PDF de Word y Excel (ADR-0018). E6 añade el evento que lo avisa.
+- **E7.** Extraer el texto de lo que se sube y preparar la versión en PDF de Word y Excel
+  (ADR-0018). E6 ya lo pone en cola, incluido lo que hubiera antes.
 - **E8.** Buscar en documentos y anotaciones, con el filtro de `WKS-R006`.
 - **E11.** Comprobar que cada documento tiene su fichero y que no sobra ninguno en el disco.
 - **`sources`.** Los documentos que descargue la aplicación no serán de ningún taller

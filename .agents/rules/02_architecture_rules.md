@@ -58,6 +58,10 @@ In-process, síncronos, sin broker. `documents` emite `DocumentIngested`; `jobs`
 lo escucha y encola la extracción; al terminar, `search` indexa. Un evento no
 devuelve valor: si necesitas la respuesta, es una llamada, no un evento.
 
+| ID | Regla |
+|---|---|
+| `ARCH-R010` | Un evento se atiende dentro de la transacción que lo emite: o se guarda todo, o nada. Quien lo atiende solo escribe en la base de datos. Lo que tarda va a la cola. |
+
 ## Excluido deliberadamente
 
 Microservicios · message broker externo · event sourcing · Kubernetes · CQRS con

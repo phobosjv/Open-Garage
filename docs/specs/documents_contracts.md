@@ -316,6 +316,7 @@ class DocumentsStore(Protocol):
     branch: CategoryBranch
     authors: AuthorNames
     audit: AuditLog
+    events: EventPublisher
 
 
 DocumentsTransaction = Callable[[], AbstractContextManager[DocumentsStore]]
@@ -338,7 +339,8 @@ DocumentsTransaction = Callable[[], AbstractContextManager[DocumentsStore]]
 | `DocumentFiles.delete` | No falla si el fichero ya no estaba |
 
 `CategoryBranch` lo cumple un adaptador de `taxonomy`, y `AuthorNames`, uno de `identity`.
-`container.py` los une (`ARCH-R002`, `ARCH-R005`).
+`container.py` los une (`ARCH-R002`, `ARCH-R005`). `EventPublisher` es de `shared/events.py`: quien
+atiende un evento escribe en esa misma transacción (`ARCH-R010`).
 
 ### El fichero y la base de datos
 
@@ -410,4 +412,6 @@ papelera y anotar es el trabajo diario de cada taller, no administración (`DATA
 
 ## Eventos
 
-Ninguno. E6 añadirá el que avisa de que hay un documento nuevo.
+| Evento | Cuándo | Datos | Quién lo atiende |
+|---|---|---|---|
+| `DocumentIngested` | Se sube un documento, en la misma transacción que lo guarda | `document_id` | [`jobs`](jobs_contracts.md), que lo pone en la cola |
