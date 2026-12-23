@@ -12,6 +12,7 @@ from fastapi import APIRouter, FastAPI
 
 from app.config import Settings, get_settings
 from app.container import Container
+from app.contexts.customers.adapters.routes import create_customers_router
 from app.contexts.identity.adapters.access_routes import (
     create_access_router,
     protected_router,
@@ -75,4 +76,5 @@ def _protected_routes(container: Container) -> APIRouter:
     router.include_router(create_brands_router(container.vehicle_models))
     router.include_router(create_models_router(container.vehicle_models))
     router.include_router(create_vehicles_router(container.vehicle_units))
+    router.include_router(create_customers_router(container.customers))
     return router

@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
 from app.contexts.customers.adapters.repositories import customers_transaction
+from app.contexts.customers.application.customers import Customers
 from app.contexts.customers.ports.repositories import CustomersTransaction
 from app.contexts.identity.adapters.repositories import identity_transaction
 from app.contexts.identity.adapters.security import Argon2PasswordHasher, hmac_fingerprint
@@ -141,4 +142,14 @@ class Container:
     def customers_transaction(self) -> CustomersTransaction:
         return customers_transaction(
             partial(unit_of_work, self.session_factory), vehicles_of=SqlCustomerVehicles
+        )
+
+    @cached_property
+    def customers_reading(self) -> CustomersTransaction:
+        return customers_transaction(self.session_factory, vehicles_of=SqlCustomerVehicles)
+
+    @cached_property
+    def customers(self) -> Customers:
+        return Customers(
+            write=self.customers_transaction, read=self.customers_reading, clock=self.clock
         )

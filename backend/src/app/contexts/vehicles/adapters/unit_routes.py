@@ -16,7 +16,7 @@ from app.contexts.vehicles.adapters.model_routes import ModelResponse, describe_
 from app.contexts.vehicles.application.units import Units, UnitWithModel
 from app.contexts.vehicles.domain.vehicle_unit import UnitChanges
 from app.contexts.vehicles.ports.repositories import UnitFilters
-from app.platform.auth import current_principal
+from app.platform.auth import current_principal, require_role
 from app.platform.http import (
     API_PREFIX,
     ChangeRequest,
@@ -25,9 +25,10 @@ from app.platform.http import (
     collection,
     fields_in_body,
 )
-from app.shared.principal import Principal
+from app.shared.principal import Principal, Role
 
 _Anyone = Annotated[Principal, Depends(current_principal)]
+_Manager = Annotated[Principal, Depends(require_role(Role.OWNER, Role.ADMIN))]
 
 
 class NewVehicleRequest(BaseModel):
@@ -41,6 +42,7 @@ class NewVehicleRequest(BaseModel):
     mileage_km: int | None = None
     color: str | None = None
     notes: str | None = None
+    customer_id: str | None = None
 
 
 class VehicleChangeRequest(ChangeRequest):
@@ -55,6 +57,7 @@ class VehicleChangeRequest(ChangeRequest):
     mileage_km: int | None = None
     color: str | None = None
     notes: str | None = None
+    customer_id: str | None = None
 
 
 class VehicleResponse(BaseModel):
@@ -67,6 +70,7 @@ class VehicleResponse(BaseModel):
     mileage_km: int | None
     color: str | None
     notes: str | None
+    customer_id: str | None
     is_archived: bool
     created_at: datetime
 
@@ -83,13 +87,16 @@ def _describe(found: UnitWithModel) -> VehicleResponse:
         mileage_km=unit.mileage_km,
         color=unit.color,
         notes=unit.notes,
+        customer_id=unit.customer_id,
         is_archived=unit.is_archived,
         created_at=unit.created_at,
     )
 
 
-def _requested_filters(archived: bool = False, model_id: str | None = None) -> UnitFilters:
-    return UnitFilters(is_archived=archived, model_id=model_id)
+def _requested_filters(
+    archived: bool = False, model_id: str | None = None, customer_id: str | None = None
+) -> UnitFilters:
+    return UnitFilters(is_archived=archived, model_id=model_id, customer_id=customer_id)
 
 
 def create_vehicles_router(units: Units) -> APIRouter:
@@ -119,5 +126,13 @@ def create_vehicles_router(units: Units) -> APIRouter:
         changes = cast(UnitChanges, body.model_dump(exclude_unset=True))
         with fields_in_body({}):
             return _describe(units.change(actor, vehicle_id, changes))
+
+    @router.delete(
+        "/{vehicle_id}",
+        status_code=HTTPStatus.NO_CONTENT,
+        summary="Eliminar para siempre un coche archivado",
+    )
+    def delete_vehicle(actor: _Manager, vehicle_id: str) -> None:
+        units.delete(actor, vehicle_id)
 
     return router

@@ -17,9 +17,10 @@ from app.contexts.vehicles.ports.repositories import (
     VehiclesStore,
     VehiclesTransaction,
 )
+from app.shared.audit import AuditEntry
 from app.shared.clock import Clock
 from app.shared.pagination import Page, PagedResult
-from app.shared.principal import Principal
+from app.shared.principal import Principal, Role
 
 
 class UnitWithModel(NamedTuple):
@@ -62,6 +63,19 @@ class Units:
             _ensure_vin_is_free(store, unit)
             store.units.update(unit)
         return changed
+
+    def delete(self, actor: Principal, unit_id: str) -> None:
+        """Para siempre, y solo si ya estaba archivado (VEH-R008)."""
+        actor.require_role(Role.OWNER, Role.ADMIN)
+        workshop_id = actor.workshop_id
+        with self._write() as store:
+            _existing(store, actor, unit_id).ensure_deletable()
+            store.units.delete(workshop_id, unit_id)
+            store.audit.record(
+                AuditEntry(
+                    "vehicle_unit.deleted", unit_id, actor.account_id, workshop_id, self._clock()
+                )
+            )
 
 
 def _existing(store: VehiclesStore, actor: Principal, unit_id: str) -> VehicleUnit:

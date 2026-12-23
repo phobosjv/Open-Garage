@@ -141,6 +141,61 @@ def test_cars_are_not_recorded(app_container: Container, saved: Saved, garage: G
     assert saved()["audit_log"] == []
 
 
+def _archived(app: Container, garage: Garage) -> Principal:
+    """El coche ya archivado, y su responsable."""
+    owner = Principal("paco", garage.car.workshop_id, Role.OWNER)
+    app.vehicle_units.change(owner, garage.car.id, {"is_archived": True})
+    return owner
+
+
+def test_deleting_a_car_is_recorded_with_its_workshop(
+    app_container: Container, clock: FakeClock, saved: Saved, garage: Garage
+) -> None:
+    """AC-012."""
+    owner = _archived(app_container, garage)
+
+    app_container.vehicle_units.delete(owner, garage.car.id)
+
+    assert saved()["vehicle_unit"] == []
+    [row] = saved()["audit_log"]
+    assert (row.action, row.target_id) == ("vehicle_unit.deleted", garage.car.id)
+    assert (row.actor_account_id, row.workshop_id) == ("paco", owner.workshop_id)
+    assert row.occurred_at == clock()
+
+
+def test_car_is_not_deleted_without_the_role(
+    app_container: Container, saved: Saved, garage: Garage
+) -> None:
+    """AC-212, aunque una ruta olvidara exigir el rol."""
+    owner = _archived(app_container, garage)
+    before = saved()
+
+    with pytest.raises(PermissionDeniedError):
+        app_container.vehicle_units.delete(
+            Principal("lola", owner.workshop_id, Role.USER), garage.car.id
+        )
+
+    assert saved() == before
+
+
+def test_car_is_not_deleted_if_it_cannot_be_recorded(
+    app_container: Container, saved: Saved, garage: Garage, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AC-213."""
+
+    def fail(*_: object) -> None:
+        raise RuntimeError("fallo simulado")
+
+    owner = _archived(app_container, garage)
+    before = saved()
+    monkeypatch.setattr(SqlAuditLog, "record", fail)
+
+    with pytest.raises(RuntimeError):
+        app_container.vehicle_units.delete(owner, garage.car.id)
+
+    assert saved() == before
+
+
 def test_admin_does_not_reach_the_cars_of_others(
     app_container: Container, saved: Saved, garage: Garage
 ) -> None:

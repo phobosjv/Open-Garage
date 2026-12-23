@@ -93,6 +93,7 @@ def test_alias_and_model_are_enough(lola: TestClient, model: Json) -> None:
         "mileage_km": None,
         "color": None,
         "notes": None,
+        "customer_id": None,
         "is_archived": False,
         "created_at": "2026-12-22T10:00:00Z",
     }
@@ -260,12 +261,41 @@ def test_invalid_change_leaves_the_car_as_it_was(
     assert saved() == before
 
 
-def test_cars_are_not_deleted(lola: TestClient, model: Json) -> None:
-    """VEH-R008."""
-    car = _create(lola, model)
+# --- Eliminar para siempre
 
-    assert lola.delete(f"{VEHICLES}/{car['id']}").status_code == 405
-    assert _items(lola) == [car]
+
+def test_archived_car_is_deleted_and_its_vin_is_free(admin: TestClient, model: Json) -> None:
+    """AC-012 (VEH-R008): el `admin`, en su propio taller."""
+    car, other = _create(admin, model, vin=VIN), _create(admin, model)
+    _change(admin, car, is_archived=True)
+
+    deleted = admin.delete(f"{VEHICLES}/{car['id']}")
+
+    assert (deleted.status_code, deleted.content) == (204, b"")
+    _assert_refused(admin.get(f"{VEHICLES}/{car['id']}"), 404)
+    _assert_refused(admin.delete(f"{VEHICLES}/{car['id']}"), 404)
+    assert (_items(admin), _items(admin, archived=True)) == ([other], [])
+    assert _create(admin, model, vin=VIN)["vin"] == VIN
+
+
+def test_car_that_cannot_be_deleted(
+    admin: TestClient, lola: TestClient, signed_in: SignIn, model: Json, saved: Saved
+) -> None:
+    """AC-212: hace falta ser responsable, y que el coche este archivado y sea del taller."""
+    owner = signed_in("paco")
+    active, archived = _create(lola, model), _create(lola, model)
+    _change(lola, archived, is_archived=True)
+    before = saved()
+
+    for car in (active, archived, {"id": "no-existe"}):
+        assert lola.delete(f"{VEHICLES}/{car['id']}").status_code == 403
+    refused = owner.delete(f"{VEHICLES}/{active['id']}")
+    _assert_refused(refused, 409)
+    assert refused.json()["error"]["message"] == "Archiva el coche antes de eliminarlo"
+    foreign, unknown = (admin.delete(f"{VEHICLES}/{id_}") for id_ in (archived["id"], "no-existe"))
+    _assert_refused(foreign, 404)
+    assert foreign.json() == unknown.json()
+    assert saved() == before
 
 
 # --- Privacidad
