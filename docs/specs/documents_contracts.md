@@ -1,0 +1,407 @@
+# Contratos — `documents`
+
+> **Fuente de verdad** (`API-R001`). Añadir es posible; cambiar o quitar, no.
+
+Lo común a toda la API (sesión, cuerpos, errores y paginación) está en
+[`identity_contracts.md`](identity_contracts.md). Los límites de cada campo, en
+[`documents_spec.md`](documents_spec.md). Lo que cambia al borrar una categoría, un modelo o un
+coche, en [`taxonomy_contracts.md`](taxonomy_contracts.md) y
+[`vehicles_contracts.md`](vehicles_contracts.md).
+
+### Códigos de error nuevos
+
+Se suman a los de `cimientos_contracts.md`.
+
+| `error.code` | HTTP | Cuándo |
+|---|---|---|
+| `file_too_large` | 413 | El fichero supera el máximo. `details.max_upload_mb` lo indica |
+| `storage_full` | 507 | Al guardarlo quedarían menos de 2 GB libres |
+
+## Endpoints HTTP
+
+| Ruta | Quién |
+|---|---|
+| `GET /api/v1/documents` | Cualquier sesión |
+| `POST /api/v1/documents` | Cualquier sesión |
+| `GET /api/v1/documents/{document_id}` | Cualquier sesión, si lo ve |
+| `PATCH /api/v1/documents/{document_id}` | Su taller. Si está compartido, también el `admin` |
+| `DELETE /api/v1/documents/{document_id}` | `owner` y `admin` de su taller |
+| `GET /api/v1/documents/{document_id}/file` | Cualquier sesión, si lo ve |
+| `PUT /api/v1/documents/{document_id}/sharing` | `owner` y `admin` de su taller |
+| `DELETE /api/v1/documents/{document_id}/sharing` | `owner` y `admin` de su taller |
+| `PUT /api/v1/documents/{document_id}/vehicles/{vehicle_id}` | Cualquier sesión, si lo ve |
+| `DELETE /api/v1/documents/{document_id}/vehicles/{vehicle_id}` | Cualquier sesión, si lo ve |
+| `GET /api/v1/documents/{document_id}/annotations` | Cualquier sesión, si lo ve |
+| `POST /api/v1/documents/{document_id}/annotations` | Cualquier sesión, si lo ve |
+| `PATCH /api/v1/documents/{document_id}/annotations/{annotation_id}` | Quien la escribió |
+| `DELETE /api/v1/documents/{document_id}/annotations/{annotation_id}` | Quien la escribió, y `owner` y `admin` de su taller |
+| `GET /api/v1/document-settings` | Cualquier sesión |
+| `PATCH /api/v1/document-settings` | `admin` |
+
+- **«Si lo ve»**: es de su taller, en cualquier estado, o está compartido (`WKS-R006`). Todo lo
+  demás responde 404, igual que si no existiera (`WKS-R004`).
+- Primero se comprueba el rol y después el documento. Un `user` que pide eliminar recibe 403,
+  exista o no.
+- Lo que solo puede hacer su taller, sobre un documento compartido por otro, responde 403.
+
+### Objeto común: documento
+
+```json
+{
+  "id": "0d9c2b1e-5f3a-4b77-8c21-6a4e9f10d352",
+  "title": "Manual de taller, sistema de frenos",
+  "kind": "manual",
+  "category_id": "c1f6d0b2-7a54-4f1e-9a37-5b8e2d90c413",
+  "description": null,
+  "model_ids": ["7e2f4a90-1c3b-4d58-9e06-b2a7c5d81f34"],
+  "vehicle_ids": [],
+  "file": { "format": "pdf", "size_bytes": 18350080, "original_name": "frenos_v2.pdf" },
+  "is_own": true,
+  "is_shared": false,
+  "is_trashed": false,
+  "created_at": "2026-12-23T10:00:00Z"
+}
+```
+
+| Campo | Contenido |
+|---|---|
+| `kind` | `manual`, `diagram` (esquema), `parts` (despiece), `guide`, `datasheet` (ficha técnica), `bulletin`, `invoice`, `photo` u `other` |
+| `vehicle_ids` | Solo los coches de quien pregunta, también si el documento es de otro taller |
+| `file.format` | `pdf`, `jpg`, `png`, `webp`, `txt`, `docx` o `xlsx` |
+| `file.original_name` | El nombre que tenía al subirlo. `null` si el documento es de otro taller |
+| `is_own` | Si es del taller de quien pregunta. No se dice de qué taller es el resto |
+
+### `GET /api/v1/documents`
+
+Los documentos que ve quien pregunta, del más reciente al más antiguo. **200**, colección de
+documentos.
+
+| Parámetro | Efecto |
+|---|---|
+| `category_id` | Los de esa categoría y sus subcategorías |
+| `kind` | Los de ese tipo |
+| `model_id` | Los vinculados a ese modelo |
+| `vehicle_id` | Los vinculados a ese coche del taller |
+| `own=true` | Solo los del taller |
+| `shared=true` | Solo los compartidos, propios o no |
+| `trashed=true` | La papelera del taller, en vez de lo demás |
+
+Se combinan entre sí. Con un identificador que no existe o es de otro taller, la colección va
+vacía. No hay búsqueda por texto hasta E8.
+
+### `POST /api/v1/documents`
+
+Subir un documento. Es la única ruta que no recibe JSON: usa `multipart/form-data`.
+
+| Campo | Obligatorio | Notas |
+|---|---|---|
+| `file` | Sí | Uno solo |
+| `title`, `kind`, `category_id` | Sí | |
+| `description` | No | |
+| `model_ids`, `vehicle_ids` | No | Se repite el campo para enviar varios |
+
+**201**: el documento, privado.
+
+| Código | `error.code` | Cuándo | `details` |
+|---|---|---|---|
+| 409 | `conflict` | El fichero ya está en el taller, también en la papelera, o está compartido | `fields`: `body.file`; `existing_id`: ese documento |
+| 411 | `validation_error` | La petición no dice cuánto ocupa | |
+| 413 | `file_too_large` | Supera el máximo | `max_upload_mb` |
+| 422 | `validation_error` | Un dato no es válido, sobra o falta | `fields`: el campo |
+| 422 | `validation_error` | El formato no se admite, lleva macros o está vacío | `fields`: `body.file` |
+| 422 | `validation_error` | La categoría, un modelo o un coche no existe | `fields`: el campo |
+| 507 | `storage_full` | No queda espacio | |
+
+- **Orden de las comprobaciones.** La sesión, el tamaño anunciado y el espacio se comprueban
+  antes de recibir el fichero. El formato, antes de guardarlo en el almacén (`API-R005`). Mientras
+  tanto está en una zona temporal, que se vacía sola.
+- Si el mismo fichero está en el taller y además lo comparte otro, `existing_id` es el propio.
+- Si solo lo tiene otro taller, en privado, la subida sigue adelante sin ningún aviso
+  (`DOC-R008`).
+- Tras un 409, el documento que ya existe se vincula con `PUT …/vehicles/{vehicle_id}` o con
+  `PATCH`.
+- nginx admite hasta 1.030 MB solo en esta ruta, y responde 413 sin este formato si se supera. No
+  puede leer el máximo que ajusta el `admin`.
+
+### `GET /api/v1/documents/{document_id}`
+
+**200**: el documento. **404** `not_found` si no lo ve.
+
+### `PATCH /api/v1/documents/{document_id}`
+
+```json
+{ "title": "Frenos: manual de taller", "description": null, "model_ids": [] }
+```
+
+Admite `title`, `kind`, `category_id`, `description`, `model_ids` e `is_trashed`. Uno omitido no
+cambia. `model_ids` sustituye a la lista entera. `null` solo vacía `description`.
+
+Con `"is_trashed": true` va a la papelera, y con `false` se recupera.
+
+**200**: el documento, también si ya estaba así.
+
+| Código | `error.code` | Cuándo | `details` |
+|---|---|---|---|
+| 403 | `permission_denied` | Lo comparte otro taller, y quien lo pide no es `admin` o incluye `is_trashed` | |
+| 404 | `not_found` | No lo ve | |
+| 409 | `conflict` | Se envía a la papelera uno compartido | `fields`: `body.is_trashed` |
+| 422 | `validation_error` | No se indica ningún cambio | `fields`: `body` |
+| 422 | `validation_error` | Un dato no es válido, o la categoría o un modelo no existe | `fields`: el campo |
+
+### `DELETE /api/v1/documents/{document_id}`
+
+Elimina para siempre un documento de la papelera, con todas sus anotaciones y vínculos. **204**.
+El fichero se borra del disco si ningún otro documento lo usa.
+
+| Código | `error.code` | Cuándo |
+|---|---|---|
+| 403 | `permission_denied` | Lo pide un `user`, exista o no, o lo comparte otro taller |
+| 404 | `not_found` | No lo ve |
+| 409 | `conflict` | No está en la papelera |
+
+### `GET /api/v1/documents/{document_id}/file`
+
+**200** con el fichero, o **206** con la parte que pida la cabecera `Range`: un visor puede abrir
+un PDF grande sin descargarlo entero. **404** `not_found` si no lo ve.
+
+| Cabecera | Valor |
+|---|---|
+| `Content-Type` | El del formato guardado, nunca el que dijo quien lo subió |
+| `Content-Disposition` | `inline`, o `attachment` en Word y Excel y con `?download=true`. El nombre sale del título |
+| `Content-Security-Policy` | `default-src 'none'`. Con `nosniff`, impide ejecutar nada de lo subido (`SEC-R010`) |
+
+Una foto de otro taller se entrega sin la ubicación ni los demás datos del móvil, pero igual y
+con el mismo giro (`DOC-R016`). Su tamaño puede no coincidir con `size_bytes`.
+
+### `PUT` y `DELETE /api/v1/documents/{document_id}/sharing`
+
+Compartir y dejar de compartir. Sin cuerpo. **204**, también si ya estaba así.
+
+| Código | `error.code` | Cuándo | `details` |
+|---|---|---|---|
+| 403 | `permission_denied` | Lo pide un `user`, exista o no, o lo comparte otro taller | |
+| 404 | `not_found` | No lo ve | |
+| 409 | `conflict` | Se comparte uno que está en la papelera | |
+| 409 | `conflict` | Otro taller ya comparte ese fichero | `existing_id`: ese documento |
+
+### `PUT` y `DELETE /api/v1/documents/{document_id}/vehicles/{vehicle_id}`
+
+Vincular el documento a un coche del taller, y desvincularlo. Sin cuerpo. **204**, también si ya
+estaba así. El vínculo solo lo ve el taller del coche.
+
+| Código | `error.code` | Cuándo | `details` |
+|---|---|---|---|
+| 404 | `not_found` | No ve el documento, o el coche no existe o es de otro taller | |
+| 422 | `validation_error` | El documento ya está vinculado a 50 coches del taller | `fields`: `path.vehicle_id` |
+
+### Objeto común: anotación
+
+```json
+{
+  "id": "e8a3f0c4-92d1-4b6e-a5f7-1c0d7b38e629",
+  "page": 42,
+  "text": "El par correcto es 90 Nm",
+  "author": "lola",
+  "is_own": true,
+  "created_at": "2026-12-23T10:00:00Z",
+  "updated_at": null
+}
+```
+
+`page` es `null` si no se indicó, y `updated_at`, si no se ha modificado. `is_own` dice si la
+escribió quien pregunta.
+
+### `GET /api/v1/documents/{document_id}/annotations`
+
+Las anotaciones del taller de quien pregunta: primero las que no tienen página, después por
+página, y dentro de cada una, de la más antigua a la más reciente. **200**, colección de
+anotaciones. **404** `not_found` si no ve el documento.
+
+### `POST /api/v1/documents/{document_id}/annotations`
+
+```json
+{ "text": "El par correcto es 90 Nm", "page": 42 }
+```
+
+Solo `text` es obligatorio. **201**: la anotación.
+
+| Código | `error.code` | Cuándo | `details` |
+|---|---|---|---|
+| 404 | `not_found` | No ve el documento | |
+| 422 | `validation_error` | Un dato no es válido | `fields`: el campo |
+
+### `PATCH` y `DELETE /api/v1/documents/{document_id}/annotations/{annotation_id}`
+
+`PATCH` admite los campos del alta. Uno omitido no cambia, y `null` solo vacía `page`. **200**: la
+anotación. `DELETE` la borra para siempre: **204**.
+
+| Código | `error.code` | Cuándo | `details` |
+|---|---|---|---|
+| 403 | `permission_denied` | Es de otra persona del taller. El responsable sí puede borrarla | |
+| 404 | `not_found` | No ve el documento, o la anotación no existe, es de otro taller o es de otro documento | |
+| 422 | `validation_error` | No se indica ningún cambio | `fields`: `body` |
+| 422 | `validation_error` | Un dato no es válido | `fields`: el campo |
+
+### `GET` y `PATCH /api/v1/document-settings`
+
+```json
+{ "max_upload_mb": 200 }
+```
+
+**200**: los ajustes. Los consulta cualquiera, para que la pantalla avise antes de subir. **422**
+`validation_error` si el valor no está entre 1 y 1.024.
+
+## Puertos
+
+```python
+class DocumentRepository(Protocol):
+    def list_page(
+        self, workshop_id: str, filters: DocumentFilters, page: Page
+    ) -> PagedResult[Document]: ...
+    def get(self, workshop_id: str, document_id: str) -> Document | None: ...
+    def find_same_file(self, workshop_id: str, content_hash: str) -> Document | None: ...
+    def add(self, document: Document) -> Document: ...
+    def update(self, document: Document) -> None: ...
+    def delete(self, workshop_id: str, document_id: str) -> StoredFile | None: ...
+    def link_vehicle(self, workshop_id: str, document_id: str, vehicle_id: str) -> None: ...
+    def unlink_vehicle(self, workshop_id: str, document_id: str, vehicle_id: str) -> None: ...
+
+
+class AnnotationRepository(Protocol):
+    def list_page(
+        self, workshop_id: str, document_id: str, page: Page
+    ) -> PagedResult[Annotation]: ...
+    def get(self, workshop_id: str, annotation_id: str) -> Annotation | None: ...
+    def add(self, annotation: Annotation) -> None: ...
+    def update(self, annotation: Annotation) -> None: ...
+    def delete(self, workshop_id: str, annotation_id: str) -> None: ...
+
+
+class SettingsRepository(Protocol):
+    def get(self) -> DocumentSettings | None: ...
+    def save(self, settings: DocumentSettings) -> None: ...
+
+
+class DocumentFiles(Protocol):
+    """El almacen de ficheros. Fuera de la transaccion: el disco no se puede deshacer."""
+
+    def identify(self, content: BinaryIO, name: str) -> FileFormat: ...
+    def save(self, content: BinaryIO, file_format: FileFormat) -> StoredFile: ...
+    def locate(self, stored: StoredFile) -> Path: ...
+    def without_metadata(self, stored: StoredFile) -> bytes: ...
+    def delete(self, stored: StoredFile) -> None: ...
+    def free_bytes(self) -> int: ...
+
+
+class CategoryBranch(Protocol):
+    """Una categoria y sus subcategorias, vistas desde fuera de `taxonomy`."""
+
+    def ids(self, category_id: str) -> Sequence[str]: ...
+
+
+class AuthorNames(Protocol):
+    """Como se llama cada cuenta, visto desde fuera de `identity`."""
+
+    def of(self, account_ids: Collection[str]) -> Mapping[str, str]: ...
+
+
+class DocumentsStore(Protocol):
+    """Todo dentro de una misma transaccion (DATA-R009)."""
+
+    documents: DocumentRepository
+    annotations: AnnotationRepository
+    settings: SettingsRepository
+    branch: CategoryBranch
+    authors: AuthorNames
+    audit: AuditLog
+
+
+DocumentsTransaction = Callable[[], AbstractContextManager[DocumentsStore]]
+```
+
+| Método | Qué garantiza |
+|---|---|
+| Los dos primeros repositorios | Exigen el taller, como argumento o dentro de lo que se guarda (`WKS-R003`) |
+| `DocumentRepository.get` y `list_page` | Aplican el filtro de `WKS-R006`, y en `vehicle_ids` solo ponen coches de ese taller |
+| `find_same_file` | Solo lo propio o lo compartido, y primero lo propio (`DOC-R008`) |
+| `DocumentRepository.add` | Si ya hay un fichero guardado con ese contenido, usa ese y lo devuelve en el documento. El recién subido sobra y se borra |
+| `add` y `update` | `ConflictError` si el fichero está repetido. Lo decide un índice único, aunque se haya comprobado antes |
+| `add`, `update` y `link_vehicle` | Un error propio si la categoría, el modelo o el coche no existe. Lo decide la clave ajena |
+| `DocumentRepository.delete` | Devuelve el fichero solo si ya no lo usa ningún documento |
+| `DocumentsTransaction` | Hay dos: una para escribir y otra solo para leer |
+| `identify` | `ValidationError` si el formato no se admite o lleva macros |
+
+`CategoryBranch` lo cumple un adaptador de `taxonomy`, y `AuthorNames`, uno de `identity`.
+`container.py` los une (`ARCH-R002`, `ARCH-R005`).
+
+### El fichero y la base de datos
+
+El disco no participa en la transacción, así que el orden evita perder nada:
+
+- **Al subir**, primero se guarda el fichero y después se anota el documento. Si la anotación
+  falla, se borra el fichero.
+- **Al eliminar**, primero se confirma en la base de datos y después se borra el fichero.
+- Un corte de luz entre los dos pasos deja, como mucho, un fichero de más. Nunca un documento sin
+  fichero.
+- Lo que se sube llega siempre a un fichero con nombre propio, aunque su contenido se repita. Así,
+  eliminar un documento mientras otra persona sube el mismo no puede borrar el nuevo.
+
+Dos documentos con el mismo contenido acaban usando un solo fichero (`DOC-R008`).
+
+## Esquema de datos
+
+| Tabla | Columna | Tipo | Nulo | Notas |
+|---|---|---|---|---|
+| `stored_file` | `id` | TEXT | No | Clave primaria, UUID |
+| | `content_hash` | TEXT | No | `sha256`. Único |
+| | `relative_path` | TEXT | No | Único. `ab/cd/<sha256>-<id>.pdf`, respecto a `STORAGE_ROOT` (`DATA-R003`) |
+| | `format` | TEXT | No | |
+| | `media_type` | TEXT | No | Con el juego de caracteres, si es texto |
+| | `size_bytes` | INTEGER | No | |
+| `document` | `id` | TEXT | No | Clave primaria, UUID |
+| | `workshop_id` | TEXT | No | Clave ajena a `workshop`. Único junto con `file_id` |
+| | `file_id` | TEXT | No | Clave ajena a `stored_file`. Único entre los compartidos |
+| | `original_name` | TEXT | No | Solo para mostrarlo |
+| | `title` | TEXT | No | |
+| | `kind` | TEXT | No | |
+| | `category_id` | TEXT | No | Clave ajena a `category`. Índice |
+| | `description` | TEXT | Sí | |
+| | `is_shared`, `is_trashed` | BOOLEAN | No | No pueden ser ciertos los dos |
+| | `created_at` | DATETIME | No | UTC |
+| `document_model` | `document_id`, `model_id` | TEXT | No | Clave primaria. Claves ajenas a `document` y a `vehicle_model` |
+| `document_vehicle` | `document_id`, `vehicle_id` | TEXT | No | Clave primaria. Clave ajena a `document` |
+| | `workshop_id` | TEXT | No | Clave ajena, junto con `vehicle_id`, a `vehicle_unit` |
+| `annotation` | `id` | TEXT | No | Clave primaria, UUID |
+| | `document_id` | TEXT | No | Clave ajena a `document`. Índice junto con `workshop_id` |
+| | `workshop_id` | TEXT | No | Clave ajena a `workshop` |
+| | `author_id` | TEXT | No | Clave ajena a `account` |
+| | `page` | INTEGER | Sí | |
+| | `text` | TEXT | No | |
+| | `created_at` | DATETIME | No | UTC |
+| | `updated_at` | DATETIME | Sí | UTC |
+| `document_settings` | `id` | INTEGER | No | Clave primaria. Siempre 1: hay una sola fila |
+| | `max_upload_mb` | INTEGER | No | De 1 a 1.024 |
+
+- La clave ajena doble de `document_vehicle` impide vincular un coche de otro taller, aunque el
+  código fallara.
+- Sin fila en `document_settings`, el máximo es `MAX_UPLOAD_MB`.
+- Se reparte por `sha256` y no por fecha, como decía ADR-0003: basta para que ninguna carpeta
+  acumule miles de ficheros.
+
+## Registro de acciones
+
+| Acción | Cuándo |
+|---|---|
+| `document.shared` | Se comparte |
+| `document.unshared` | Se deja de compartir |
+| `document.corrected` | El `admin` corrige uno de otro taller |
+| `document.deleted` | Se elimina para siempre |
+| `document_settings.changed` | Cambia el tamaño máximo |
+
+Las cuatro primeras se anotan con el taller del documento y su identificador, nunca con su título.
+La última, sin taller. Lo que no cambia nada no se anota. Subir, corregir lo propio, usar la
+papelera y anotar es el trabajo diario de cada taller, no administración (`DATA-R009`).
+
+## Eventos
+
+Ninguno. E6 añadirá el que avisa de que hay un documento nuevo.

@@ -24,7 +24,7 @@ documentación técnica. Los **coches** son los de cada taller, y solo los ve es
 
 - Pantallas: empiezan en E8. Hasta entonces se prueba desde `/api/docs`, en desarrollo.
 - La ficha del cliente: es de [`customers`](customers_spec.md).
-- Asociar un documento a un modelo o a un coche (E5).
+- Asociar un documento a un modelo o a un coche: es de [`documents`](documents_spec.md).
 - Obtener los datos a partir del VIN: es de `sources`.
 - Historial de kilómetros e intervenciones (Fase 2).
 
@@ -58,7 +58,7 @@ documento que sirva para ambos se vinculará a los dos (`DOC-R002`).
 | `VEH-R004` | La matrícula es opcional y privada del taller. |
 | `VEH-R005` | Los modelos son comunes a todos los talleres. Cualquier cuenta los consulta y los crea; solo el `admin` los corrige y los borra. |
 | `VEH-R006` | No hay dos modelos iguales, ni una marca escrita de dos formas. No cuentan las mayúsculas, las tildes, los espacios ni los signos, salvo el `+`. |
-| `VEH-R007` | Un modelo con coches solo se borra si se elige otro para ellos. El borrado es definitivo. |
+| `VEH-R007` | Un modelo con coches o documentos solo se borra si se elige otro para ellos. El borrado es definitivo. |
 | `VEH-R008` | Un coche se archiva, conserva sus datos y se puede recuperar. Solo el responsable del taller lo elimina para siempre, y solo si ya está archivado. |
 
 Aclaraciones:
@@ -74,10 +74,12 @@ Aclaraciones:
   modelos reales: el Peugeot 206+ no es el 206. Las marcas distintas para lo mismo, como «VW» y
   «Volkswagen», no se detectan: por eso se ofrecen las que ya existen.
 - **`VEH-R007`.** Como cualquiera crea modelos, habrá repetidos con algún dato distinto. Así el
-  `admin` puede unirlos. Se le dice que hay coches que usan el modelo, pero no cuáles, cuántos
-  ni de quién (`WKS-R005`).
+  `admin` puede unirlos. Se le dice que hay coches o documentos que usan el modelo, pero no cuáles,
+  cuántos ni de quién (`WKS-R005`).
 - **`VEH-R008`.** Hacen falta dos pasos para perder un coche, y el segundo solo lo da el
-  responsable. Lo decidió el propietario el 2026-12-23. Antes, un coche solo se archivaba.
+  responsable. Lo decidió el propietario el 2026-12-23. Antes, un coche solo se archivaba. Los
+  documentos privados que solo eran de ese coche van a la papelera (`DOC-R013`). La pantalla lo
+  avisará antes.
 
 ## Excepciones a reglas existentes
 
@@ -141,6 +143,7 @@ números correctos.
 | `not_found` | El coche no existe o es de otro taller | «No se encontró el coche» |
 | `conflict` | Modelo repetido | «Ese modelo ya existe» |
 | `conflict` | Borrar un modelo con coches sin elegir otro | «Hay coches de este modelo. Elige otro para ellos antes de borrarlo» |
+| `conflict` | Borrar un modelo sin coches, pero con documentos, sin elegir otro | «Hay documentos de este modelo. Elige otro para ellos antes de borrarlo» |
 | `conflict` | VIN de un coche activo del taller | «Ya tienes un coche con ese VIN» |
 | `conflict` | VIN de un coche archivado del taller | «Ya tienes un coche con ese VIN, pero está archivado» |
 | `validation_error` | Falta la motorización | «Indica el código de motor, o la cilindrada y la potencia» |
@@ -185,11 +188,6 @@ Marcas y modelos habituales en España desde 1980, con turismos, motos y furgone
 - Depende de E2: `Principal`, `AuditLog` y las rutas protegidas.
 - Entrega modelos y coches a E18, E5, E8 y E9.
 - No emite eventos de dominio.
-
-## Pendiente para otros módulos
-
-- **E5.** Al borrar un modelo, sus documentos deben pasar al elegido, igual que los coches.
-  También decide qué pasa con los documentos y las anotaciones de un coche que se elimina.
 
 ## Preguntas abiertas
 

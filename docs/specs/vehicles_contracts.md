@@ -140,13 +140,13 @@ modelos. Si se indica otra marca que ya existe, se usa como estaba escrita.
 
 ### `DELETE /api/v1/vehicle-models/{model_id}`
 
-Con `?replacement_id=…`, sus coches pasan antes al modelo indicado, también los archivados.
-**204**, sin decir si había alguno.
+Con `?replacement_id=…`, sus coches pasan antes al modelo indicado, también los archivados, y lo
+mismo sus documentos. **204**, sin decir si había alguno.
 
 | Código | `error.code` | Cuándo | `details.fields` |
 |---|---|---|---|
 | 404 | `not_found` | No existe | |
-| 409 | `conflict` | Hay coches que lo usan y no se indica otro | `query.replacement_id` |
+| 409 | `conflict` | Hay coches o documentos que lo usan y no se indica otro | `query.replacement_id` |
 | 422 | `validation_error` | El sustituto no existe o es el mismo modelo | `query.replacement_id` |
 
 ### `GET /api/v1/vehicles`
@@ -204,7 +204,8 @@ puede modificar.
 
 ### `DELETE /api/v1/vehicles/{vehicle_id}`
 
-Elimina para siempre un coche archivado. **204**. Su VIN vuelve a quedar libre.
+Elimina para siempre un coche archivado. **204**. Su VIN vuelve a quedar libre, y los documentos
+privados que solo eran suyos van a la papelera (`DOC-R013`).
 
 | Código | `error.code` | Cuándo |
 |---|---|---|
@@ -244,12 +245,20 @@ class ModelReplacement(Protocol):
     def replace_model(self, model_id: str, replacement_id: str) -> None: ...
 
 
+class VehicleDocuments(Protocol):
+    """Los documentos vinculados a modelos y coches, vistos desde fuera de `documents`."""
+
+    def replace_model(self, model_id: str, replacement_id: str) -> None: ...
+    def release_unit(self, workshop_id: str, unit_id: str) -> None: ...
+
+
 class VehiclesStore(Protocol):
     """Los repositorios y el registro dentro de una misma transaccion (DATA-R009)."""
 
     models: VehicleModelRepository
     units: VehicleUnitRepository
     replacement: ModelReplacement
+    documents: VehicleDocuments
     audit: AuditLog
 
 
@@ -260,15 +269,17 @@ VehiclesTransaction = Callable[[], AbstractContextManager[VehiclesStore]]
 |---|---|
 | `find_same`, `find_brand` y `rename_brand` | Comparan como en `VEH-R006` |
 | `add` y `update` de modelos | `ConflictError` si ya hay uno igual. Lo decide el índice único |
-| `delete` de modelos | `ConflictError` si algún coche lo usa. Lo decide la clave ajena |
+| `delete` de modelos | `ConflictError` si algún coche o documento lo usa. Lo decide la clave ajena |
 | `VehicleUnitRepository` | Exige el taller, como argumento o dentro del coche que se guarda (`WKS-R003`) |
 | `add` y `update` de coches | `ConflictError` si el VIN está ocupado en el taller, y `ValidationError` si el modelo no existe, o si el cliente no existe o es de otro taller |
 | `update`, y `delete` de coches | `NotFoundError` si no existe. En un coche, también si es de otro taller |
-| `replace_model` | Es la única operación sobre coches de varios talleres. No devuelve nada, ni siquiera cuántos ha cambiado |
+| `replace_model` | Solo estas dos operaciones cambian coches y documentos de varios talleres. No devuelven nada, ni siquiera cuántos han cambiado |
+| `release_unit` | Desvincula el coche de todos sus documentos. Los privados que se quedan sin ningún otro coche ni modelo van a la papelera |
 | `VehiclesTransaction` | Hay dos: una para escribir y otra solo para leer |
 
 Un adaptador de este módulo cumple también `CustomerVehicles`, el puerto de
-[`customers`](customers_contracts.md) que suelta los coches de un cliente al borrarlo.
+[`customers`](customers_contracts.md) que suelta los coches de un cliente al borrarlo. A
+`VehicleDocuments` lo cumple uno de [`documents`](documents_contracts.md).
 
 ## Esquema de datos
 
@@ -288,7 +299,7 @@ Un adaptador de este módulo cumple también `CustomerVehicles`, el puerto de
 | | `name_key` | TEXT | No | El nombre, igual |
 | | `engine_code_key` | TEXT | Sí | El código de motor, igual |
 | | `identity_key` | TEXT | No | Único. Todo lo que identifica al modelo (`VEH-R003`) |
-| `vehicle_unit` | `id` | TEXT | No | Clave primaria, UUID |
+| `vehicle_unit` | `id` | TEXT | No | Clave primaria, UUID. Único junto con `workshop_id` |
 | | `workshop_id` | TEXT | No | Clave ajena a `workshop` |
 | | `model_id` | TEXT | No | Clave ajena a `vehicle_model`. Índice |
 | | `alias` | TEXT | No | |

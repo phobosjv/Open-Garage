@@ -78,6 +78,20 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
 - **Y** su cliente sigue existiendo, y se puede dar de alta otro coche con ese VIN.
 - **Y** `audit_log` guarda quién, cuál, cuándo y en qué taller.
 
+### AC-013 — Borrar un modelo pasando sus documentos a otro
+- **Dado** un modelo con documentos de dos talleres: privados, compartidos y en la papelera. Uno de
+  ellos ya está vinculado también al modelo que lo va a sustituir
+- **Cuando** el `admin` lo borra indicando ese otro
+- **Entonces** responde 204, y todos quedan vinculados al nuevo, una sola vez, y conservan lo demás.
+
+### AC-014 — Eliminar un coche con documentos
+- **Dado** un coche archivado con cinco documentos: uno privado solo suyo, otro también de otro
+  coche, otro también de un modelo, uno compartido por el taller y uno compartido por otro
+- **Cuando** el `owner` elimina el coche
+- **Entonces** el primero pasa a la papelera, con sus anotaciones. Los otros cuatro siguen donde
+  estaban, sin ese coche.
+- **Y** el primero se puede recuperar, y queda sin coche.
+
 ## Casos límite
 
 ### AC-101 — Modelos que parecen distintos
@@ -229,6 +243,16 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
 - **Cuando** el `owner` lo elimina
 - **Entonces** responde 500 y el coche sigue existiendo.
 
+### AC-214 — Borrar un modelo con documentos
+- **Dado** un modelo sin coches y con un documento, aunque sea privado de otro taller
+- **Cuando** el `admin` lo borra sin indicar otro
+- **Entonces** responde 409, sin decir cuántos hay ni de quién, y no cambia nada.
+
+### AC-215 — Los documentos y el borrado van juntos
+- **Dado** un modelo o un coche con documentos, y un fallo al escribir en `audit_log`
+- **Cuando** se borra
+- **Entonces** responde 500, y los documentos conservan sus vínculos y siguen fuera de la papelera.
+
 ## Degradación
 
 ### AC-301 — Sin IA y sin internet
@@ -254,12 +278,13 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
 | `VEH-R004` | AC-002, AC-003, AC-109, AC-202 |
 | `VEH-R005` | AC-001, AC-008, AC-201 |
 | `VEH-R006` | AC-011, AC-101, AC-103, AC-104, AC-111 |
-| `VEH-R007` | AC-009, AC-010, AC-204 |
+| `VEH-R007` | AC-009, AC-010, AC-013, AC-204, AC-214 |
 | `VEH-R008` | AC-005, AC-012, AC-108, AC-212 |
+| `DOC-R013` | AC-014 |
 | `WKS-R001` a `WKS-R005` | AC-107, AC-202, AC-203, AC-204, AC-212 |
 | `API-R001` | AC-004, AC-207, AC-208 |
 | `API-R003` | AC-205, AC-206 |
 | `API-R004` | AC-006, AC-007, AC-112, AC-114 |
 | `ARCH-R008` | AC-301 |
 | `DATA-R002` | AC-206, AC-211 |
-| `DATA-R009` | AC-012, AC-110, AC-209, AC-210, AC-213 |
+| `DATA-R009` | AC-012, AC-110, AC-209, AC-210, AC-213, AC-215 |

@@ -83,17 +83,26 @@ ficheros originales (`DATA-R010`). Perderlos es una molestia, no una pérdida de
 
 ## Retención
 
-Sin borrado automático. Borrado lógico, con purga manual por el administrador. Hay cuatro
-excepciones, que se borran de forma definitiva: los clientes (`DATA-R014`), las categorías
-vacías (`TAX-R007`), los modelos de vehículo que no usa ningún coche (`VEH-R007`) y los coches
-archivados que elimina el responsable de su taller (`VEH-R008`).
-Un documento borrado lógicamente desaparece de las búsquedas pero conserva su
-fichero hasta la purga.
+Sin borrado automático. Borrado lógico, con purga manual por el administrador. Estas son las
+excepciones:
+
+| Qué | Cómo se borra |
+|---|---|
+| Clientes (`DATA-R014`) | De forma definitiva |
+| Categorías vacías (`TAX-R007`) | De forma definitiva |
+| Modelos que no usa ningún coche ni documento (`VEH-R007`) | De forma definitiva |
+| Anotaciones (`DOC-R015`) | De forma definitiva |
+| Coches (`VEH-R008`) | Se archivan. El responsable de su taller los elimina |
+| Documentos (`DOC-R012`) | Van a la papelera. El responsable de su taller los elimina |
+
+Un documento en la papelera desaparece de las búsquedas, pero conserva su fichero hasta que se
+elimina.
 
 ## Auditoría
 
 Se registra en `audit_log`: creación y desactivación de talleres y cuentas,
-restablecimiento de contraseñas, borrado de documentos, clientes y coches, cambios en la taxonomía
+restablecimiento de contraseñas, borrado definitivo de documentos, clientes y coches, compartir un
+documento y dejar de compartirlo, cambios en la taxonomía
 y en los modelos de vehículo, cambios de configuración, y restauración de copias
 de seguridad. Quién, qué, cuándo. Nunca el contenido del dato sensible.
 

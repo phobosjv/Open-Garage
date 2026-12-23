@@ -84,14 +84,15 @@ suyo ya está ocupado, si a la vez se le da otro.
 
 ### `DELETE /api/v1/categories/{category_id}`
 
-Borrar una categoría vacía. **204**.
+Borrar una categoría sin subcategorías. Con `?replacement_id=…`, sus documentos pasan antes a la
+categoría indicada (`TAX-R002`). **204**, sin decir si había alguno.
 
-| Código | `error.code` | Cuándo |
-|---|---|---|
-| 404 | `not_found` | No existe |
-| 409 | `conflict` | Es del sistema o tiene subcategorías |
-
-E5 añadirá el caso de una categoría con documentos (`TAX-R002`).
+| Código | `error.code` | Cuándo | `details.fields` |
+|---|---|---|---|
+| 404 | `not_found` | No existe | |
+| 409 | `conflict` | Es del sistema o tiene subcategorías | |
+| 409 | `conflict` | Hay documentos en ella y no se indica otra | `query.replacement_id` |
+| 422 | `validation_error` | La sustituta no existe o es la misma | `query.replacement_id` |
 
 ## Puertos
 
@@ -104,10 +105,17 @@ class CategoryRepository(Protocol):
     def delete(self, category_id: str) -> None: ...
 
 
+class CategoryDocuments(Protocol):
+    """Los documentos de una categoria, vistos desde fuera de `documents`."""
+
+    def move(self, category_id: str, replacement_id: str) -> None: ...
+
+
 class TaxonomyStore(Protocol):
-    """El repositorio y el registro dentro de una misma transaccion (DATA-R009)."""
+    """Los repositorios y el registro dentro de una misma transaccion (DATA-R009)."""
 
     categories: CategoryRepository
+    documents: CategoryDocuments
     audit: AuditLog
 
 
@@ -122,11 +130,16 @@ TaxonomyTransaction = Callable[[], AbstractContextManager[TaxonomyStore]]
 | `update` | Cambia también la ruta de todo lo que cuelga de ella |
 | `update` y `delete` | `NotFoundError` si no existe |
 | `delete` | `ConflictError` si algo la usa todavía. Lo decide la clave ajena, aunque el dominio lo haya comprobado antes |
+| `move` | Pasa los documentos de todos los talleres, también los de las papeleras. No devuelve nada, ni siquiera cuántos |
 | `TaxonomyTransaction` | Hay dos: una para escribir y otra solo para leer, que no espera a quien escribe |
 
 Las reglas del árbol se comprueban en el dominio, sin base de datos (`TEST-R003`). Para
 modificarlo se lee entero dentro de la transacción: son decenas de filas, y nadie más puede
 cambiarlo mientras tanto.
+
+`CategoryDocuments` lo cumple un adaptador de [`documents`](documents_contracts.md). Un adaptador de
+este módulo cumple `CategoryBranch`, el puerto con el que `documents` filtra por una categoría y sus
+subcategorías. `container.py` los une.
 
 ## Esquema de datos
 

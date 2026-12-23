@@ -123,7 +123,6 @@ aplicación no avisa.
 
 ## Pendiente para otros módulos
 
-- **E5.** Decide qué pasa con los documentos y las anotaciones de un coche que se elimina.
 - **Pantallas.** Antes de borrar un cliente, muestran sus coches y avisan de lo que conservan.
 
 ## Preguntas abiertas

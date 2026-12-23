@@ -99,6 +99,12 @@ Salvo que se diga otra cosa, quien actúa es un `admin` y el árbol es el de par
 - **Cuando** se envía `parent_id` con `null`
 - **Entonces** pasa a ser principal, y sigue sin ser del sistema.
 
+### AC-111 — Borrar una categoría pasando sus documentos a otra
+- **Dado** una categoría con documentos de dos talleres: privados, compartidos y en la papelera
+- **Cuando** el `admin` la borra indicando otra en su lugar
+- **Entonces** responde 204, y todos los documentos están en la otra y conservan lo demás.
+- **Y** la respuesta no dice que hubiera documentos.
+
 ## Casos de error
 
 ### AC-201 — Rol insuficiente
@@ -144,6 +150,13 @@ Salvo que se diga otra cosa, quien actúa es un `admin` y el árbol es el de par
 - **Entonces** hay una anotación por acción, con quién, cuál y cuándo.
 - **Y** ninguna lleva nombres ni taller.
 
+### AC-209 — Borrar una categoría con documentos
+- **Dado** una categoría con un documento, aunque esté en la papelera de otro taller
+- **Cuando** el `admin` la borra sin indicar otra
+- **Entonces** responde 409, sin decir cuántos hay ni de quién, y no cambia nada.
+- **Y** si la sustituta no existe o es ella misma, responde 422.
+- **Y** si falla `audit_log`, responde 500 y los documentos siguen en su categoría.
+
 ## Degradación
 
 ### AC-301 — Sin IA y sin internet
@@ -165,7 +178,7 @@ Salvo que se diga otra cosa, quien actúa es un `admin` y el árbol es el de par
 | Regla | Criterios |
 |---|---|
 | `TAX-R001` | AC-001, AC-003, AC-004, AC-202 |
-| `TAX-R002` | Se completa en E5 |
+| `TAX-R002` | AC-111, AC-209 |
 | `TAX-R003` | AC-001, AC-002, AC-201 |
 | `TAX-R004` | AC-101, AC-102, AC-105, AC-107 |
 | `TAX-R005` | AC-103 |
@@ -175,4 +188,5 @@ Salvo que se diga otra cosa, quien actúa es un `admin` y el árbol es el de par
 | `API-R003` | AC-204 |
 | `API-R004` | AC-109 |
 | `ARCH-R008` | AC-301 |
-| `DATA-R009` | AC-106, AC-207, AC-208 |
+| `DATA-R009` | AC-106, AC-207, AC-208, AC-209 |
+| `WKS-R005` | AC-111, AC-209 |

@@ -20,9 +20,9 @@ Un árbol de categorías común a todos los talleres. Todo documento va en una c
 ## Fuera de alcance
 
 - Pantallas: empiezan en E8. Hasta entonces se prueba desde `/api/docs`, en desarrollo.
-- Asignar una categoría a un documento, y pasar a otra los documentos de la que se borra (E5).
+- Asignar una categoría a un documento: es de [`documents`](documents_spec.md).
 - Buscar y explorar por categoría (E8 y E9).
-- El tipo de documento (manual, esquema, factura, foto). Es otro dato, de E5: una factura de
+- El tipo de documento (manual, esquema, factura, foto). Es otro dato, de `documents`: una factura de
   frenos va en «Frenos».
 - Categorías propias de un taller, y un documento en varias categorías a la vez (ADR-0010).
 
@@ -56,8 +56,11 @@ sistema**.
 
 `TAX-R001` y `TAX-R002` vienen del ADR-0010.
 
-Tres motivos que no son evidentes:
+Cuatro motivos que no son evidentes:
 
+- **`TAX-R002`.** El `admin` elige otra categoría y pasan a ella todos los documentos, también los
+  privados de otros talleres y los que están en una papelera. Se le dice que los hay, pero no
+  cuáles, cuántos ni de quién (`WKS-R005`).
 - **`TAX-R003`.** El requisito original era poder crear una categoría al subir un documento.
   Entonces había un solo taller. Ahora la vería todo el mundo, así que solo podrá hacerlo el
   `admin` (decisión del propietario, 2026-12-22). Los demás eligen entre las que hay, con
@@ -97,6 +100,9 @@ Tres motivos que no son evidentes:
 | `conflict` | Nombre repetido en el mismo sitio | «Ya hay una categoría con ese nombre en ese lugar» |
 | `conflict` | Mover o borrar una del sistema | «Las categorías del sistema se pueden renombrar, pero no mover ni borrar» |
 | `conflict` | Borrar una que tiene subcategorías | «Antes de borrarla, mueve o borra sus subcategorías» |
+| `conflict` | Borrar una con documentos sin elegir otra | «Hay documentos en esta categoría. Elige otra para ellos antes de borrarla» |
+| `validation_error` | La elegida es la misma que se borra | «Elige una categoría distinta de la que vas a borrar» |
+| `validation_error` | La elegida no existe | «La categoría elegida no existe» |
 | `validation_error` | Nombre no válido | «El nombre debe tener entre 1 y 60 caracteres, con alguna letra o número» |
 | `validation_error` | La categoría superior no existe | «La categoría de destino no existe» |
 | `validation_error` | Moverla dentro de sí misma | «Una categoría no puede ir dentro de sí misma» |
@@ -129,13 +135,6 @@ Se muestra por orden alfabético, y cada categoría seguida de sus subcategoría
 - Entrega el árbol a E5, E8 y E9. Cada documento irá en una categoría, del nivel que sea, y
   filtrar por una incluirá sus subcategorías.
 - No emite eventos de dominio.
-
-## Pendiente para E5
-
-Hasta E5 no hay documentos, así que `TAX-R002` se completa allí. Un caso hay que decidirlo
-entonces: el `admin` puede querer borrar una categoría con documentos privados de otro
-taller, que no puede ver (`WKS-R005`). La propuesta es que elija otra categoría y pasen todos
-a ella, sin decirle cuáles son, cuántos ni de quién.
 
 ## Preguntas abiertas
 
