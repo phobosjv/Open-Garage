@@ -329,7 +329,10 @@ DocumentsTransaction = Callable[[], AbstractContextManager[DocumentsStore]]
 | `add`, `update` y `link_vehicle` | Un error propio si la categoría, el modelo o el coche no existe. Lo decide la clave ajena |
 | `DocumentRepository.delete` | Devuelve el fichero solo si ya no lo usa ningún documento |
 | `DocumentsTransaction` | Hay dos: una para escribir y otra solo para leer |
-| `identify` | `ValidationError` si el formato no se admite o lleva macros |
+| `identify` | Mira el contenido, y el nombre solo en un `.txt`. `ValidationError` si el formato no se admite, lleva macros o está vacío |
+| `save` | Al volver, el fichero está escrito en el disco aunque se vaya la luz. Si falla, no deja nada a medias. En un texto anota su codificación: Unicode (UTF-8 o UTF-16) o la antigua de Windows |
+| `without_metadata` | Solo para fotos. Copia lo que hace falta para verla igual (imagen, giro y color) sin volver a comprimirla, y deja fuera todo lo demás, también lo que el móvil pega detrás, como un vídeo. Con una foto dañada no falla |
+| `DocumentFiles.delete` | No falla si el fichero ya no estaba |
 
 `CategoryBranch` lo cumple un adaptador de `taxonomy`, y `AuthorNames`, uno de `identity`.
 `container.py` los une (`ARCH-R002`, `ARCH-R005`).

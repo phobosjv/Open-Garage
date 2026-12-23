@@ -16,11 +16,13 @@ from app.config import Settings
 from app.contexts.customers.adapters.repositories import customers_transaction
 from app.contexts.customers.application.customers import Customers
 from app.contexts.customers.ports.repositories import CustomersTransaction
+from app.contexts.documents.adapters.files import LocalDocumentFiles
 from app.contexts.documents.adapters.other_contexts import (
     SqlCategoryDocuments,
     SqlVehicleDocuments,
 )
 from app.contexts.documents.adapters.repositories import documents_transaction
+from app.contexts.documents.ports.files import DocumentFiles
 from app.contexts.documents.ports.repositories import DocumentsTransaction
 from app.contexts.identity.adapters.repositories import identity_transaction
 from app.contexts.identity.adapters.security import Argon2PasswordHasher, hmac_fingerprint
@@ -37,6 +39,7 @@ from app.contexts.vehicles.application.models import Models
 from app.contexts.vehicles.application.units import Units
 from app.contexts.vehicles.ports.repositories import VehiclesTransaction
 from app.platform.db import create_db_engine, create_session_factory, unit_of_work
+from app.platform.filestore import FileStore
 from app.shared.clock import Clock, utc_now
 
 
@@ -171,3 +174,7 @@ class Container:
     @cached_property
     def documents_reading(self) -> DocumentsTransaction:
         return documents_transaction(self.session_factory)
+
+    @cached_property
+    def document_files(self) -> DocumentFiles:
+        return LocalDocumentFiles(FileStore(self.settings.storage_root))

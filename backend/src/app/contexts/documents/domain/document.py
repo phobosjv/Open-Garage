@@ -54,6 +54,13 @@ class DocumentNotFoundError(NotFoundError):
         super().__init__("No se encontró el documento")
 
 
+class InvalidFileError(ValidationError):
+    """No se admite lo que hay dentro del fichero (DOC-R014)."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message, {"fields": ["file"]})
+
+
 class VehicleToLinkNotFoundError(NotFoundError):
     """El mismo aviso si no existe que si es de otro taller (WKS-R004)."""
 

@@ -7,9 +7,14 @@ SEC-R008: toda ruta se resuelve y se valida contra storage_root.
 
 from __future__ import annotations
 
+import os
+import shutil
 from pathlib import Path
+from typing import BinaryIO
 
 from app.shared.errors import ValidationError
+
+_CHUNK_BYTES = 1024 * 1024
 
 
 class FileStore:
@@ -28,3 +33,44 @@ class FileStore:
         """Reparte por prefijo de hash para no acumular miles de entradas."""
         safe_ext = extension.lower().lstrip(".")
         return f"{content_hash[:2]}/{content_hash[2:4]}/{content_hash}.{safe_ext}"
+
+    def write(self, relative_path: str, content: BinaryIO) -> None:
+        """Al volver, esta en el disco aunque se vaya la luz. Si falla, no deja nada a medias.
+
+        No sustituye a uno que ya exista.
+        """
+        path = self.resolve(relative_path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        content.seek(0)
+        target = path.open("xb")
+        try:
+            with target:
+                shutil.copyfileobj(content, target, _CHUNK_BYTES)
+                target.flush()
+                os.fsync(target.fileno())
+            self._save_names(path.parent)
+        except Exception:
+            path.unlink(missing_ok=True)
+            raise
+
+    def delete(self, relative_path: str) -> None:
+        self.resolve(relative_path).unlink(missing_ok=True)
+
+    def free_bytes(self) -> int:
+        return shutil.disk_usage(self._root).free
+
+    def _save_names(self, folder: Path) -> None:
+        """El nombre de un fichero lo guarda su carpeta, y el de esta, la de encima.
+
+        Windows no lo permite, y alli solo se desarrolla.
+        """
+        if os.name != "posix":
+            return
+        for each in (folder, *folder.parents):
+            descriptor = os.open(each, os.O_RDONLY)
+            try:
+                os.fsync(descriptor)
+            finally:
+                os.close(descriptor)
+            if each == self._root:
+                return
