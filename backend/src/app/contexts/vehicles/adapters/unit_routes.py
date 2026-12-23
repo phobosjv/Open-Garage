@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from http import HTTPStatus
+from pathlib import PurePosixPath
 from typing import Annotated, cast
 
 from fastapi import APIRouter, Depends
@@ -14,7 +15,7 @@ from pydantic import BaseModel, ConfigDict
 
 from app.contexts.vehicles.adapters.model_routes import ModelResponse, describe_model
 from app.contexts.vehicles.application.units import Units, UnitWithModel
-from app.contexts.vehicles.domain.vehicle_unit import UnitChanges
+from app.contexts.vehicles.domain.vehicle_unit import UnitChanges, VehicleUnit
 from app.contexts.vehicles.ports.repositories import UnitFilters
 from app.platform.auth import current_principal, require_role
 from app.platform.http import (
@@ -26,6 +27,11 @@ from app.platform.http import (
     fields_in_body,
 )
 from app.shared.principal import Principal, Role
+
+VEHICLES_PATH = f"{API_PREFIX}/vehicles"
+TAG = "vehículos"
+
+_VERSION_LENGTH = 8
 
 _Anyone = Annotated[Principal, Depends(current_principal)]
 _Manager = Annotated[Principal, Depends(require_role(Role.OWNER, Role.ADMIN))]
@@ -71,11 +77,20 @@ class VehicleResponse(BaseModel):
     color: str | None
     notes: str | None
     customer_id: str | None
+    photo_url: str | None
     is_archived: bool
     created_at: datetime
 
 
-def _describe(found: UnitWithModel) -> VehicleResponse:
+def _photo_url(unit: VehicleUnit) -> str | None:
+    """Cambia con cada foto: asi el navegador puede guardarla sin mostrar nunca la anterior."""
+    if unit.photo_path is None:
+        return None
+    version = PurePosixPath(unit.photo_path).stem[:_VERSION_LENGTH]
+    return f"{VEHICLES_PATH}/{unit.id}/photo?v={version}"
+
+
+def describe_vehicle(found: UnitWithModel) -> VehicleResponse:
     unit = found.unit
     return VehicleResponse(
         id=unit.id,
@@ -88,6 +103,7 @@ def _describe(found: UnitWithModel) -> VehicleResponse:
         color=unit.color,
         notes=unit.notes,
         customer_id=unit.customer_id,
+        photo_url=_photo_url(unit),
         is_archived=unit.is_archived,
         created_at=unit.created_at,
     )
@@ -100,7 +116,7 @@ def _requested_filters(
 
 
 def create_vehicles_router(units: Units) -> APIRouter:
-    router = APIRouter(prefix=f"{API_PREFIX}/vehicles", tags=["vehículos"])
+    router = APIRouter(prefix=VEHICLES_PATH, tags=[TAG])
 
     @router.get("", summary="Coches de tu taller")
     def list_vehicles(
@@ -108,16 +124,16 @@ def create_vehicles_router(units: Units) -> APIRouter:
         filters: Annotated[UnitFilters, Depends(_requested_filters)],
         page: RequestedPage,
     ) -> CollectionResponse[VehicleResponse]:
-        return collection(units.list_page(actor, filters, page), page, _describe)
+        return collection(units.list_page(actor, filters, page), page, describe_vehicle)
 
     @router.post("", status_code=HTTPStatus.CREATED, summary="Dar de alta un coche")
     def create_vehicle(actor: _Anyone, body: NewVehicleRequest) -> VehicleResponse:
         with fields_in_body({}):
-            return _describe(units.create(actor, **body.model_dump()))
+            return describe_vehicle(units.create(actor, **body.model_dump()))
 
     @router.get("/{vehicle_id}", summary="Consultar un coche")
     def get_vehicle(actor: _Anyone, vehicle_id: str) -> VehicleResponse:
-        return _describe(units.get(actor, vehicle_id))
+        return describe_vehicle(units.get(actor, vehicle_id))
 
     @router.patch("/{vehicle_id}", summary="Modificar, archivar o recuperar un coche")
     def change_vehicle(
@@ -125,7 +141,7 @@ def create_vehicles_router(units: Units) -> APIRouter:
     ) -> VehicleResponse:
         changes = cast(UnitChanges, body.model_dump(exclude_unset=True))
         with fields_in_body({}):
-            return _describe(units.change(actor, vehicle_id, changes))
+            return describe_vehicle(units.change(actor, vehicle_id, changes))
 
     @router.delete(
         "/{vehicle_id}",

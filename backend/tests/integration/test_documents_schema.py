@@ -66,7 +66,7 @@ def test_migration_can_be_undone_without_losing_cars(container: Container, garag
     with closing(sqlite3.connect(container.settings.database_path)) as db:
         names = {name for (name,) in db.execute("SELECT name FROM sqlite_master")}
         cars = {car for (car,) in db.execute("SELECT id FROM vehicle_unit")}
-    command.upgrade(config, "0007")
+    command.upgrade(config, "head")
 
     assert not {"document", "stored_file", "annotation", "uq_vehicle_unit_workshop_id_id"} & names
     assert cars == {garage.red, garage.blue}

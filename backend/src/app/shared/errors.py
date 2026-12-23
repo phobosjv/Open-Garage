@@ -92,13 +92,13 @@ class PasswordChangeRequiredError(DomainError):
 
 
 class FileTooLargeError(DomainError):
-    """Supera el maximo que ha puesto el `admin` (DOC-R009)."""
+    """Supera el maximo. El de los documentos lo pone el `admin` (DOC-R009)."""
 
     code = "file_too_large"
 
-    def __init__(self, max_upload_mb: int) -> None:
+    def __init__(self, max_upload_mb: int, what: str = "El documento") -> None:
         super().__init__(
-            f"El documento supera el máximo de {max_upload_mb} MB", {"max_upload_mb": max_upload_mb}
+            f"{what} supera el máximo de {max_upload_mb} MB", {"max_upload_mb": max_upload_mb}
         )
 
 
@@ -107,8 +107,8 @@ class StorageFullError(DomainError):
 
     code = "storage_full"
 
-    def __init__(self) -> None:
-        super().__init__("No queda espacio para guardar el documento")
+    def __init__(self, what: str = "el documento") -> None:
+        super().__init__(f"No queda espacio para guardar {what}")
 
 
 class ServiceUnavailableError(DomainError):

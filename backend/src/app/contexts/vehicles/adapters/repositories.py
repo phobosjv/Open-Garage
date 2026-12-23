@@ -99,6 +99,7 @@ def _to_unit(row: VehicleUnitRow) -> VehicleUnit:
         color=row.color,
         notes=row.notes,
         customer_id=row.customer_id,
+        photo_path=row.photo_path,
         is_archived=row.is_archived,
         created_at=row.created_at,
     )

@@ -94,6 +94,7 @@ def test_alias_and_model_are_enough(lola: TestClient, model: Json) -> None:
         "color": None,
         "notes": None,
         "customer_id": None,
+        "photo_url": None,
         "is_archived": False,
         "created_at": "2026-12-22T10:00:00Z",
     }

@@ -40,6 +40,7 @@ class VehicleUnitRow(Base):
         UniqueConstraint("workshop_id", "vin"),
         # Un documento apunta a las dos columnas: asi no puede ser de un coche de otro taller.
         Index("uq_vehicle_unit_workshop_id_id", "workshop_id", "id", unique=True),
+        Index("uq_vehicle_unit_photo_path", "photo_path", unique=True),
         # Con el taller: la base de datos no admite un cliente de otro (CUS-R003).
         ForeignKeyConstraint(
             ["workshop_id", "customer_id"], ["customer.workshop_id", "customer.id"]
@@ -57,5 +58,6 @@ class VehicleUnitRow(Base):
     color: Mapped[str | None]
     notes: Mapped[str | None]
     customer_id: Mapped[str | None] = mapped_column(index=True)
+    photo_path: Mapped[str | None]
     is_archived: Mapped[bool]
     created_at: Mapped[datetime]

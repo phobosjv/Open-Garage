@@ -1,4 +1,4 @@
-"""Coches de un taller, privados (VEH-R001, VEH-R002, VEH-R004, VEH-R008 y CUS-R002)."""
+"""Coches de un taller, privados (VEH-R001, VEH-R002, VEH-R004, VEH-R008, VEH-R009 y CUS-R002)."""
 
 from __future__ import annotations
 
@@ -111,6 +111,7 @@ class VehicleUnit:
     color: str | None = None
     notes: str | None = field(default=None, repr=False)
     customer_id: str | None = None
+    photo_path: str | None = None
     is_archived: bool = False
     created_at: datetime
 
@@ -120,6 +121,9 @@ class VehicleUnit:
 
     def changed(self, changes: UnitChanges, now: datetime) -> VehicleUnit:
         return replace(self, **changes)._checked(now)
+
+    def with_photo(self, path: str | None) -> VehicleUnit:
+        return replace(self, photo_path=path)
 
     def ensure_deletable(self) -> None:
         """Dos pasos para perder un coche: archivarlo y eliminarlo (VEH-R008)."""

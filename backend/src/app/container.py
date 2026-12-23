@@ -38,9 +38,12 @@ from app.contexts.identity.ports.security import Fingerprint, PasswordHasher
 from app.contexts.taxonomy.adapters.repositories import SqlCategoryBranch, taxonomy_transaction
 from app.contexts.taxonomy.application.categories import Categories
 from app.contexts.taxonomy.ports.repositories import TaxonomyTransaction
+from app.contexts.vehicles.adapters.photos import LocalVehiclePhotos
 from app.contexts.vehicles.adapters.repositories import SqlCustomerVehicles, vehicles_transaction
 from app.contexts.vehicles.application.models import Models
+from app.contexts.vehicles.application.photos import Photos
 from app.contexts.vehicles.application.units import Units
+from app.contexts.vehicles.ports.photos import VehiclePhotos
 from app.contexts.vehicles.ports.repositories import VehiclesTransaction
 from app.platform.db import create_db_engine, create_session_factory, unit_of_work
 from app.platform.filestore import FileStore
@@ -70,6 +73,10 @@ class Container:
     @cached_property
     def session_factory(self) -> sessionmaker[Session]:
         return create_session_factory(self.engine)
+
+    @cached_property
+    def file_store(self) -> FileStore:
+        return FileStore(self.settings.storage_root)
 
     @cached_property
     def identity_transaction(self) -> IdentityTransaction:
@@ -153,7 +160,24 @@ class Container:
 
     @cached_property
     def vehicle_units(self) -> Units:
-        return Units(write=self.vehicles_transaction, read=self.vehicles_reading, clock=self.clock)
+        return Units(
+            write=self.vehicles_transaction,
+            read=self.vehicles_reading,
+            photos=self.vehicle_photo_files,
+            clock=self.clock,
+        )
+
+    @cached_property
+    def vehicle_photos(self) -> Photos:
+        return Photos(
+            write=self.vehicles_transaction,
+            read=self.vehicles_reading,
+            files=self.vehicle_photo_files,
+        )
+
+    @cached_property
+    def vehicle_photo_files(self) -> VehiclePhotos:
+        return LocalVehiclePhotos(self.file_store)
 
     @cached_property
     def customers_transaction(self) -> CustomersTransaction:
@@ -187,7 +211,7 @@ class Container:
 
     @cached_property
     def document_files(self) -> DocumentFiles:
-        return LocalDocumentFiles(FileStore(self.settings.storage_root))
+        return LocalDocumentFiles(self.file_store)
 
     @cached_property
     def documents(self) -> Documents:
