@@ -10,6 +10,7 @@ from typing import NotRequired, TypedDict, Unpack
 from app.contexts.vehicles.domain.values import FIRST_YEAR, ensure_between, invalid, valid_text
 from app.shared.errors import ConflictError, NotFoundError, ValidationError
 from app.shared.ids import new_id
+from app.shared.text import several_lines
 
 MAX_PLATE_LENGTH = 15
 MAX_NOTES_LENGTH = 2_000
@@ -92,10 +93,7 @@ def _valid_vin(text: str) -> str:
 
 
 def _valid_notes(text: str) -> str | None:
-    notes = text.strip()
-    if len(notes) > MAX_NOTES_LENGTH:
-        raise invalid(f"Las notas no pueden pasar de {MAX_NOTES_LENGTH} caracteres", "notes")
-    return notes or None
+    return several_lines(text, "notes", "Las notas no pueden", MAX_NOTES_LENGTH)
 
 
 @dataclass(frozen=True, kw_only=True)

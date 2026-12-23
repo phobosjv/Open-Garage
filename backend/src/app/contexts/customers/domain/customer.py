@@ -13,6 +13,7 @@ from typing import NotRequired, TypedDict, Unpack
 
 from app.shared.errors import NotFoundError, ValidationError
 from app.shared.ids import new_id
+from app.shared.text import one_line, several_lines
 
 MAX_NAME_LENGTH = 80
 MAX_NOTES_LENGTH = 2_000
@@ -42,17 +43,6 @@ class CustomerChanges(TypedDict, total=False):
     notes: str | None
 
 
-def _valid_name(text: str) -> str:
-    name = " ".join(text.split())
-    if len(name) > MAX_NAME_LENGTH or not any(char.isalnum() for char in name):
-        raise ValidationError(
-            f"El nombre debe tener entre 1 y {MAX_NAME_LENGTH} caracteres, "
-            "con alguna letra o número",
-            {"fields": ["name"]},
-        )
-    return name
-
-
 def _valid_phone(text: str) -> str:
     phone = _PHONE_SEPARATORS.sub("", text)
     if not _PHONE.fullmatch(phone):
@@ -61,12 +51,7 @@ def _valid_phone(text: str) -> str:
 
 
 def _valid_notes(text: str) -> str | None:
-    notes = text.strip()
-    if len(notes) > MAX_NOTES_LENGTH:
-        raise ValidationError(
-            f"Las notas no pueden pasar de {MAX_NOTES_LENGTH} caracteres", {"fields": ["notes"]}
-        )
-    return notes or None
+    return several_lines(text, "notes", "Las notas no pueden", MAX_NOTES_LENGTH)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -88,7 +73,7 @@ class Customer:
     def _checked(self) -> Customer:
         return replace(
             self,
-            name=_valid_name(self.name),
+            name=one_line(self.name, "name", "El nombre", MAX_NAME_LENGTH),
             phone=None if self.phone is None else _valid_phone(self.phone),
             notes=None if self.notes is None else _valid_notes(self.notes),
         )
