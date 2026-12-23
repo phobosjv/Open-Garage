@@ -108,6 +108,7 @@ Subir un documento. Es la única ruta que no recibe JSON: usa `multipart/form-da
 | 411 | `validation_error` | La petición no dice cuánto ocupa | |
 | 413 | `file_too_large` | Supera el máximo | `max_upload_mb` |
 | 422 | `validation_error` | Un dato no es válido, sobra o falta | `fields`: el campo |
+| 422 | `validation_error` | El formulario no se puede leer o lleva más de un fichero | `fields`: `body` |
 | 422 | `validation_error` | El formato no se admite, lleva macros o está vacío | `fields`: `body.file` |
 | 422 | `validation_error` | La categoría, un modelo o un coche no existe | `fields`: el campo |
 | 507 | `storage_full` | No queda espacio | |
@@ -260,6 +261,7 @@ class DocumentRepository(Protocol):
     ) -> PagedResult[Document]: ...
     def get(self, workshop_id: str, document_id: str) -> Document | None: ...
     def find_same_file(self, workshop_id: str, content_hash: str) -> Document | None: ...
+    def find_shared(self, file_id: str) -> str | None: ...
     def add(self, document: Document) -> Document: ...
     def update(self, document: Document) -> None: ...
     def delete(self, workshop_id: str, document_id: str) -> StoredFile | None: ...
@@ -324,6 +326,7 @@ DocumentsTransaction = Callable[[], AbstractContextManager[DocumentsStore]]
 | Los dos primeros repositorios | Exigen el taller, como argumento o dentro de lo que se guarda (`WKS-R003`) |
 | `DocumentRepository.get` y `list_page` | Aplican el filtro de `WKS-R006`, y en `vehicle_ids` solo ponen coches de ese taller |
 | `find_same_file` | Solo lo propio o lo compartido, y primero lo propio (`DOC-R008`) |
+| `find_shared` | El identificador del documento que ya comparte ese fichero, sea de quien sea. No revela nada: lo compartido lo ve cualquiera |
 | `DocumentRepository.add` | Si ya hay un fichero guardado con ese contenido, usa ese y lo devuelve en el documento. El recién subido sobra y se borra |
 | `add` y `update` | `ConflictError` si el fichero está repetido. Lo decide un índice único, aunque se haya comprobado antes |
 | `add`, `update` y `link_vehicle` | Un error propio si la categoría, el modelo o el coche no existe. Lo decide la clave ajena |

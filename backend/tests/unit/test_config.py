@@ -75,3 +75,10 @@ def test_invalid_secret_key_stops_startup_without_showing_it(
 
 def test_secret_key_is_never_shown_when_settings_are_printed() -> None:
     assert SESSION_KEY not in repr(Settings(secret_key=SESSION_KEY))
+
+
+@pytest.mark.parametrize("megabytes", [0, 1_025])
+def test_impossible_upload_limit_stops_startup(megabytes: int) -> None:
+    """Mejor al arrancar que en la primera subida (DOC-R009)."""
+    with pytest.raises(ValidationError):
+        Settings(secret_key=SESSION_KEY, max_upload_mb=megabytes)

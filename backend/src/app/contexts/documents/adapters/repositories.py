@@ -38,6 +38,7 @@ from app.contexts.documents.domain.document import (
 from app.contexts.documents.domain.settings import DocumentSettings
 from app.contexts.documents.ports.repositories import (
     AnnotationRepository,
+    CategoryBranch,
     DocumentFilters,
     DocumentRepository,
     DocumentsTransaction,
@@ -175,6 +176,10 @@ class SqlDocumentRepository:
         own_first = sa.case((DocumentRow.workshop_id == workshop_id, 0), else_=1)
         return self._find(workshop_id, same.order_by(own_first))
 
+    def find_shared(self, file_id: str) -> str | None:
+        shared = sa.and_(DocumentRow.file_id == file_id, DocumentRow.is_shared)
+        return self._db.scalar(sa.select(DocumentRow.id).where(shared))
+
     def add(self, document: Document) -> Document:
         kept = replace(document, file=self._keep_file(document.file))
         with _workshop_has_no_other(), _nobody_shares_it(), _category_exists():
@@ -292,14 +297,17 @@ class SqlSettingsRepository:
 
 
 class SqlDocumentsStore:
-    def __init__(self, db: DbSession) -> None:
+    def __init__(self, db: DbSession, branch: CategoryBranch) -> None:
         self.documents: DocumentRepository = SqlDocumentRepository(db)
         self.annotations: AnnotationRepository = SqlAnnotationRepository(db)
         self.settings: SettingsRepository = SqlSettingsRepository(db)
+        self.branch = branch
         self.audit: AuditLog = SqlAuditLog(db)
 
 
 def documents_transaction(
     open_session: Callable[[], AbstractContextManager[DbSession]],
+    branch_of: Callable[[DbSession], CategoryBranch],
 ) -> DocumentsTransaction:
-    return store_transaction(open_session, SqlDocumentsStore)
+    """Las categorias las pone `container.py`: este contexto no puede importarlas (ARCH-R002)."""
+    return store_transaction(open_session, lambda db: SqlDocumentsStore(db, branch_of(db)))

@@ -1,0 +1,211 @@
+"""Rutas de los documentos que ve un taller.
+
+Cuelgan de `protected_router`, que exige la sesion. De ella sale el taller (WKS-R002).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from http import HTTPStatus
+from typing import Annotated, Any, cast
+from urllib.parse import quote
+
+from fastapi import APIRouter, Depends
+from fastapi.responses import FileResponse, Response
+from pydantic import BaseModel
+
+from app.contexts.documents.application.documents import Documents, OpenedFile
+from app.contexts.documents.domain.document import (
+    Document,
+    DocumentChanges,
+    DocumentKind,
+    FileFormat,
+)
+from app.contexts.documents.ports.repositories import DocumentFilters
+from app.platform.auth import current_principal, require_role
+from app.platform.http import (
+    API_PREFIX,
+    ChangeRequest,
+    CollectionResponse,
+    RequestedPage,
+    collection,
+    fields_in_body,
+    fields_in_path,
+)
+from app.shared.principal import Principal, Role
+
+DOCUMENTS_PATH = f"{API_PREFIX}/documents"
+TAG = "documentos"
+
+_Anyone = Annotated[Principal, Depends(current_principal)]
+_Manager = Annotated[Principal, Depends(require_role(Role.OWNER, Role.ADMIN))]
+
+# Un navegador no sabe mostrarlos: los descargaria igual, pero con peor nombre.
+_ONLY_DOWNLOADED = {FileFormat.DOCX, FileFormat.XLSX}
+# Nada de lo subido se ejecuta, ni aunque el navegador se empene (SEC-R010).
+_NEVER_EXECUTED = {
+    "Content-Security-Policy": "default-src 'none'",
+    "X-Content-Type-Options": "nosniff",
+}
+_BINARY = {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}
+_FILE_RESPONSES: dict[int | str, dict[str, Any]] = {
+    200: {"description": "El fichero", "content": _BINARY},
+    206: {"description": "La parte que pide `Range`", "content": _BINARY},
+}
+
+
+class DocumentChangeRequest(ChangeRequest):
+    # Se pueden omitir, pero no enviar como null. Con `| None` se admitiria.
+    title: str = None  # type: ignore[assignment]
+    kind: DocumentKind = None  # type: ignore[assignment]
+    category_id: str = None  # type: ignore[assignment]
+    model_ids: list[str] = None  # type: ignore[assignment]
+    is_trashed: bool = None  # type: ignore[assignment]
+    # Aqui null si vale: vacia el dato.
+    description: str | None = None
+
+
+class FileDescription(BaseModel):
+    format: FileFormat
+    size_bytes: int
+    original_name: str | None
+
+
+class DocumentResponse(BaseModel):
+    id: str
+    title: str
+    kind: DocumentKind
+    category_id: str
+    description: str | None
+    model_ids: list[str]
+    vehicle_ids: list[str]
+    file: FileDescription
+    is_own: bool
+    is_shared: bool
+    is_trashed: bool
+    created_at: datetime
+
+
+def describe_document(document: Document, actor: Principal) -> DocumentResponse:
+    """De uno ajeno no se dice como se llamaba el fichero, ni de que taller es (DOC-R010)."""
+    is_own, file = document.belongs_to(actor.workshop_id), document.file
+    return DocumentResponse(
+        id=document.id,
+        title=document.title,
+        kind=document.kind,
+        category_id=document.category_id,
+        description=document.description,
+        model_ids=list(document.model_ids),
+        vehicle_ids=list(document.vehicle_ids),
+        file=FileDescription(
+            format=file.format,
+            size_bytes=file.size_bytes,
+            original_name=document.original_name if is_own else None,
+        ),
+        is_own=is_own,
+        is_shared=document.is_shared,
+        is_trashed=document.is_trashed,
+        created_at=document.created_at,
+    )
+
+
+@dataclass(frozen=True)
+class RequestedFilters:
+    """Con los nombres que llevan en la direccion."""
+
+    category_id: str | None = None
+    kind: DocumentKind | None = None
+    model_id: str | None = None
+    vehicle_id: str | None = None
+    own: bool = False
+    shared: bool = False
+    trashed: bool = False
+
+    def without_category(self) -> DocumentFilters:
+        return DocumentFilters(
+            kind=self.kind,
+            model_id=self.model_id,
+            vehicle_id=self.vehicle_id,
+            only_own=self.own,
+            only_shared=self.shared,
+            is_trashed=self.trashed,
+        )
+
+
+def _send(opened: OpenedFile, download: bool) -> Response:
+    file = opened.document.file
+    way = "attachment" if download or file.format in _ONLY_DOWNLOADED else "inline"
+    name = quote(opened.document.file_name, safe="")
+    headers = {**_NEVER_EXECUTED, "Content-Disposition": f"{way}; filename*=utf-8''{name}"}
+    if isinstance(opened.source, bytes):
+        return Response(opened.source, headers=headers, media_type=file.media_type)
+    return FileResponse(opened.source, headers=headers, media_type=file.media_type)
+
+
+def create_documents_router(documents: Documents) -> APIRouter:
+    router = APIRouter(prefix=DOCUMENTS_PATH, tags=[TAG])
+
+    @router.get("", summary="Documentos de tu taller y compartidos")
+    def list_documents(
+        actor: _Anyone, asked: Annotated[RequestedFilters, Depends()], page: RequestedPage
+    ) -> CollectionResponse[DocumentResponse]:
+        found = documents.list_page(actor, asked.category_id, asked.without_category(), page)
+        return collection(found, page, lambda document: describe_document(document, actor))
+
+    @router.get("/{document_id}", summary="Consultar un documento")
+    def get_document(actor: _Anyone, document_id: str) -> DocumentResponse:
+        return describe_document(documents.get(actor, document_id), actor)
+
+    @router.patch("/{document_id}", summary="Corregir, enviar a la papelera o recuperar")
+    def change_document(
+        actor: _Anyone, document_id: str, body: DocumentChangeRequest
+    ) -> DocumentResponse:
+        changes = cast(DocumentChanges, body.model_dump(exclude_unset=True))
+        with fields_in_body({}):
+            return describe_document(documents.change(actor, document_id, changes), actor)
+
+    @router.delete(
+        "/{document_id}",
+        status_code=HTTPStatus.NO_CONTENT,
+        summary="Eliminar para siempre un documento de la papelera",
+    )
+    def delete_document(actor: _Manager, document_id: str) -> None:
+        documents.delete(actor, document_id)
+
+    _add_file(router, documents)
+    _add_links(router, documents)
+    return router
+
+
+def _add_file(router: APIRouter, documents: Documents) -> None:
+    @router.get(
+        "/{document_id}/file",
+        summary="Ver o descargar el fichero",
+        response_class=Response,
+        responses=_FILE_RESPONSES,
+    )
+    def get_file(actor: _Anyone, document_id: str, download: bool = False) -> Response:
+        return _send(documents.open_file(actor, document_id), download)
+
+
+def _add_links(router: APIRouter, documents: Documents) -> None:
+    """Con los demas talleres y con los coches del propio."""
+    sharing, vehicle = "/{document_id}/sharing", "/{document_id}/vehicles/{vehicle_id}"
+
+    @router.put(sharing, status_code=HTTPStatus.NO_CONTENT, summary="Compartir un documento")
+    def share_document(actor: _Manager, document_id: str) -> None:
+        documents.share(actor, document_id)
+
+    @router.delete(sharing, status_code=HTTPStatus.NO_CONTENT, summary="Dejar de compartirlo")
+    def unshare_document(actor: _Manager, document_id: str) -> None:
+        documents.unshare(actor, document_id)
+
+    @router.put(vehicle, status_code=HTTPStatus.NO_CONTENT, summary="Vincular a un coche")
+    def link_vehicle(actor: _Anyone, document_id: str, vehicle_id: str) -> None:
+        with fields_in_path():
+            documents.link_vehicle(actor, document_id, vehicle_id)
+
+    @router.delete(vehicle, status_code=HTTPStatus.NO_CONTENT, summary="Desvincular de un coche")
+    def unlink_vehicle(actor: _Anyone, document_id: str, vehicle_id: str) -> None:
+        documents.unlink_vehicle(actor, document_id, vehicle_id)

@@ -22,6 +22,9 @@ from app.contexts.documents.adapters.other_contexts import (
     SqlVehicleDocuments,
 )
 from app.contexts.documents.adapters.repositories import documents_transaction
+from app.contexts.documents.application.documents import Documents
+from app.contexts.documents.application.uploads import Uploads
+from app.contexts.documents.domain.settings import DocumentSettings
 from app.contexts.documents.ports.files import DocumentFiles
 from app.contexts.documents.ports.repositories import DocumentsTransaction
 from app.contexts.identity.adapters.repositories import identity_transaction
@@ -31,7 +34,7 @@ from app.contexts.identity.application.admin_accounts import AdminAccounts
 from app.contexts.identity.application.management import Accounts, Workshops
 from app.contexts.identity.ports.repositories import IdentityTransaction
 from app.contexts.identity.ports.security import Fingerprint, PasswordHasher
-from app.contexts.taxonomy.adapters.repositories import taxonomy_transaction
+from app.contexts.taxonomy.adapters.repositories import SqlCategoryBranch, taxonomy_transaction
 from app.contexts.taxonomy.application.categories import Categories
 from app.contexts.taxonomy.ports.repositories import TaxonomyTransaction
 from app.contexts.vehicles.adapters.repositories import SqlCustomerVehicles, vehicles_transaction
@@ -169,12 +172,33 @@ class Container:
 
     @cached_property
     def documents_transaction(self) -> DocumentsTransaction:
-        return documents_transaction(partial(unit_of_work, self.session_factory))
+        return documents_transaction(
+            partial(unit_of_work, self.session_factory), branch_of=SqlCategoryBranch
+        )
 
     @cached_property
     def documents_reading(self) -> DocumentsTransaction:
-        return documents_transaction(self.session_factory)
+        return documents_transaction(self.session_factory, branch_of=SqlCategoryBranch)
 
     @cached_property
     def document_files(self) -> DocumentFiles:
         return LocalDocumentFiles(FileStore(self.settings.storage_root))
+
+    @cached_property
+    def documents(self) -> Documents:
+        return Documents(
+            write=self.documents_transaction,
+            read=self.documents_reading,
+            files=self.document_files,
+            clock=self.clock,
+        )
+
+    @cached_property
+    def uploads(self) -> Uploads:
+        return Uploads(
+            write=self.documents_transaction,
+            read=self.documents_reading,
+            files=self.document_files,
+            clock=self.clock,
+            default_settings=DocumentSettings(self.settings.max_upload_mb),
+        )

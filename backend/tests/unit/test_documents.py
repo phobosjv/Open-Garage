@@ -2,19 +2,23 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 
 import pytest
 
 from app.contexts.documents.domain.document import (
+    AlreadySharedError,
     Document,
     DocumentChanges,
     DocumentKind,
     FileFormat,
+    RepeatedFileError,
     StoredFile,
 )
 from app.contexts.documents.domain.settings import DocumentSettings
-from app.shared.errors import ConflictError, ValidationError
+from app.shared.errors import ConflictError, PermissionDeniedError, ValidationError
+from app.shared.principal import Principal, Role
 
 NOW = datetime(2026, 12, 23, tzinfo=UTC)
 FILE = StoredFile(
@@ -233,3 +237,89 @@ def test_impossible_upload_limit_is_rejected(megabytes: int) -> None:
 
     assert rejected.value.message == "El tamaño máximo debe estar entre 1 y 1024 MB"
     assert rejected.value.details == {"fields": ["max_upload_mb"]}
+
+
+def test_upload_limit_is_in_binary_megabytes() -> None:
+    assert DocumentSettings(5).max_upload_bytes == 5 * 1024 * 1024
+
+
+@pytest.mark.parametrize(
+    ("title", "name"),
+    [
+        ("Manual de frenos", "Manual de frenos.pdf"),
+        ('Frenos 1/2: "señal" ñ', "Frenos 1 2 señal ñ.pdf"),
+        ("..\\..\\a|b<c>d*e?", ".. .. a b c d e.pdf"),
+    ],
+)
+def test_file_name_comes_from_the_title(title: str, name: str) -> None:
+    """AC-115."""
+    assert replace(BRAKES, title=title).file_name == name
+
+
+@pytest.mark.parametrize("file_format", FileFormat)
+def test_only_images_are_photos(file_format: FileFormat) -> None:
+    assert file_format.is_photo is (file_format.value in {"jpg", "png", "webp"})
+
+
+@pytest.mark.parametrize(
+    ("role", "workshop", "changes", "is_allowed"),
+    [
+        (Role.USER, "taller-a", {"title": "Otro", "is_trashed": True}, True),
+        (Role.USER, "taller-b", {"title": "Otro"}, False),
+        (Role.OWNER, "taller-b", {"title": "Otro"}, False),
+        (Role.ADMIN, "taller-b", {"title": "Otro"}, True),
+        (Role.ADMIN, "taller-b", {"title": "Otro", "is_trashed": True}, False),
+        (Role.ADMIN, "taller-b", {"is_trashed": False}, False),
+        (Role.ADMIN, "taller-a", {"is_trashed": True}, True),
+    ],
+)
+def test_who_corrects_a_document(
+    role: Role, workshop: str, changes: DocumentChanges, is_allowed: bool
+) -> None:
+    """AC-017 y AC-204 (DOC-R011)."""
+    actor = Principal("cuenta", workshop, role)
+
+    if is_allowed:
+        BRAKES.ensure_changeable_by(actor, changes)
+    else:
+        with pytest.raises(PermissionDeniedError):
+            BRAKES.ensure_changeable_by(actor, changes)
+
+
+def test_one_more_car_only_if_there_is_room() -> None:
+    full = replace(BRAKES, vehicle_ids=[f"coche-{number}" for number in range(50)])
+
+    replace(full, vehicle_ids=[*full.vehicle_ids][:49]).ensure_accepts_vehicle("otro")
+    full.ensure_accepts_vehicle("coche-7")
+    with pytest.raises(ValidationError) as refused:
+        full.ensure_accepts_vehicle("otro")
+
+    assert refused.value.details == {"fields": ["vehicle_id"]}
+
+
+@pytest.mark.parametrize(
+    ("existing", "message"),
+    [
+        (BRAKES, "Ya tienes ese documento"),
+        (
+            replace(BRAKES, is_trashed=True),
+            "Ya tienes ese documento, pero está en la papelera",
+        ),
+        (
+            replace(BRAKES, workshop_id="taller-b", is_shared=True),
+            "Ese documento ya está compartido",
+        ),
+    ],
+)
+def test_repeated_file_says_where_it_is(existing: Document, message: str) -> None:
+    """AC-101 y AC-102 (DOC-R003)."""
+    error = RepeatedFileError(existing, "taller-a")
+
+    assert error.message == message
+    assert error.details == {"fields": ["file"], "existing_id": BRAKES.id}
+
+
+def test_already_shared_says_which_one_if_it_is_known() -> None:
+    """AC-104."""
+    assert AlreadySharedError().details == {}
+    assert AlreadySharedError("otro").details == {"existing_id": "otro"}

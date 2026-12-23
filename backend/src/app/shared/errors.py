@@ -44,6 +44,9 @@ class PermissionDeniedError(DomainError):
 
     code = "permission_denied"
 
+    def __init__(self, message: str = "No tienes permiso para esta operación") -> None:
+        super().__init__(message)
+
 
 class UnauthenticatedError(DomainError):
     """No hay sesion, ha caducado o se ha cerrado."""
@@ -86,6 +89,26 @@ class PasswordChangeRequiredError(DomainError):
 
     def __init__(self) -> None:
         super().__init__("Antes de seguir, cambia la contraseña temporal.")
+
+
+class FileTooLargeError(DomainError):
+    """Supera el maximo que ha puesto el `admin` (DOC-R009)."""
+
+    code = "file_too_large"
+
+    def __init__(self, max_upload_mb: int) -> None:
+        super().__init__(
+            f"El documento supera el máximo de {max_upload_mb} MB", {"max_upload_mb": max_upload_mb}
+        )
+
+
+class StorageFullError(DomainError):
+    """El disco se comparte con otros programas: llenarlo los pararia tambien (ADR-0017)."""
+
+    code = "storage_full"
+
+    def __init__(self) -> None:
+        super().__init__("No queda espacio para guardar el documento")
 
 
 class ServiceUnavailableError(DomainError):

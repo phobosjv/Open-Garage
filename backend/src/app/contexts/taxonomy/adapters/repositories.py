@@ -44,6 +44,10 @@ def _is_unused() -> AbstractContextManager[None]:
     return rejection_as(error, "FOREIGN KEY constraint failed")
 
 
+def _is_below(path: str) -> sa.ColumnElement[bool]:
+    return CategoryRow.path.startswith(f"{path}/", autoescape=True)
+
+
 def _to_category(row: CategoryRow) -> Category:
     return Category(id=row.id, name=row.name, parent_id=row.parent_id, is_system=row.is_system)
 
@@ -87,9 +91,10 @@ class SqlCategoryRepository:
 
     def _move_below(self, old_path: str, new_path: str) -> None:
         """No puede chocar con otra: si `new_path` estaba libre, tambien lo que cuelga de ella."""
-        below = CategoryRow.path.startswith(f"{old_path}/", autoescape=True)
         rest = sa.func.substr(CategoryRow.path, len(old_path) + 1)
-        self._db.execute(sa.update(CategoryRow).where(below).values(path=new_path + rest))
+        self._db.execute(
+            sa.update(CategoryRow).where(_is_below(old_path)).values(path=new_path + rest)
+        )
 
     def _path_for(self, category: Category) -> str:
         """La que le corresponde por su nombre y su lugar."""
@@ -102,6 +107,20 @@ class SqlCategoryRepository:
         if path is None:
             raise CategoryNotFoundError
         return path
+
+
+class SqlCategoryBranch:
+    """Cumple el puerto `CategoryBranch` de `documents`. Los une `container.py` (ARCH-R002)."""
+
+    def __init__(self, db: DbSession) -> None:
+        self._db = db
+
+    def ids(self, category_id: str) -> Sequence[str]:
+        path = self._db.scalar(sa.select(CategoryRow.path).where(CategoryRow.id == category_id))
+        if path is None:
+            return []
+        branch = sa.or_(CategoryRow.id == category_id, _is_below(path))
+        return self._db.scalars(sa.select(CategoryRow.id).where(branch)).all()
 
 
 class SqlTaxonomyStore:

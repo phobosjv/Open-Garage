@@ -34,7 +34,8 @@ class Settings(BaseSettings):
 
     ocr_enabled: bool = True
     ocr_langs: str = "spa+eng"
-    max_upload_mb: int = 200
+    # Hasta que el admin lo cambie desde la web (DOC-R009). El tope es el de nginx.
+    max_upload_mb: int = Field(default=200, ge=1, le=1024)
 
     # ADR-0006: con llm_enabled=False la aplicacion funciona igual, sin asistente.
     llm_enabled: bool = False

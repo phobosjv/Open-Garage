@@ -28,11 +28,13 @@ from app.platform.logging import get_logger
 from app.shared.errors import (
     ConflictError,
     DomainError,
+    FileTooLargeError,
     InvalidCredentialsError,
     NotFoundError,
     PasswordChangeRequiredError,
     PermissionDeniedError,
     ServiceUnavailableError,
+    StorageFullError,
     TooManyAttemptsError,
     UnauthenticatedError,
     ValidationError,
@@ -53,6 +55,8 @@ _DOMAIN_STATUS: tuple[tuple[type[DomainError], HTTPStatus], ...] = (
     (PermissionDeniedError, HTTPStatus.FORBIDDEN),
     (NotFoundError, HTTPStatus.NOT_FOUND),
     (ConflictError, HTTPStatus.CONFLICT),
+    (FileTooLargeError, HTTPStatus.REQUEST_ENTITY_TOO_LARGE),
+    (StorageFullError, HTTPStatus.INSUFFICIENT_STORAGE),
     (ServiceUnavailableError, HTTPStatus.SERVICE_UNAVAILABLE),
 )
 
@@ -137,6 +141,13 @@ def fields_in_body(names: Mapping[str, str]) -> Iterator[None]:
 def fields_in_query() -> Iterator[None]:
     """Lo mismo, cuando el dato va en la direccion."""
     with _fields_in("query", {}):
+        yield
+
+
+@contextmanager
+def fields_in_path() -> Iterator[None]:
+    """Lo mismo, cuando el dato es parte de la ruta."""
+    with _fields_in("path", {}):
         yield
 
 

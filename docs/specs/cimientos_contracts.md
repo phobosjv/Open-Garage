@@ -40,7 +40,8 @@ Toda respuesta lleva dos cabeceras:
 - `Cache-Control: no-store`, salvo que la ruta indique otra cosa.
 
 nginx rechaza con 413 cualquier envío de más de 1 MB, antes de que llegue a la API y por eso
-sin este formato de error. La subida de documentos tendrá su propio límite (`DOC-R009`).
+sin este formato de error. La subida de documentos tiene su propio límite: ver
+[`documents_contracts.md`](documents_contracts.md).
 
 ## Endpoints HTTP
 

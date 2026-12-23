@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Comprueba con Docker los criterios de E1 que los tests no pueden cubrir:
 # AC-001, AC-002, AC-103, AC-104, AC-202, AC-205, AC-208, AC-301 y FND-R006.
+# De documents, AC-117.
 #
 # Es para la CI o para una copia limpia del proyecto: crea y borra su propio .env y su
 # propia carpeta data/. No toca una instalación en marcha.
@@ -14,13 +15,14 @@ fi
 
 export COMPOSE_PROJECT_NAME=taller-comprobacion
 SUDO=$([[ $(id -u) -eq 0 ]] || echo sudo)
+temporal=$(mktemp -d)
 
 limpiar() {
     local resultado=$?
     if [[ $resultado -ne 0 ]]; then docker compose logs --tail 50 || true; fi
     docker compose down --remove-orphans >/dev/null 2>&1 || true
     $SUDO rm -rf data
-    rm -f .env
+    rm -rf .env "$temporal"
     exit "$resultado"
 }
 trap limpiar EXIT
@@ -61,6 +63,27 @@ codigo=$(head -c 2000000 /dev/zero | curl -s -o /dev/null -w '%{http_code}' \
     --data-binary @- http://127.0.0.1:8080/api/v1/sessions || true)
 [[ $codigo == 413 ]] || fallo "AC-208: la web admite envíos demasiado grandes ($codigo)"
 echo "OK     AC-208: la web rechaza los envíos demasiado grandes"
+
+# Una cuenta que solo existe en esta comprobación.
+contrasena=$(head -c 24 /dev/urandom | base64 | tr -d '\n/+=')
+en_api "from app.config import get_settings; from app.container import Container
+Container(get_settings()).admin_accounts.create('Taller de prueba', 'prueba', '$contrasena')"
+api=http://127.0.0.1:8080/api/v1
+sesion=$temporal/sesion
+curl -fsS -o /dev/null -c "$sesion" -H 'Content-Type: application/json' \
+    -d "{\"username\": \"prueba\", \"password\": \"$contrasena\"}" "$api/sessions"
+categoria=$(curl -fsS -b "$sesion" "$api/categories?limit=1" | grep -oE '"id":"[^"]+"' | cut -d'"' -f4)
+memoria_maxima() {
+    en_api "print(next(l.split()[1] for l in open('/proc/1/status') if l.startswith('VmHWM')))"
+}
+{ printf '%%PDF-1.4\n'; head -c 150000000 /dev/zero; } > "$temporal/grande.pdf"
+antes=$(memoria_maxima)
+codigo=$(curl -s -o /dev/null -w '%{http_code}' -b "$sesion" -F "file=@$temporal/grande.pdf" \
+    -F title=Grande -F kind=manual -F "category_id=$categoria" "$api/documents" || true)
+[[ $codigo == 201 ]] || fallo "AC-117: no se puede subir un documento de 150 MB ($codigo)"
+crece=$(( $(memoria_maxima) - antes ))
+[[ $crece -lt 50000 ]] || fallo "AC-117: la memoria de la API crece $crece KB al subir 150 MB"
+echo "OK     AC-117 de documents: se suben 150 MB sin llenar la memoria"
 
 # Un cambio en .env recrea la API. Hasta que la web la encuentra responde 502, y curl reintenta.
 sed -i 's/^LOG_LEVEL=.*/LOG_LEVEL=WARNING/' .env

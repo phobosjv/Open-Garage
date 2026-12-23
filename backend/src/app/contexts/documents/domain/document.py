@@ -13,14 +13,22 @@ from datetime import datetime
 from enum import StrEnum
 from typing import NotRequired, TypedDict, Unpack
 
-from app.shared.errors import ConflictError, NotFoundError, ValidationError
+from app.shared.errors import (
+    ConflictError,
+    NotFoundError,
+    PermissionDeniedError,
+    ValidationError,
+)
 from app.shared.ids import new_id
+from app.shared.principal import Principal, Role
 from app.shared.text import one_line, several_lines
 
 MAX_TITLE_LENGTH = 150
 MAX_DESCRIPTION_LENGTH = 2_000
 MAX_FILE_NAME_LENGTH = 255
 MAX_LINKS = 50
+
+_NOT_IN_A_FILE_NAME = re.compile(r'[\\/:*?"<>|\x00-\x1f\x7f]')
 
 
 class DocumentKind(StrEnum):
@@ -46,6 +54,10 @@ class FileFormat(StrEnum):
     DOCX = "docx"
     XLSX = "xlsx"
 
+    @property
+    def is_photo(self) -> bool:
+        return self in (FileFormat.JPG, FileFormat.PNG, FileFormat.WEBP)
+
 
 class DocumentNotFoundError(NotFoundError):
     """El mismo aviso si no existe, si es de otro taller o si ya no se comparte (WKS-R004)."""
@@ -69,7 +81,7 @@ class VehicleToLinkNotFoundError(NotFoundError):
 
 
 class DocumentTakenError(ConflictError):
-    """El taller ya tiene ese fichero (DOC-R003)."""
+    """El taller ya tiene ese fichero, aunque se haya comprobado antes (DOC-R003)."""
 
     def __init__(self) -> None:
         super().__init__("Ya tienes ese documento", {"fields": ["file"]})
@@ -78,8 +90,24 @@ class DocumentTakenError(ConflictError):
 class AlreadySharedError(ConflictError):
     """Otro documento con el mismo fichero ya esta compartido."""
 
-    def __init__(self) -> None:
-        super().__init__("Ese documento ya está compartido")
+    def __init__(self, existing_id: str | None = None) -> None:
+        details: dict[str, object] = {} if existing_id is None else {"existing_id": existing_id}
+        super().__init__("Ese documento ya está compartido", details)
+
+
+class RepeatedFileError(ConflictError):
+    """Lo que se sube ya esta guardado, y se dice donde (DOC-R003).
+
+    Solo con algo que el taller vea: de lo privado de otro no se avisa (DOC-R008).
+    """
+
+    def __init__(self, existing: Document, workshop_id: str) -> None:
+        message = "Ya tienes ese documento"
+        if not existing.belongs_to(workshop_id):
+            message = "Ese documento ya está compartido"
+        elif existing.is_trashed:
+            message = "Ya tienes ese documento, pero está en la papelera"
+        super().__init__(message, {"fields": ["file"], "existing_id": existing.id})
 
 
 class ChosenCategoryNotFoundError(ValidationError):
@@ -181,6 +209,29 @@ class Document:
         document = cls(id=new_id(), workshop_id=workshop_id, file=file, created_at=now, **data)
         name = _only_the_name(document.original_name)
         return replace(document, original_name=name)._checked()
+
+    @property
+    def file_name(self) -> str:
+        """Para descargarlo. Sin los signos que algun sistema no admite en un nombre."""
+        name = " ".join(_NOT_IN_A_FILE_NAME.sub(" ", self.title).split())
+        return f"{name}.{self.file.format}"
+
+    def belongs_to(self, workshop_id: str) -> bool:
+        return self.workshop_id == workshop_id
+
+    def ensure_belongs_to(self, workshop_id: str) -> None:
+        """Uno ajeno solo se alcanza si esta compartido: no se revela nada con decir que no."""
+        if not self.belongs_to(workshop_id):
+            raise PermissionDeniedError
+
+    def ensure_changeable_by(self, actor: Principal, changes: DocumentChanges) -> None:
+        """El `admin` corrige los datos de uno ajeno, pero no lo manda a la papelera (DOC-R011)."""
+        if actor.role is not Role.ADMIN or "is_trashed" in changes:
+            self.ensure_belongs_to(actor.workshop_id)
+
+    def ensure_accepts_vehicle(self, vehicle_id: str) -> None:
+        """Cada taller tiene su propio limite: solo cuentan sus coches."""
+        _valid_links([*self.vehicle_ids, vehicle_id], "vehicle_id", "coches")
 
     def changed(self, changes: DocumentChanges) -> Document:
         """Tambien lo envia a la papelera y lo recupera (DOC-R012)."""

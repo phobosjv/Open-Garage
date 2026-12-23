@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol
@@ -42,6 +42,9 @@ class DocumentRepository(Protocol):
     def find_same_file(self, workshop_id: str, content_hash: str) -> Document | None:
         """Solo entre lo que ve el taller, y primero lo suyo (DOC-R008)."""
 
+    def find_shared(self, file_id: str) -> str | None:
+        """El documento que ya comparte ese fichero, sea de quien sea."""
+
     def add(self, document: Document) -> Document:
         """Si ese contenido ya esta guardado, lo devuelve con ese fichero: el suyo sobra."""
 
@@ -80,12 +83,20 @@ class SettingsRepository(Protocol):
     def save(self, settings: DocumentSettings) -> None: ...
 
 
+class CategoryBranch(Protocol):
+    """Una categoria y sus subcategorias. Son de `taxonomy`: aqui solo se filtra por ellas."""
+
+    def ids(self, category_id: str) -> Sequence[str]:
+        """Vacio si no existe."""
+
+
 class DocumentsStore(Protocol):
     """Todo dentro de una misma transaccion (DATA-R009)."""
 
     documents: DocumentRepository
     annotations: AnnotationRepository
     settings: SettingsRepository
+    branch: CategoryBranch
     audit: AuditLog
 
 

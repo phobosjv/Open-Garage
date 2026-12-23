@@ -24,4 +24,4 @@ class Principal:
 
     def require_role(self, *roles: Role) -> None:
         if self.role not in roles:
-            raise PermissionDeniedError("No tienes permiso para esta operación")
+            raise PermissionDeniedError

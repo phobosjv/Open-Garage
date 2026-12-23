@@ -1,0 +1,149 @@
+"""Los documentos que ve un taller: los suyos y los compartidos (WKS-R006).
+
+El taller sale siempre de la sesion (WKS-R002). Subirlos esta en `uploads.py`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import replace
+from pathlib import Path
+from typing import NamedTuple
+
+from app.contexts.documents.domain.document import (
+    AlreadySharedError,
+    Document,
+    DocumentChanges,
+    DocumentNotFoundError,
+)
+from app.contexts.documents.ports.files import DocumentFiles
+from app.contexts.documents.ports.repositories import (
+    DocumentFilters,
+    DocumentsStore,
+    DocumentsTransaction,
+)
+from app.shared.audit import AuditEntry
+from app.shared.clock import Clock
+from app.shared.pagination import Page, PagedResult
+from app.shared.principal import Principal, Role
+
+
+class OpenedFile(NamedTuple):
+    document: Document
+    # El fichero tal cual o, en una foto de otro taller, su contenido sin la ubicacion.
+    source: Path | bytes
+
+
+class Documents:
+    def __init__(
+        self,
+        write: DocumentsTransaction,
+        read: DocumentsTransaction,
+        files: DocumentFiles,
+        clock: Clock,
+    ) -> None:
+        self._write = write
+        self._read = read
+        self._files = files
+        self._clock = clock
+
+    def list_page(
+        self, actor: Principal, category_id: str | None, filters: DocumentFilters, page: Page
+    ) -> PagedResult[Document]:
+        """Con una categoria salen tambien los de sus subcategorias."""
+        with self._read() as store:
+            if category_id is not None:
+                filters = replace(filters, category_ids=store.branch.ids(category_id))
+            return store.documents.list_page(actor.workshop_id, filters, page)
+
+    def get(self, actor: Principal, document_id: str) -> Document:
+        with self._read() as store:
+            return _visible(store, actor, document_id)
+
+    def open_file(self, actor: Principal, document_id: str) -> OpenedFile:
+        document = self.get(actor, document_id)
+        file = document.file
+        if file.format.is_photo and not document.belongs_to(actor.workshop_id):
+            return OpenedFile(document, self._files.without_metadata(file))
+        return OpenedFile(document, self._files.locate(file))
+
+    def change(self, actor: Principal, document_id: str, changes: DocumentChanges) -> Document:
+        """Tambien lo envia a la papelera y lo recupera (DOC-R012)."""
+        with self._write() as store:
+            before = _visible(store, actor, document_id)
+            before.ensure_changeable_by(actor, changes)
+            after = before.changed(changes)
+            if after == before:
+                return after
+            store.documents.update(after)
+            if not after.belongs_to(actor.workshop_id):
+                store.audit.record(self._entry("document.corrected", after, actor))
+        return after
+
+    def share(self, actor: Principal, document_id: str) -> None:
+        actor.require_role(Role.OWNER, Role.ADMIN)
+        with self._write() as store:
+            before = _of_own_workshop(store, actor, document_id)
+            after = before.shared()
+            if after == before:
+                return
+            existing_id = store.documents.find_shared(before.file.id)
+            if existing_id is not None:
+                raise AlreadySharedError(existing_id)
+            store.documents.update(after)
+            store.audit.record(self._entry("document.shared", after, actor))
+
+    def unshare(self, actor: Principal, document_id: str) -> None:
+        """Los demas dejan de verlo. Lo que hayan escrito sobre el se conserva (DOC-R010)."""
+        actor.require_role(Role.OWNER, Role.ADMIN)
+        with self._write() as store:
+            before = _of_own_workshop(store, actor, document_id)
+            after = before.unshared()
+            if after == before:
+                return
+            store.documents.update(after)
+            store.audit.record(self._entry("document.unshared", after, actor))
+
+    def delete(self, actor: Principal, document_id: str) -> None:
+        """Para siempre, y solo desde la papelera (DOC-R012).
+
+        El fichero se borra al final, ya confirmado lo demas: si algo falla, sigue ahi.
+        """
+        actor.require_role(Role.OWNER, Role.ADMIN)
+        with self._write() as store:
+            document = _of_own_workshop(store, actor, document_id)
+            document.ensure_deletable()
+            unused_file = store.documents.delete(actor.workshop_id, document_id)
+            store.audit.record(self._entry("document.deleted", document, actor))
+        if unused_file is not None:
+            self._files.delete(unused_file)
+
+    def link_vehicle(self, actor: Principal, document_id: str, vehicle_id: str) -> None:
+        with self._write() as store:
+            _visible(store, actor, document_id).ensure_accepts_vehicle(vehicle_id)
+            store.documents.link_vehicle(actor.workshop_id, document_id, vehicle_id)
+
+    def unlink_vehicle(self, actor: Principal, document_id: str, vehicle_id: str) -> None:
+        """Se vincula antes para saber si el coche existe: son de otro contexto (ARCH-R002)."""
+        with self._write() as store:
+            _visible(store, actor, document_id)
+            store.documents.link_vehicle(actor.workshop_id, document_id, vehicle_id)
+            store.documents.unlink_vehicle(actor.workshop_id, document_id, vehicle_id)
+
+    def _entry(self, action: str, document: Document, actor: Principal) -> AuditEntry:
+        """Con el taller del documento, que no siempre es el de quien lo hace."""
+        return AuditEntry(
+            action, document.id, actor.account_id, document.workshop_id, self._clock()
+        )
+
+
+def _visible(store: DocumentsStore, actor: Principal, document_id: str) -> Document:
+    document = store.documents.get(actor.workshop_id, document_id)
+    if document is None:
+        raise DocumentNotFoundError
+    return document
+
+
+def _of_own_workshop(store: DocumentsStore, actor: Principal, document_id: str) -> Document:
+    document = _visible(store, actor, document_id)
+    document.ensure_belongs_to(actor.workshop_id)
+    return document
