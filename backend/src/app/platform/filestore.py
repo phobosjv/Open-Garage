@@ -20,7 +20,6 @@ _CHUNK_BYTES = 1024 * 1024
 class FileStore:
     def __init__(self, storage_root: Path) -> None:
         self._root = storage_root.resolve()
-        self._root.mkdir(parents=True, exist_ok=True)
 
     def resolve(self, relative_path: str) -> Path:
         """Devuelve la ruta absoluta, rechazando cualquier salida del almacen."""
@@ -57,6 +56,8 @@ class FileStore:
         self.resolve(relative_path).unlink(missing_ok=True)
 
     def free_bytes(self) -> int:
+        """La carpeta se crea aqui y no al arrancar: sin el disco, lo demas sigue funcionando."""
+        self._root.mkdir(parents=True, exist_ok=True)
         return shutil.disk_usage(self._root).free
 
     def _save_names(self, folder: Path) -> None:
