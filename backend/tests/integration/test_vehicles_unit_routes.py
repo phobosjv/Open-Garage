@@ -14,6 +14,8 @@ from app.container import Container
 from app.contexts.identity.domain.account import Account
 from app.platform.db import unit_of_work
 
+pytestmark = pytest.mark.usefixtures("no_initial_models")
+
 SignIn = Callable[..., TestClient]
 Saved = Callable[[], dict[str, list[sa.Row]]]
 Json = dict[str, object]

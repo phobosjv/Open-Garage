@@ -287,7 +287,8 @@ VehiclesTransaction = Callable[[], AbstractContextManager[VehiclesStore]]
 - El tipo no forma parte de la identidad: el mismo modelo no puede ser turismo y furgoneta a la
   vez.
 - `vehicle_model` no lleva `workshop_id`: es común (ADR-0012).
-- Dos migraciones: una crea las tablas y otra carga la lista de partida.
+- Dos migraciones: una crea las tablas y otra carga la lista de partida, que está en un CSV junto
+  a ella. Sus identificadores son los mismos en todas las instalaciones.
 
 ## Registro de acciones
 

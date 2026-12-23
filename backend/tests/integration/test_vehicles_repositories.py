@@ -32,6 +32,8 @@ from app.shared.audit import AuditEntry
 from app.shared.errors import ConflictError, NotFoundError, ValidationError
 from app.shared.pagination import Page
 
+pytestmark = pytest.mark.usefixtures("no_initial_models")
+
 Saved = Callable[[], dict[str, list[sa.Row]]]
 
 

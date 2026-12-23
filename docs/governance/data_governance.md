@@ -105,6 +105,23 @@ de seguridad. Quién, qué, cuándo. Nunca el contenido del dato sensible.
 | Verificación | Una copia sin restaurar nunca es una copia de la que fiarse. Conviene probar la restauración periódicamente |
 | Derivados | El índice y los embeddings no se respaldan: se reconstruyen |
 
+## Origen de los modelos de partida
+
+| Dato | Fuente | Licencia |
+|---|---|---|
+| Años de cada generación | Wikipedia en inglés. Cada fila guarda el artículo y su versión | CC BY-SA |
+| Combustible, cilindrada y potencia | Registro de vehículos de Países Bajos (RDW), datos abiertos | Dominio público |
+
+- Consultadas en diciembre de 2026. Ver un artículo en la versión consultada:
+  `https://en.wikipedia.org/w/index.php?oldid=<versión>`.
+- En 122 generaciones, los años se leyeron del texto del artículo o se dedujeron de la
+  generación siguiente, porque su ficha no los daba.
+- De cada generación se tomaron los motores más frecuentes entre los vehículos matriculados.
+  El registro publica también matrículas: se usaron solo para cruzar sus tablas y no se guardó
+  ninguna.
+- **Límite que hay que reconocer:** son los motores habituales en Países Bajos. Alguno común en
+  España puede faltar, sobre todo diésel y motos.
+
 ## Documentación de terceros
 
 Los documentos compartidos los ven todos los talleres de esta instalación (ADR-0014), y la

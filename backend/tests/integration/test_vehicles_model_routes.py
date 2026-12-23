@@ -12,6 +12,8 @@ from httpx import Response
 from app.contexts.identity.domain.account import Account
 from app.shared.principal import Role
 
+pytestmark = pytest.mark.usefixtures("no_initial_models")
+
 SignIn = Callable[..., TestClient]
 AddAccount = Callable[..., Account]
 Saved = Callable[[], dict[str, list[sa.Row]]]

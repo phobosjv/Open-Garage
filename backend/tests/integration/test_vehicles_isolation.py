@@ -18,6 +18,8 @@ from app.contexts.vehicles.ports.repositories import UnitFilters, VehiclesTransa
 from app.shared.errors import NotFoundError
 from app.shared.pagination import Page
 
+pytestmark = pytest.mark.usefixtures("no_initial_models")
+
 Saved = Callable[[], dict[str, list[sa.Row]]]
 
 

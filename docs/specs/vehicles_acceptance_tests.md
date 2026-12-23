@@ -68,6 +68,8 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
 - **Entonces** están los de la lista aprobada, todos cumplen las validaciones de la spec y no
   hay ninguno repetido.
 - **Y** si alguno ya existía, sigue como estaba, con su identificador.
+- **Y** si una marca ya existía escrita de otra forma, los nuevos usan esa.
+- **Y** si el `admin` borra uno, no vuelve a aparecer.
 
 ## Casos límite
 
@@ -232,7 +234,7 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
 | `VEH-R003` | AC-011, AC-102, AC-105, AC-106, AC-205 |
 | `VEH-R004` | AC-002, AC-003, AC-109, AC-202 |
 | `VEH-R005` | AC-001, AC-008, AC-201 |
-| `VEH-R006` | AC-101, AC-103, AC-104, AC-111 |
+| `VEH-R006` | AC-011, AC-101, AC-103, AC-104, AC-111 |
 | `VEH-R007` | AC-009, AC-010, AC-204 |
 | `VEH-R008` | AC-005, AC-108 |
 | `WKS-R001` a `WKS-R005` | AC-107, AC-202, AC-203, AC-204 |

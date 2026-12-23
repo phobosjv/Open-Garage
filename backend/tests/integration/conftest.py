@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import shutil
 from collections.abc import Callable, Iterator
+from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
@@ -18,18 +20,41 @@ from app.contexts.identity.domain.account import Account
 from app.contexts.identity.domain.workshop import Workshop
 from app.contexts.identity.ports.repositories import IdentityTransaction
 from app.main import create_app
-from app.platform.db import Base
+from app.platform.db import Base, unit_of_work
 from app.platform.migrations import migrate
 from app.shared.ids import new_id
 from app.shared.principal import Role
 
+TEMPLATE_KEY = "clave-de-prueba-solo-para-migrar-una-vez"
+
+
+@pytest.fixture(scope="session")
+def migrated_database(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Migrar una vez y copiar: la lista de modelos haria lenta cada prueba."""
+    folder = tmp_path_factory.mktemp("migrada")
+    with pytest.MonkeyPatch.context() as patch:
+        for name in Settings.model_fields:
+            patch.delenv(name.upper(), raising=False)
+        database = folder / "taller.db"
+        settings = Settings(_env_file=None, secret_key=TEMPLATE_KEY, database_path=database)
+    migrate(settings)
+    return settings.database_path
+
 
 @pytest.fixture
-def container(settings: Settings) -> Iterator[Container]:
-    migrate(settings)
+def container(settings: Settings, migrated_database: Path) -> Iterator[Container]:
+    settings.database_path.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(migrated_database, settings.database_path)
     container = Container(settings)
     yield container
     container.engine.dispose()
+
+
+@pytest.fixture
+def no_initial_models(container: Container) -> None:
+    """Sin la lista de partida: cada prueba ve solo los modelos que crea."""
+    with unit_of_work(container.session_factory) as session:
+        session.execute(sa.text("DELETE FROM vehicle_model"))
 
 
 @pytest.fixture

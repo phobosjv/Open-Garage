@@ -19,7 +19,7 @@ bloque de respuesta obligatorio previo. Ver `CLAUDE.md`, sección 10.
 | E1 | [cimientos](cimientos_spec.md) | implementado; falta AC-402, el acceso por Tailscale |
 | E2 | [identity](identity_spec.md) (talleres, cuentas, roles) | implementado |
 | E3 | [taxonomy](taxonomy_spec.md) (categorías) | implementado |
-| E4 | [vehicles](vehicles_spec.md) (modelos y coches) | en curso |
+| E4 | [vehicles](vehicles_spec.md) (modelos y coches) | implementado |
 | E18 | customers (clientes y sus coches) | pendiente |
 | E5 | documents (privados y compartidos, anotaciones) | pendiente |
 | E6 | jobs | pendiente |

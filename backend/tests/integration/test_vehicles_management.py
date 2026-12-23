@@ -18,6 +18,8 @@ from app.platform.audit import SqlAuditLog
 from app.shared.errors import ConflictError, NotFoundError, PermissionDeniedError
 from app.shared.principal import Principal, Role
 
+pytestmark = pytest.mark.usefixtures("no_initial_models")
+
 ADMIN = Principal("ana", "norte", Role.ADMIN)
 Saved = Callable[[], dict[str, list[sa.Row]]]
 

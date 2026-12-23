@@ -156,11 +156,17 @@ números correctos.
 Marcas y modelos habituales en España desde 1980, con turismos, motos y furgonetas. Es el
 **último incremento** de este módulo, y todo lo demás funciona sin ella.
 
-- Cada fila es un modelo con su motor. Se propone empezar con unas 100 y ampliar después.
-- Años, cilindrada y potencia salen de una fuente pública que permita reutilizarlos, y queda
-  anotada. Lo que no se pueda comprobar no entra.
-- El propietario revisa la lista antes de cargarla.
-- La carga una migración. Si un modelo ya existe, se deja como está.
+- Cada fila es un modelo con su motor. Son 3.069, de 785 generaciones y 51 marcas.
+- Años, cilindrada y potencia salen de fuentes públicas que permiten reutilizarlos, y quedan
+  anotadas en [gobierno del dato](../governance/data_governance.md). Lo que no se pudo
+  comprobar no entró.
+- **Los años son los de la generación**, no los de cada motor.
+- En los híbridos, la potencia es la del motor de gasolina, no la total.
+- Ninguna fila lleva código de motor: no había dónde comprobarlo.
+- El propietario aprobó la lista el 2026-12-22. Se elaboró de forma automática y las filas no se
+  han revisado una a una: puede quedar algún motor asignado al modelo que no es.
+- La carga una migración. Si un modelo ya existe, se deja como está. Si una marca ya estaba
+  escrita de otra forma, se respeta la que hay (`VEH-R006`).
 - Son modelos corrientes: el `admin` puede corregirlos y borrarlos, y no vuelven a aparecer.
 
 ## Dependencias
