@@ -6,9 +6,8 @@ import codecs
 import re
 import zlib
 from functools import partial
-from lzma import LZMAError
 from typing import BinaryIO
-from zipfile import BadZipFile, ZipFile
+from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
 
 from app.contexts.documents.domain.document import FileFormat, InvalidFileError
 
@@ -32,11 +31,11 @@ _MAIN_PARTS = {
     "spreadsheetml.sheet.main+xml": FileFormat.XLSX,
 }
 _MACRO_SIGNS = ("vbaproject", "macroenabled", "macrosheet")
-# Danado, sin lista de partes, con contrasena o con una compresion que Office no usa.
-_UNREADABLE_ZIP = (
-    *(BadZipFile, KeyError, RuntimeError, ValueError, EOFError),
-    *(OSError, zlib.error, LZMAError),
-)
+# Las unicas que usa Office. Con otra, un fichero de 300 bytes puede ocupar gigas al abrirlo: Python
+# descomprime de golpe todo lo que lee, sin atender al tope.
+_OFFICE_COMPRESSIONS = (ZIP_STORED, ZIP_DEFLATED)
+# Danado, sin lista de partes o con contrasena.
+_UNREADABLE_ZIP = (BadZipFile, KeyError, RuntimeError, ValueError, EOFError, OSError, zlib.error)
 
 _UTF_16_MARKS = (codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)
 _OLD_WINDOWS = "windows-1252"
@@ -86,6 +85,8 @@ def _office_format(content: BinaryIO) -> FileFormat | None:
     try:
         with ZipFile(content) as archive:
             names = " ".join(archive.namelist()).lower()
+            if archive.getinfo(_PART_LIST).compress_type not in _OFFICE_COMPRESSIONS:
+                return None
             with archive.open(_PART_LIST) as file:
                 # Con tope: un ZIP pequeno puede ocupar gigas al descomprimirlo.
                 parts = file.read(_LONGEST_PART_LIST_BYTES + 1)

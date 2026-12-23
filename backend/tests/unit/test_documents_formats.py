@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import io
 from tempfile import SpooledTemporaryFile
-from zipfile import ZIP_BZIP2, ZIP_DEFLATED, ZIP_LZMA, ZipFile
+from zipfile import ZIP_BZIP2, ZIP_DEFLATED, ZIP_LZMA, ZIP_STORED, ZipFile
 
 import pytest
 from PIL import Image
@@ -144,7 +144,16 @@ def test_huge_part_list_is_not_unpacked() -> None:
         identify(io.BytesIO(bomb), "guia.docx")
 
 
-@pytest.mark.parametrize("compression", [ZIP_DEFLATED, ZIP_BZIP2, ZIP_LZMA])
+@pytest.mark.parametrize("compression", [ZIP_BZIP2, ZIP_LZMA])
+def test_compression_that_office_does_not_use_is_not_admitted(compression: int) -> None:
+    """Con ellas, un fichero diminuto podria ocupar toda la memoria del servidor."""
+    content = an_office_file(WORD, compression=compression)
+
+    with pytest.raises(InvalidFileError, match="Solo se admiten"):
+        identify(io.BytesIO(content), "guia.docx")
+
+
+@pytest.mark.parametrize("compression", [ZIP_STORED, ZIP_DEFLATED])
 def test_damaged_office_file_is_only_not_admitted(compression: int) -> None:
     """Danado por cualquier sitio, o se reconoce o se rechaza. La aplicacion no falla."""
     content = an_office_file(WORD, names=("word/document.xml",), compression=compression)
