@@ -38,6 +38,8 @@ from app.contexts.identity.ports.repositories import IdentityTransaction
 from app.contexts.identity.ports.security import Fingerprint, PasswordHasher
 from app.contexts.jobs.adapters.repositories import SqlJobRepository, jobs_transaction
 from app.contexts.jobs.application.new_documents import enqueue_new_document
+from app.contexts.jobs.application.queue import Queue
+from app.contexts.jobs.ports.handlers import JobHandlers
 from app.contexts.jobs.ports.repositories import JobsTransaction
 from app.contexts.taxonomy.adapters.repositories import SqlCategoryBranch, taxonomy_transaction
 from app.contexts.taxonomy.application.categories import Categories
@@ -265,3 +267,12 @@ class Container:
     @cached_property
     def jobs_reading(self) -> JobsTransaction:
         return jobs_transaction(self.session_factory)
+
+    @cached_property
+    def queue(self) -> Queue:
+        return Queue(write=self.jobs_transaction, read=self.jobs_reading, clock=self.clock)
+
+    @cached_property
+    def job_handlers(self) -> JobHandlers:
+        """E7 pone aqui quien prepara un documento. Hasta entonces esperan en la cola."""
+        return {}

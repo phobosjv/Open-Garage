@@ -8,9 +8,11 @@ from pathlib import Path
 
 import pytest
 import sqlalchemy as sa
+from documents_support import Json, uploaded
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from identity_support import PASSWORD, FakeClock, SpyHasher
+from jobs_support import FakeHandler, NewRunner, UploadOne
 
 from app.config import Settings
 from app.container import Container
@@ -19,11 +21,15 @@ from app.contexts.identity.application.access import Access
 from app.contexts.identity.domain.account import Account
 from app.contexts.identity.domain.workshop import Workshop
 from app.contexts.identity.ports.repositories import IdentityTransaction
+from app.contexts.jobs.domain.job import JobKind
+from app.contexts.jobs.ports.handlers import JobHandlers, StopRequested
 from app.main import create_app
 from app.platform.db import Base, unit_of_work
 from app.platform.migrations import migrate
 from app.shared.ids import new_id
+from app.shared.pagination import Page
 from app.shared.principal import Role
+from app.worker.runner import JobRunner
 
 TEMPLATE_KEY = "clave-de-prueba-solo-para-migrar-una-vez"
 
@@ -168,3 +174,37 @@ def signed_in(new_browser: Callable[[], TestClient]) -> Callable[..., TestClient
         return browser
 
     return sign_in
+
+
+@pytest.fixture
+def owner(signed_in: Callable[..., TestClient], paco: Account) -> TestClient:
+    return signed_in(paco.username)
+
+
+@pytest.fixture
+def category(app_container: Container) -> str:
+    """Una cualquiera."""
+    with app_container.taxonomy_reading() as store:
+        return store.categories.list_page(Page(1)).items[0].id
+
+
+@pytest.fixture
+def upload_one(owner: TestClient, category: str, clock: FakeClock) -> UploadOne:
+    """Cada uno, un segundo despues del anterior."""
+
+    def upload(name: str) -> Json:
+        clock.advance(seconds=1)
+        return uploaded(owner, category, name)
+
+    return upload
+
+
+@pytest.fixture
+def runner_with(app_container: Container, clock: FakeClock) -> NewRunner:
+    """El worker con ese procesador, o sin ninguno."""
+
+    def create(handler: FakeHandler | None, stop: StopRequested = lambda: False) -> JobRunner:
+        handlers: JobHandlers = {} if handler is None else {JobKind.PREPARE_DOCUMENT: handler}
+        return JobRunner(app_container.jobs_transaction, handlers, clock, stop)
+
+    return create

@@ -154,11 +154,14 @@ Se anota sin taller. Si no había ninguno fallido, no se anota.
 |---|---|
 | `job_started` | `job_id`, `kind`, `attempt` |
 | `job_done` | Los mismos y `duration_ms` |
-| `job_failed` | Los mismos, `reason` y si se reintentará |
-| `job_interrupted` | `job_id`, `kind`, `attempt` |
-| `worker_error` | El detalle del error |
+| `job_failed` | Los de `job_done`, `reason` y `will_retry`. Si no estaba previsto, también `error` y `where` |
+| `job_stopped` | Los de `job_done`. El worker se ha parado de forma ordenada |
+| `job_interrupted` | `job_id`, `kind`, `attempt`, `reason` y `will_retry`. El worker se cortó a la mitad |
+| `worker_error` | El detalle de un error de la propia cola, como la base de datos ocupada |
 
-Nunca el título, el nombre del fichero ni su contenido (`DATA-R002`).
+Nunca el título, el nombre del fichero ni su contenido (`DATA-R002`). Por eso, de un error
+imprevisto al hacer un trabajo se anotan su tipo (`error`) y las líneas de código por las que pasó
+(`where`), pero no su texto.
 
 ## Eventos
 

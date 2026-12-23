@@ -28,6 +28,7 @@ from app.contexts.identity.adapters.management_routes import (
     create_workshops_router,
 )
 from app.contexts.identity.domain.session import LIFETIME as SESSION_LIFETIME
+from app.contexts.jobs.adapters.routes import create_jobs_router
 from app.contexts.taxonomy.adapters.routes import create_categories_router
 from app.contexts.vehicles.adapters.model_routes import create_brands_router, create_models_router
 from app.contexts.vehicles.adapters.photo_routes import create_photos_router
@@ -89,4 +90,5 @@ def _protected_routes(container: Container) -> APIRouter:
     router.include_router(create_uploads_router(container.uploads))
     router.include_router(create_annotations_router(container.annotations))
     router.include_router(create_document_settings_router(container.uploads))
+    router.include_router(create_jobs_router(container.queue))
     return router

@@ -2852,6 +2852,78 @@
           }
         ]
       }
+    },
+    "/api/v1/jobs/summary": {
+      "get": {
+        "tags": [
+          "trabajos"
+        ],
+        "summary": "Cuántos trabajos hay y por qué fallan",
+        "operationId": "get_summary_api_v1_jobs_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/jobs/retries": {
+      "post": {
+        "tags": [
+          "trabajos"
+        ],
+        "summary": "Reintentar todos los trabajos fallidos",
+        "operationId": "retry_failed_api_v1_jobs_retries_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -3591,6 +3663,24 @@
         ],
         "title": "ErrorResponse"
       },
+      "FailureResponse": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason",
+          "count"
+        ],
+        "title": "FailureResponse"
+      },
       "FileDescription": {
         "properties": {
           "format": {
@@ -4188,6 +4278,42 @@
           "new_password"
         ],
         "title": "PasswordChangeRequest"
+      },
+      "QueueResponse": {
+        "properties": {
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "running": {
+            "type": "integer",
+            "title": "Running"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "failures": {
+            "items": {
+              "$ref": "#/components/schemas/FailureResponse"
+            },
+            "type": "array",
+            "title": "Failures"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pending",
+          "running",
+          "done",
+          "failed",
+          "failures"
+        ],
+        "title": "QueueResponse"
       },
       "Role": {
         "type": "string",

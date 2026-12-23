@@ -22,7 +22,7 @@ bloque de respuesta obligatorio previo. Ver `CLAUDE.md`, sección 10.
 | E4 | [vehicles](vehicles_spec.md) (modelos y coches) | implementado |
 | E18 | [customers](customers_spec.md) (clientes y sus coches) | implementado |
 | E5 | [documents](documents_spec.md) (privados y compartidos, anotaciones) | implementado |
-| E6 | [jobs](jobs_spec.md) (cola de trabajos) | especificado; código en curso |
+| E6 | [jobs](jobs_spec.md) (cola de trabajos) | implementado |
 | E7 | ingestion (extracción, OCR, indexado) | pendiente |
 | E8 | search | pendiente |
 | E9 | exploración y visor | pendiente |
