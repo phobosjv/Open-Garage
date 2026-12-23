@@ -24,12 +24,15 @@ Cada taller guarda los datos mínimos de sus clientes (ADR-0013):
 | Matrícula | Coche | No |
 
 La lista es cerrada (`CUS-R001`). Son privados del taller y, al borrar un cliente, se
-eliminan de forma definitiva (`DATA-R014`).
+eliminan de forma definitiva (`DATA-R014`). Sus coches se quedan en el taller, sin cliente
+(`CUS-R006`).
 
 **Límites que hay que reconocer:**
 
 - Las notas son texto libre: la aplicación no puede controlar lo que se escribe en ellas.
 - Un cliente borrado sigue en las copias de seguridad antiguas hasta que se renuevan.
+- La matrícula, el alias y las notas de sus coches se conservan y pueden decir de quién eran.
+  Para quitarlos hay que cambiarlos o eliminar el coche (`VEH-R008`).
 - Quien administra el servidor puede leer la base de datos y las copias de todos los
   talleres.
 
@@ -80,16 +83,17 @@ ficheros originales (`DATA-R010`). Perderlos es una molestia, no una pérdida de
 
 ## Retención
 
-Sin borrado automático. Borrado lógico, con purga manual por el administrador. Hay tres
+Sin borrado automático. Borrado lógico, con purga manual por el administrador. Hay cuatro
 excepciones, que se borran de forma definitiva: los clientes (`DATA-R014`), las categorías
-vacías (`TAX-R007`) y los modelos de vehículo que no usa ningún coche (`VEH-R007`).
+vacías (`TAX-R007`), los modelos de vehículo que no usa ningún coche (`VEH-R007`) y los coches
+archivados que elimina el responsable de su taller (`VEH-R008`).
 Un documento borrado lógicamente desaparece de las búsquedas pero conserva su
 fichero hasta la purga.
 
 ## Auditoría
 
 Se registra en `audit_log`: creación y desactivación de talleres y cuentas,
-restablecimiento de contraseñas, borrado de documentos y clientes, cambios en la taxonomía
+restablecimiento de contraseñas, borrado de documentos, clientes y coches, cambios en la taxonomía
 y en los modelos de vehículo, cambios de configuración, y restauración de copias
 de seguridad. Quién, qué, cuándo. Nunca el contenido del dato sensible.
 

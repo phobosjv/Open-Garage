@@ -17,7 +17,7 @@
 | `DATA-R002` | El VIN, la matrícula y los datos de clientes son sensibles: no aparecen en logs ni en nombres de fichero. |
 | `DATA-R003` | Los ficheros se referencian con **ruta relativa** a `STORAGE_ROOT`, para permitir mover el almacén a un disco externo sin migrar datos. |
 | `DATA-R004` | *Lineage*: todo texto indexado registra su origen (`native` / `ocr`), el motor, su versión y la fecha de extracción. |
-| `DATA-R005` | Retención: sin borrado automático. Borrado lógico y purga manual por administrador. Excepciones: `DATA-R014`, `TAX-R007` y `VEH-R007`. |
+| `DATA-R005` | Retención: sin borrado automático. Borrado lógico y purga manual por administrador. Excepciones: `DATA-R014`, `TAX-R007`, `VEH-R007` y `VEH-R008`. |
 | `DATA-R006` | Deduplicación por `sha256` del contenido. Ante duplicado se avisa y se ofrece vincular, no duplicar. |
 | `DATA-R007` | Los ficheros binarios nunca se guardan en la base de datos. |
 | `DATA-R008` | Una copia de seguridad incluye siempre la base de datos **y** los ficheros. Una copia con solo la BD es una copia inútil. |

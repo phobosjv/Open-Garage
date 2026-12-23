@@ -17,13 +17,14 @@ documentación técnica. Los **coches** son los de cada taller, y solo los ve es
 - Consultar, buscar y crear modelos. Corregirlos y borrarlos, solo el `admin`.
 - Consultar las marcas que ya existen, para no escribir la misma de dos formas.
 - Dar de alta, consultar, modificar, archivar y recuperar los coches del propio taller.
+- Desde E18, asociar un coche a un cliente y eliminar para siempre uno archivado.
 - Lista de partida con marcas y modelos habituales.
 
 ## Fuera de alcance
 
 - Pantallas: empiezan en E8. Hasta entonces se prueba desde `/api/docs`, en desarrollo.
-- Asociar un coche a un cliente (E18) y un documento a un modelo o a un coche (E5).
-- Eliminar un coche para siempre. Se decide en E18, junto con el borrado de clientes.
+- La ficha del cliente: es de [`customers`](customers_spec.md).
+- Asociar un documento a un modelo o a un coche (E5).
 - Obtener los datos a partir del VIN: es de `sources`.
 - Historial de kilómetros e intervenciones (Fase 2).
 
@@ -32,7 +33,7 @@ documentación técnica. Los **coches** son los de cada taller, y solo los ve es
 | Entidad | Descripción | De quién es | Estados |
 |---|---|---|---|
 | `VehicleModel` | Un modelo con un motor concreto: «SEAT Ibiza, 1999-2002, diésel, 1.896 cc, 90 CV» | Común | Existe o se borra |
-| `VehicleUnit` | Un coche concreto | Privado del taller | Activo o archivado |
+| `VehicleUnit` | Un coche concreto | Privado del taller | Activo o archivado. Archivado, se puede eliminar |
 
 Un mismo coche con dos motores son dos modelos, porque su documentación es distinta. Un
 documento que sirva para ambos se vinculará a los dos (`DOC-R002`).
@@ -43,7 +44,8 @@ documento que sirva para ambos se vinculará a los dos (`DOC-R002`).
 |---|---|---|---|
 | Consultar y crear modelos | Sí | Sí | Sí |
 | Corregir y borrar modelos | No | No | Sí |
-| Todo lo relativo a los coches de su taller | Sí | Sí | Sí |
+| Eliminar para siempre un coche archivado de su taller | No | Sí | Sí |
+| Todo lo demás relativo a los coches de su taller | Sí | Sí | Sí |
 | Ver o tocar los coches de otro taller | No | No | No |
 
 ## Reglas de negocio
@@ -57,7 +59,7 @@ documento que sirva para ambos se vinculará a los dos (`DOC-R002`).
 | `VEH-R005` | Los modelos son comunes a todos los talleres. Cualquier cuenta los consulta y los crea; solo el `admin` los corrige y los borra. |
 | `VEH-R006` | No hay dos modelos iguales, ni una marca escrita de dos formas. No cuentan las mayúsculas, las tildes, los espacios ni los signos, salvo el `+`. |
 | `VEH-R007` | Un modelo con coches solo se borra si se elige otro para ellos. El borrado es definitivo. |
-| `VEH-R008` | Un coche no se borra: se archiva, conserva sus datos y se puede recuperar. |
+| `VEH-R008` | Un coche se archiva, conserva sus datos y se puede recuperar. Solo el responsable del taller lo elimina para siempre, y solo si ya está archivado. |
 
 Aclaraciones:
 
@@ -74,17 +76,21 @@ Aclaraciones:
 - **`VEH-R007`.** Como cualquiera crea modelos, habrá repetidos con algún dato distinto. Así el
   `admin` puede unirlos. Se le dice que hay coches que usan el modelo, pero no cuáles, cuántos
   ni de quién (`WKS-R005`).
+- **`VEH-R008`.** Hacen falta dos pasos para perder un coche, y el segundo solo lo da el
+  responsable. Lo decidió el propietario el 2026-12-23. Antes, un coche solo se archivaba.
 
 ## Excepciones a reglas existentes
 
 | Regla | Excepción | Motivo |
 |---|---|---|
 | `DATA-R005` | Un modelo se borra de forma definitiva, sin papelera (`VEH-R007`) | Son datos públicos, ningún coche se queda sin modelo y volver a crearlo cuesta lo mismo que recuperarlo |
+| `DATA-R005` | Un coche archivado lo elimina el responsable, no el `admin` (`VEH-R008`) | El `admin` no puede ver los coches de otros talleres (`WKS-R005`) |
 
 ## Invariantes
 
 - Todo coche pertenece a un taller y tiene un modelo que existe.
 - Un coche no cambia nunca de taller.
+- Un coche tiene como mucho un cliente, y es de su mismo taller (`CUS-R002`, `CUS-R003`).
 - Dentro de un taller no hay dos coches con el mismo VIN, tampoco archivados.
 
 ## Validaciones
@@ -120,6 +126,7 @@ eléctrico, el código o la potencia.
 | Año | No | De 1950 al año que viene. No tiene que caer dentro de los del modelo: un coche se puede matricular más tarde |
 | Kilómetros | No | De 0 a 9.999.999. Pueden bajar, para corregir un error |
 | Color | No | De 1 a 40 caracteres |
+| Cliente | No | Existe, y es del mismo taller |
 | Notas | No | Hasta 2.000 caracteres |
 
 No se comprueba el dígito de control del VIN: en Europa no es obligatorio, y se rechazarían
@@ -142,6 +149,9 @@ números correctos.
 | `validation_error` | Años al revés | «El último año no puede ser anterior al primero» |
 | `validation_error` | VIN no válido | «El VIN debe tener 17 letras o números, sin I, O ni Q» |
 | `validation_error` | El modelo elegido no existe | «El modelo elegido no existe» |
+| `validation_error` | El cliente elegido no existe o es de otro taller | «El cliente elegido no existe» |
+| `permission_denied` | Elimina un coche quien no es responsable | «No tienes permiso para esta operación» |
+| `conflict` | Eliminar un coche que no está archivado | «Archiva el coche antes de eliminarlo» |
 
 ## Privacidad
 
@@ -149,7 +159,8 @@ números correctos.
   (`DATA-R011`). Tampoco aparecen en los registros, en `audit_log` ni en los mensajes de error.
 - Un modelo lo ven todos los talleres: no debe contener datos de un cliente ni de un coche
   concreto (`DATA-R013`). La aplicación no puede comprobarlo. La pantalla lo avisará.
-- Las notas del coche tampoco son sitio para datos de clientes: van en su ficha (E18).
+- El alias y las notas del coche tampoco son sitio para datos de clientes: van en su ficha
+  ([`customers`](customers_spec.md)). Si se borra el cliente, el coche los conserva.
 
 ## Lista de partida
 
@@ -177,10 +188,8 @@ Marcas y modelos habituales en España desde 1980, con turismos, motos y furgone
 
 ## Pendiente para otros módulos
 
-- **E18.** Añade el cliente al coche, y decide quién elimina un coche para siempre. `DATA-R005`
-  se lo asigna al `admin`, que no puede ver los coches de otros talleres (`WKS-R005`). La
-  propuesta es que lo haga el `owner` con los suyos.
 - **E5.** Al borrar un modelo, sus documentos deben pasar al elegido, igual que los coches.
+  También decide qué pasa con los documentos y las anotaciones de un coche que se elimina.
 
 ## Preguntas abiertas
 

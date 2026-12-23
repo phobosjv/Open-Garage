@@ -197,7 +197,7 @@ tabla de cola.
 | `VEH-R005` | Los modelos son comunes a todos los talleres. Cualquier cuenta los consulta y los crea; solo el `admin` los corrige y los borra. |
 | `VEH-R006` | No hay dos modelos iguales, ni una marca escrita de dos formas. No cuentan las mayúsculas, las tildes, los espacios ni los signos, salvo el `+`. |
 | `VEH-R007` | Un modelo con coches solo se borra si se elige otro para ellos. El borrado es definitivo. |
-| `VEH-R008` | Un coche no se borra: se archiva, conserva sus datos y se puede recuperar. |
+| `VEH-R008` | Un coche se archiva, conserva sus datos y se puede recuperar. Solo el responsable del taller lo elimina para siempre, y solo si ya está archivado. |
 | `DOC-R001` | Todo documento tiene **categoría obligatoria**. No se admite "sin clasificar". |
 | `DOC-R002` | Un documento se vincula a cero o más modelos y a cero o más unidades. Un documento sin vínculo es documentación general válida. |
 | `DOC-R003` | La deduplicación es por `sha256`. Ante duplicado se avisa y se ofrece vincular, no duplicar. |
@@ -215,6 +215,8 @@ tabla de cola.
 | `CUS-R002` | Un coche tiene como mucho un cliente, y puede no tener ninguno. |
 | `CUS-R003` | Cliente y coche vinculados pertenecen siempre al mismo taller. |
 | `CUS-R004` | Los clientes no tienen acceso a la aplicación. |
+| `CUS-R005` | Cualquier cuenta del taller crea y modifica clientes. Solo el responsable los borra. |
+| `CUS-R006` | Al borrar un cliente, sus coches se quedan en el taller, sin cliente. |
 
 ### Aislamiento entre talleres (ADR-0012)
 
@@ -269,7 +271,7 @@ tabla de cola.
 | `DATA-R002` | El VIN, la matrícula y los datos de clientes son sensibles: no aparecen en logs ni en nombres de fichero. |
 | `DATA-R003` | Los ficheros se referencian con **ruta relativa** a `STORAGE_ROOT`, para poder mover el almacén a un disco externo sin migrar datos. |
 | `DATA-R004` | *Lineage*: todo texto indexado registra su origen (`native` / `ocr`), el motor, su versión y la fecha. |
-| `DATA-R005` | Retención: sin borrado automático. Borrado lógico y purga manual por administrador. Excepciones: `DATA-R014`, `TAX-R007` y `VEH-R007`. |
+| `DATA-R005` | Retención: sin borrado automático. Borrado lógico y purga manual por administrador. Excepciones: `DATA-R014`, `TAX-R007`, `VEH-R007` y `VEH-R008`. |
 | `DATA-R006` | Deduplicación por `sha256`. Ante duplicado se avisa y se ofrece vincular, no duplicar. |
 | `DATA-R011` | A un proveedor externo solo se envían la conversación y los fragmentos necesarios de documentos **compartidos**. Nunca documentos privados ni completos, VIN, matrícula, alias, anotaciones ni datos de clientes o usuarios. |
 | `DATA-R012` | Los embeddings se generan siempre en local: hacerlo fuera enviaría todo el archivo documental. |

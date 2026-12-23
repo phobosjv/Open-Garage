@@ -20,11 +20,12 @@ Lo común a toda la API (sesión, cuerpos, errores y paginación) está en
 | `POST /api/v1/vehicles` | Cualquier sesión, solo su taller |
 | `GET /api/v1/vehicles/{vehicle_id}` | Cualquier sesión, solo su taller |
 | `PATCH /api/v1/vehicles/{vehicle_id}` | Cualquier sesión, solo su taller |
+| `DELETE /api/v1/vehicles/{vehicle_id}` | `owner` y `admin`, solo su taller |
 
 - Con un rol que no figura en la tabla se responde 403 `permission_denied`.
 - El taller sale siempre de la sesión (`WKS-R002`). Un coche de otro taller responde 404, igual
   que uno que no existe (`WKS-R004`).
-- No hay `DELETE` de coches: se archivan (`VEH-R008`).
+- Un coche se archiva con `PATCH`. `DELETE` elimina para siempre uno ya archivado (`VEH-R008`).
 
 ### Objetos comunes
 
@@ -64,12 +65,14 @@ Lo común a toda la API (sesión, cuerpos, errores y paginación) está en
   "mileage_km": 214000,
   "color": "Rojo",
   "notes": null,
+  "customer_id": null,
   "is_archived": false,
   "created_at": "2026-12-22T10:00:00Z"
 }
 ```
 
-`model` es el modelo completo, para mostrar una lista sin más peticiones. No lleva el taller.
+`model` es el modelo completo, para mostrar una lista sin más peticiones. No lleva el taller. Del
+cliente va solo el identificador, porque su ficha es de [`customers`](customers_contracts.md).
 
 ### `GET /api/v1/vehicle-brands`
 
@@ -154,6 +157,7 @@ Los coches del taller, por alias. **200**, colección de coches.
 |---|---|
 | `archived` | `false` por defecto: solo los activos. Con `true`, solo los archivados |
 | `model_id` | Solo los de ese modelo |
+| `customer_id` | Solo los de ese cliente. Si es de otro taller, ninguno |
 
 No se busca por matrícula ni por VIN en la dirección: quedaría en el historial del navegador.
 
@@ -177,6 +181,7 @@ Solo `alias` y `model_id` son obligatorios. Los demás se pueden omitir o enviar
 | 409 | `conflict` | Otro coche del taller tiene ese VIN | `fields`: `body.vin`; `existing_id`: ese coche |
 | 422 | `validation_error` | Un dato no es válido | `fields` |
 | 422 | `validation_error` | El modelo no existe | `fields`: `body.model_id` |
+| 422 | `validation_error` | El cliente no existe o es de otro taller | `fields`: `body.customer_id` |
 
 Si el VIN está en otro taller, el alta sigue adelante sin ningún aviso.
 
@@ -196,6 +201,16 @@ puede modificar.
 
 **200**: el coche, también si ya estaba así. Los errores son los del alta, más 404 `not_found` y
 422 si no se indica ningún cambio (`fields`: `body`).
+
+### `DELETE /api/v1/vehicles/{vehicle_id}`
+
+Elimina para siempre un coche archivado. **204**. Su VIN vuelve a quedar libre.
+
+| Código | `error.code` | Cuándo |
+|---|---|---|
+| 403 | `permission_denied` | Lo pide un `user`, exista o no el coche |
+| 404 | `not_found` | No existe o es de otro taller |
+| 409 | `conflict` | No está archivado |
 
 ## Puertos
 
@@ -220,6 +235,7 @@ class VehicleUnitRepository(Protocol):
     def find_by_vin(self, workshop_id: str, vin: str) -> VehicleUnit | None: ...
     def add(self, unit: VehicleUnit) -> None: ...
     def update(self, unit: VehicleUnit) -> None: ...
+    def delete(self, workshop_id: str, unit_id: str) -> None: ...
 
 
 class ModelReplacement(Protocol):
@@ -244,12 +260,15 @@ VehiclesTransaction = Callable[[], AbstractContextManager[VehiclesStore]]
 |---|---|
 | `find_same`, `find_brand` y `rename_brand` | Comparan como en `VEH-R006` |
 | `add` y `update` de modelos | `ConflictError` si ya hay uno igual. Lo decide el índice único |
-| `delete` | `ConflictError` si algún coche lo usa. Lo decide la clave ajena |
+| `delete` de modelos | `ConflictError` si algún coche lo usa. Lo decide la clave ajena |
 | `VehicleUnitRepository` | Exige el taller, como argumento o dentro del coche que se guarda (`WKS-R003`) |
-| `add` y `update` de coches | `ConflictError` si el VIN está ocupado en el taller, y `ValidationError` si el modelo no existe |
-| `update` | `NotFoundError` si no existe. En un coche, también si es de otro taller |
+| `add` y `update` de coches | `ConflictError` si el VIN está ocupado en el taller, y `ValidationError` si el modelo no existe, o si el cliente no existe o es de otro taller |
+| `update`, y `delete` de coches | `NotFoundError` si no existe. En un coche, también si es de otro taller |
 | `replace_model` | Es la única operación sobre coches de varios talleres. No devuelve nada, ni siquiera cuántos ha cambiado |
 | `VehiclesTransaction` | Hay dos: una para escribir y otra solo para leer |
+
+Un adaptador de este módulo cumple también `CustomerVehicles`, el puerto de
+[`customers`](customers_contracts.md) que suelta los coches de un cliente al borrarlo.
 
 ## Esquema de datos
 
@@ -279,6 +298,7 @@ VehiclesTransaction = Callable[[], AbstractContextManager[VehiclesStore]]
 | | `mileage_km` | INTEGER | Sí | |
 | | `color` | TEXT | Sí | |
 | | `notes` | TEXT | Sí | |
+| | `customer_id` | TEXT | Sí | Clave ajena, junto con `workshop_id`, a `customer`. Índice |
 | | `is_archived` | BOOLEAN | No | |
 | | `created_at` | DATETIME | No | UTC |
 
@@ -297,10 +317,11 @@ VehiclesTransaction = Callable[[], AbstractContextManager[VehiclesStore]]
 | `vehicle_model.created` | Se crea un modelo |
 | `vehicle_model.updated` | Se corrige |
 | `vehicle_model.deleted` | Se borra, con o sin sustituto |
+| `vehicle_unit.deleted` | Se elimina un coche para siempre |
 
-Se anotan sin `workshop_id`, porque afectan a toda la instalación. Lo que no cambia nada no se
-anota, y la lista de partida tampoco. Los cambios en los coches no se anotan: son el trabajo
-diario de cada taller, no administración (`DATA-R009`).
+Las de los modelos se anotan sin `workshop_id`, porque afectan a toda la instalación. Lo que no
+cambia nada no se anota, y la lista de partida tampoco. Los demás cambios en los coches no se
+anotan: son el trabajo diario de cada taller, no administración (`DATA-R009`).
 
 ## Eventos
 

@@ -71,6 +71,13 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
 - **Y** si una marca ya existía escrita de otra forma, los nuevos usan esa.
 - **Y** si el `admin` borra uno, no vuelve a aparecer.
 
+### AC-012 — Eliminar un coche archivado
+- **Dado** un coche archivado, con cliente y VIN
+- **Cuando** lo elimina el `owner`, o el `admin` en su propio taller
+- **Entonces** responde 204, y el coche deja de existir, también en la lista de archivados.
+- **Y** su cliente sigue existiendo, y se puede dar de alta otro coche con ese VIN.
+- **Y** `audit_log` guarda quién, cuál, cuándo y en qué taller.
+
 ## Casos límite
 
 ### AC-101 — Modelos que parecen distintos
@@ -210,6 +217,18 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
 - **Cuando** se da de alta, se modifica, se provoca un VIN repetido y falla la base de datos
 - **Entonces** ninguno de esos datos aparece en los registros ni en `audit_log`.
 
+### AC-212 — Coche que no se puede eliminar
+- **Dado** varios coches
+- **Cuando** un `user` intenta eliminar uno archivado, o el `owner` uno activo, uno de otro
+  taller o uno que no existe
+- **Entonces** responde 403, 409, 404 y 404, y no cambia nada.
+- **Y** tampoco puede el `admin` con uno de otro taller: responde 404.
+
+### AC-213 — La eliminación y su anotación van juntas
+- **Dado** un coche archivado y un fallo al escribir en `audit_log`
+- **Cuando** el `owner` lo elimina
+- **Entonces** responde 500 y el coche sigue existiendo.
+
 ## Degradación
 
 ### AC-301 — Sin IA y sin internet
@@ -223,7 +242,7 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
 |---|---|
 | Validaciones, comparación de nombres y motorización | `backend/tests/unit/`, sin base de datos (`TEST-R003`) |
 | AC-001 a AC-301 | `backend/tests/integration/`, con SQLite real |
-| AC-107, AC-202 y AC-203 | Además, prueba de aislamiento del repositorio con dos talleres (`TEST-R010`) |
+| AC-107, AC-202, AC-203 y AC-212 | Además, prueba de aislamiento del repositorio con dos talleres (`TEST-R010`) |
 
 ## Trazabilidad
 
@@ -236,11 +255,11 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
 | `VEH-R005` | AC-001, AC-008, AC-201 |
 | `VEH-R006` | AC-011, AC-101, AC-103, AC-104, AC-111 |
 | `VEH-R007` | AC-009, AC-010, AC-204 |
-| `VEH-R008` | AC-005, AC-108 |
-| `WKS-R001` a `WKS-R005` | AC-107, AC-202, AC-203, AC-204 |
+| `VEH-R008` | AC-005, AC-012, AC-108, AC-212 |
+| `WKS-R001` a `WKS-R005` | AC-107, AC-202, AC-203, AC-204, AC-212 |
 | `API-R001` | AC-004, AC-207, AC-208 |
 | `API-R003` | AC-205, AC-206 |
 | `API-R004` | AC-006, AC-007, AC-112, AC-114 |
 | `ARCH-R008` | AC-301 |
 | `DATA-R002` | AC-206, AC-211 |
-| `DATA-R009` | AC-110, AC-209, AC-210 |
+| `DATA-R009` | AC-012, AC-110, AC-209, AC-210, AC-213 |
