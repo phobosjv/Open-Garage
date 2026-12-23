@@ -151,7 +151,7 @@ def test_any_account_finds_them(
 def test_migration_can_be_undone_without_losing_cars(
     settings: Settings, alembic_config: Config
 ) -> None:
-    command.upgrade(alembic_config, "0005")
+    command.upgrade(alembic_config, "head")
     container = Container(settings)
     used = _models(container, "SEAT")[0]
     own = VehicleModel.create(

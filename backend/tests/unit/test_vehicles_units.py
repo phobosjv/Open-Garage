@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.contexts.vehicles.domain.vehicle_unit import UnitChanges, VehicleUnit
-from app.shared.errors import ValidationError
+from app.shared.errors import ConflictError, ValidationError
 
 NOW = datetime(2026, 12, 22, tzinfo=UTC)
 LATER = NOW + timedelta(days=1)
@@ -181,3 +181,21 @@ def test_private_data_is_not_shown_in_a_log() -> None:
 
     assert CAR.id in shown
     assert not [text for text in ("Ibiza rojo", "0000BBB", VIN, "Pierde aceite") if text in shown]
+
+
+def test_customer_can_be_chosen_changed_and_removed() -> None:
+    """CUS-R002: como mucho uno, y puede no tener ninguno."""
+    owned = VehicleUnit.create("taller-a", NOW, alias="Otro", model_id="ibiza", customer_id="paco")
+
+    assert owned.customer_id == "paco"
+    assert owned.changed({"customer_id": "lola"}, LATER).customer_id == "lola"
+    assert owned.changed({"customer_id": None}, LATER).customer_id is None
+    assert CAR.customer_id is None
+
+
+def test_only_an_archived_car_can_be_deleted() -> None:
+    """AC-012 y AC-212 (VEH-R008)."""
+    CAR.changed({"is_archived": True}, LATER).ensure_deletable()
+
+    with pytest.raises(ConflictError, match="Archiva el coche antes de eliminarlo"):
+        CAR.ensure_deletable()

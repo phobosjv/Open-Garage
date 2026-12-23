@@ -85,6 +85,8 @@ def _configure_connection(dbapi_connection: Any, _record: Any) -> None:
     cursor.execute("PRAGMA foreign_keys=ON")
     cursor.execute(f"PRAGMA busy_timeout={BUSY_TIMEOUT_MS}")
     cursor.execute("PRAGMA synchronous=NORMAL")
+    # Sin esto, lo borrado sigue en el fichero y en las copias futuras (DATA-R014).
+    cursor.execute("PRAGMA secure_delete=ON")
     cursor.close()
 
 

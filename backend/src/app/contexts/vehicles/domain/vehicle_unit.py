@@ -1,4 +1,4 @@
-"""Coches de un taller, privados (VEH-R001, VEH-R002, VEH-R004 y VEH-R008)."""
+"""Coches de un taller, privados (VEH-R001, VEH-R002, VEH-R004, VEH-R008 y CUS-R002)."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from datetime import datetime
 from typing import NotRequired, TypedDict, Unpack
 
 from app.contexts.vehicles.domain.values import FIRST_YEAR, ensure_between, invalid, valid_text
-from app.shared.errors import ConflictError, NotFoundError
+from app.shared.errors import ConflictError, NotFoundError, ValidationError
 from app.shared.ids import new_id
 
 MAX_PLATE_LENGTH = 15
@@ -37,6 +37,13 @@ class VinTakenError(ConflictError):
         super().__init__(message + archived, {**details, "existing_id": existing.id})
 
 
+class ChosenCustomerNotFoundError(ValidationError):
+    """El mismo aviso si no existe que si es de otro taller (WKS-R004)."""
+
+    def __init__(self) -> None:
+        super().__init__("El cliente elegido no existe", {"fields": ["customer_id"]})
+
+
 class NewUnit(TypedDict):
     alias: str
     model_id: str
@@ -46,6 +53,7 @@ class NewUnit(TypedDict):
     mileage_km: NotRequired[int | None]
     color: NotRequired[str | None]
     notes: NotRequired[str | None]
+    customer_id: NotRequired[str | None]
 
 
 class UnitChanges(TypedDict, total=False):
@@ -59,6 +67,7 @@ class UnitChanges(TypedDict, total=False):
     mileage_km: int | None
     color: str | None
     notes: str | None
+    customer_id: str | None
     is_archived: bool
 
 
@@ -103,6 +112,7 @@ class VehicleUnit:
     mileage_km: int | None = None
     color: str | None = None
     notes: str | None = field(default=None, repr=False)
+    customer_id: str | None = None
     is_archived: bool = False
     created_at: datetime
 
@@ -112,6 +122,11 @@ class VehicleUnit:
 
     def changed(self, changes: UnitChanges, now: datetime) -> VehicleUnit:
         return replace(self, **changes)._checked(now)
+
+    def ensure_deletable(self) -> None:
+        """Dos pasos para perder un coche: archivarlo y eliminarlo (VEH-R008)."""
+        if not self.is_archived:
+            raise ConflictError("Archiva el coche antes de eliminarlo")
 
     def _checked(self, now: datetime) -> VehicleUnit:
         ensure_between(self.year, "year", "El año", FIRST_YEAR, now.year + 1)

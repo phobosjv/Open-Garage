@@ -26,6 +26,7 @@ class ModelFilters:
 class UnitFilters:
     is_archived: bool = False
     model_id: str | None = None
+    customer_id: str | None = None
 
 
 class VehicleModelRepository(Protocol):
@@ -52,7 +53,10 @@ class VehicleModelRepository(Protocol):
 
 
 class VehicleUnitRepository(Protocol):
-    """`add` y `update` lanzan VinTakenError, o ValidationError si el modelo no existe."""
+    """`add` y `update` lanzan VinTakenError, o ValidationError si no existe el modelo o el cliente.
+
+    `update` y `delete` lanzan NotFoundError si no existe o es de otro taller.
+    """
 
     def list_page(
         self, workshop_id: str, filters: UnitFilters, page: Page
@@ -63,6 +67,7 @@ class VehicleUnitRepository(Protocol):
     def find_by_vin(self, workshop_id: str, vin: str) -> VehicleUnit | None: ...
     def add(self, unit: VehicleUnit) -> None: ...
     def update(self, unit: VehicleUnit) -> None: ...
+    def delete(self, workshop_id: str, unit_id: str) -> None: ...
 
 
 class ModelReplacement(Protocol):

@@ -13,6 +13,8 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
+from app.contexts.customers.adapters.repositories import customers_transaction
+from app.contexts.customers.ports.repositories import CustomersTransaction
 from app.contexts.identity.adapters.repositories import identity_transaction
 from app.contexts.identity.adapters.security import Argon2PasswordHasher, hmac_fingerprint
 from app.contexts.identity.application.access import Access
@@ -23,7 +25,7 @@ from app.contexts.identity.ports.security import Fingerprint, PasswordHasher
 from app.contexts.taxonomy.adapters.repositories import taxonomy_transaction
 from app.contexts.taxonomy.application.categories import Categories
 from app.contexts.taxonomy.ports.repositories import TaxonomyTransaction
-from app.contexts.vehicles.adapters.repositories import vehicles_transaction
+from app.contexts.vehicles.adapters.repositories import SqlCustomerVehicles, vehicles_transaction
 from app.contexts.vehicles.application.models import Models
 from app.contexts.vehicles.application.units import Units
 from app.contexts.vehicles.ports.repositories import VehiclesTransaction
@@ -134,3 +136,9 @@ class Container:
     @cached_property
     def vehicle_units(self) -> Units:
         return Units(write=self.vehicles_transaction, read=self.vehicles_reading, clock=self.clock)
+
+    @cached_property
+    def customers_transaction(self) -> CustomersTransaction:
+        return customers_transaction(
+            partial(unit_of_work, self.session_factory), vehicles_of=SqlCustomerVehicles
+        )

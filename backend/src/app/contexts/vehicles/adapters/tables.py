@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.platform.db import Base
@@ -36,7 +36,13 @@ class VehicleModelRow(Base):
 class VehicleUnitRow(Base):
     __tablename__ = "vehicle_unit"
     # Tambien sirve de indice por taller. Para SQLite, dos coches sin VIN no chocan.
-    __table_args__ = (UniqueConstraint("workshop_id", "vin"),)
+    __table_args__ = (
+        UniqueConstraint("workshop_id", "vin"),
+        # Con el taller: la base de datos no admite un cliente de otro (CUS-R003).
+        ForeignKeyConstraint(
+            ["workshop_id", "customer_id"], ["customer.workshop_id", "customer.id"]
+        ),
+    )
 
     id: Mapped[str] = mapped_column(primary_key=True)
     workshop_id: Mapped[str] = mapped_column(ForeignKey("workshop.id"))
@@ -48,5 +54,6 @@ class VehicleUnitRow(Base):
     mileage_km: Mapped[int | None]
     color: Mapped[str | None]
     notes: Mapped[str | None]
+    customer_id: Mapped[str | None] = mapped_column(index=True)
     is_archived: Mapped[bool]
     created_at: Mapped[datetime]

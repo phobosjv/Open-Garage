@@ -6,8 +6,8 @@ sirven para comparar, buscar y ordenar (VEH-R006).
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from contextlib import AbstractContextManager
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import asdict
 
 import sqlalchemy as sa
@@ -24,6 +24,7 @@ from app.contexts.vehicles.domain.vehicle_model import (
     VehicleModel,
 )
 from app.contexts.vehicles.domain.vehicle_unit import (
+    ChosenCustomerNotFoundError,
     UnitNotFoundError,
     VehicleUnit,
     VinTakenError,
@@ -64,7 +65,6 @@ def _vin_is_free() -> AbstractContextManager[None]:
 
 
 def _model_exists() -> AbstractContextManager[None]:
-    # La otra clave ajena es el taller, que sale de la sesion: existe siempre.
     return rejection_as(ChosenModelNotFoundError(), _FOREIGN_KEY)
 
 
@@ -105,6 +105,7 @@ def _to_unit(row: VehicleUnitRow) -> VehicleUnit:
         mileage_km=row.mileage_km,
         color=row.color,
         notes=row.notes,
+        customer_id=row.customer_id,
         is_archived=row.is_archived,
         created_at=row.created_at,
     )
@@ -190,6 +191,8 @@ class SqlVehicleUnitRepository:
         )
         if filters.model_id is not None:
             query = query.where(row.model_id == filters.model_id)
+        if filters.customer_id is not None:
+            query = query.where(row.customer_id == filters.customer_id)
         order = (sa.collate(row.alias, "NOCASE"), row.alias, row.id)
         return fetch_page(self._db, query.order_by(*order), page, _to_unit)
 
@@ -200,17 +203,39 @@ class SqlVehicleUnitRepository:
         return self._find(workshop_id, VehicleUnitRow.vin == vin)
 
     def add(self, unit: VehicleUnit) -> None:
-        with _vin_is_free(), _model_exists():
+        with _vin_is_free(), self._references_exist(unit):
             self._db.execute(sa.insert(VehicleUnitRow).values(**asdict(unit)))
 
     def update(self, unit: VehicleUnit) -> None:
         query = sa.update(VehicleUnitRow).where(
             VehicleUnitRow.workshop_id == unit.workshop_id, VehicleUnitRow.id == unit.id
         )
-        with _vin_is_free(), _model_exists():
+        with _vin_is_free(), self._references_exist(unit):
             changed = self._db.scalar(query.values(**asdict(unit)).returning(VehicleUnitRow.id))
         if changed is None:
             raise UnitNotFoundError
+
+    def delete(self, workshop_id: str, unit_id: str) -> None:
+        query = sa.delete(VehicleUnitRow).where(
+            VehicleUnitRow.workshop_id == workshop_id, VehicleUnitRow.id == unit_id
+        )
+        if self._db.scalar(query.returning(VehicleUnitRow.id)) is None:
+            raise UnitNotFoundError
+
+    @contextmanager
+    def _references_exist(self, unit: VehicleUnit) -> Iterator[None]:
+        """SQLite no dice que clave ajena ha fallado: si el modelo existe, es el cliente.
+
+        No puede ser el taller, que sale de la sesion.
+        """
+        try:
+            with rejection_as(ChosenCustomerNotFoundError(), _FOREIGN_KEY):
+                yield
+        except ChosenCustomerNotFoundError as rejection:
+            model = sa.select(VehicleModelRow.id).where(VehicleModelRow.id == unit.model_id)
+            if self._db.scalar(model) is None:
+                raise ChosenModelNotFoundError from rejection
+            raise
 
     def _find(self, workshop_id: str, condition: sa.ColumnElement[bool]) -> VehicleUnit | None:
         query = sa.select(VehicleUnitRow).where(VehicleUnitRow.workshop_id == workshop_id)
@@ -226,6 +251,19 @@ class SqlModelReplacement:
         query = sa.update(VehicleUnitRow).where(VehicleUnitRow.model_id == model_id)
         with _model_exists():
             self._db.execute(query.values(model_id=replacement_id))
+
+
+class SqlCustomerVehicles:
+    """Cumple el puerto `CustomerVehicles` de `customers`. Los une `container.py` (ARCH-R002)."""
+
+    def __init__(self, db: DbSession) -> None:
+        self._db = db
+
+    def release(self, workshop_id: str, customer_id: str) -> None:
+        query = sa.update(VehicleUnitRow).where(
+            VehicleUnitRow.workshop_id == workshop_id, VehicleUnitRow.customer_id == customer_id
+        )
+        self._db.execute(query.values(customer_id=None))
 
 
 class SqlVehiclesStore:

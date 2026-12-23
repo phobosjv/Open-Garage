@@ -35,6 +35,7 @@ def test_connection_applies_required_pragmas(db_session: Session) -> None:
     assert pragma("journal_mode") == "wal"
     assert pragma("foreign_keys") == 1
     assert pragma("busy_timeout") == BUSY_TIMEOUT_MS
+    assert pragma("secure_delete") == 1
 
 
 @pytest.mark.usefixtures("sample_table")
