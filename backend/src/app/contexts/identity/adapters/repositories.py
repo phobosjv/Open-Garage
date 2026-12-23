@@ -6,7 +6,7 @@ anadir un atributo sin su migracion falla en vez de perder el dato.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection, Mapping
 from contextlib import AbstractContextManager
 from dataclasses import asdict
 from datetime import datetime
@@ -213,6 +213,17 @@ class SqlLoginAttemptsRepository:
 
     def delete_older_than(self, limit: datetime) -> None:
         self._db.execute(sa.delete(LoginAttemptRow).where(LoginAttemptRow.last_attempt_at < limit))
+
+
+class SqlAuthorNames:
+    """Cumple el puerto `AuthorNames` de `documents`. Los une `container.py` (ARCH-R002)."""
+
+    def __init__(self, db: DbSession) -> None:
+        self._db = db
+
+    def of(self, account_ids: Collection[str]) -> Mapping[str, str]:
+        query = sa.select(AccountRow.id, AccountRow.username).where(AccountRow.id.in_(account_ids))
+        return dict(self._db.execute(query).tuples().all())
 
 
 class SqlIdentityStore:

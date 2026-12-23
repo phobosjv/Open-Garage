@@ -57,7 +57,7 @@ class Documents:
 
     def get(self, actor: Principal, document_id: str) -> Document:
         with self._read() as store:
-            return _visible(store, actor, document_id)
+            return visible_document(store, actor, document_id)
 
     def open_file(self, actor: Principal, document_id: str) -> OpenedFile:
         document = self.get(actor, document_id)
@@ -69,7 +69,7 @@ class Documents:
     def change(self, actor: Principal, document_id: str, changes: DocumentChanges) -> Document:
         """Tambien lo envia a la papelera y lo recupera (DOC-R012)."""
         with self._write() as store:
-            before = _visible(store, actor, document_id)
+            before = visible_document(store, actor, document_id)
             before.ensure_changeable_by(actor, changes)
             after = before.changed(changes)
             if after == before:
@@ -119,13 +119,13 @@ class Documents:
 
     def link_vehicle(self, actor: Principal, document_id: str, vehicle_id: str) -> None:
         with self._write() as store:
-            _visible(store, actor, document_id).ensure_accepts_vehicle(vehicle_id)
+            visible_document(store, actor, document_id).ensure_accepts_vehicle(vehicle_id)
             store.documents.link_vehicle(actor.workshop_id, document_id, vehicle_id)
 
     def unlink_vehicle(self, actor: Principal, document_id: str, vehicle_id: str) -> None:
         """Se vincula antes para saber si el coche existe: son de otro contexto (ARCH-R002)."""
         with self._write() as store:
-            _visible(store, actor, document_id)
+            visible_document(store, actor, document_id)
             store.documents.link_vehicle(actor.workshop_id, document_id, vehicle_id)
             store.documents.unlink_vehicle(actor.workshop_id, document_id, vehicle_id)
 
@@ -136,7 +136,8 @@ class Documents:
         )
 
 
-def _visible(store: DocumentsStore, actor: Principal, document_id: str) -> Document:
+def visible_document(store: DocumentsStore, actor: Principal, document_id: str) -> Document:
+    """Suyo o compartido (WKS-R006). Lo demas, como si no existiera (WKS-R004)."""
     document = store.documents.get(actor.workshop_id, document_id)
     if document is None:
         raise DocumentNotFoundError
@@ -144,6 +145,6 @@ def _visible(store: DocumentsStore, actor: Principal, document_id: str) -> Docum
 
 
 def _of_own_workshop(store: DocumentsStore, actor: Principal, document_id: str) -> Document:
-    document = _visible(store, actor, document_id)
+    document = visible_document(store, actor, document_id)
     document.ensure_belongs_to(actor.workshop_id)
     return document

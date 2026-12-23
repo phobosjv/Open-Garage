@@ -22,12 +22,13 @@ from app.contexts.documents.adapters.other_contexts import (
     SqlVehicleDocuments,
 )
 from app.contexts.documents.adapters.repositories import documents_transaction
+from app.contexts.documents.application.annotations import Annotations
 from app.contexts.documents.application.documents import Documents
 from app.contexts.documents.application.uploads import Uploads
 from app.contexts.documents.domain.settings import DocumentSettings
 from app.contexts.documents.ports.files import DocumentFiles
 from app.contexts.documents.ports.repositories import DocumentsTransaction
-from app.contexts.identity.adapters.repositories import identity_transaction
+from app.contexts.identity.adapters.repositories import SqlAuthorNames, identity_transaction
 from app.contexts.identity.adapters.security import Argon2PasswordHasher, hmac_fingerprint
 from app.contexts.identity.application.access import Access
 from app.contexts.identity.application.admin_accounts import AdminAccounts
@@ -173,12 +174,16 @@ class Container:
     @cached_property
     def documents_transaction(self) -> DocumentsTransaction:
         return documents_transaction(
-            partial(unit_of_work, self.session_factory), branch_of=SqlCategoryBranch
+            partial(unit_of_work, self.session_factory),
+            branch_of=SqlCategoryBranch,
+            authors_of=SqlAuthorNames,
         )
 
     @cached_property
     def documents_reading(self) -> DocumentsTransaction:
-        return documents_transaction(self.session_factory, branch_of=SqlCategoryBranch)
+        return documents_transaction(
+            self.session_factory, branch_of=SqlCategoryBranch, authors_of=SqlAuthorNames
+        )
 
     @cached_property
     def document_files(self) -> DocumentFiles:
@@ -191,6 +196,12 @@ class Container:
             read=self.documents_reading,
             files=self.document_files,
             clock=self.clock,
+        )
+
+    @cached_property
+    def annotations(self) -> Annotations:
+        return Annotations(
+            write=self.documents_transaction, read=self.documents_reading, clock=self.clock
         )
 
     @cached_property

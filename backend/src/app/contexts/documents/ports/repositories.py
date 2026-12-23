@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol
@@ -90,6 +90,12 @@ class CategoryBranch(Protocol):
         """Vacio si no existe."""
 
 
+class AuthorNames(Protocol):
+    """Como se llama cada cuenta. Son de `identity`: aqui solo se muestran."""
+
+    def of(self, account_ids: Collection[str]) -> Mapping[str, str]: ...
+
+
 class DocumentsStore(Protocol):
     """Todo dentro de una misma transaccion (DATA-R009)."""
 
@@ -97,6 +103,7 @@ class DocumentsStore(Protocol):
     annotations: AnnotationRepository
     settings: SettingsRepository
     branch: CategoryBranch
+    authors: AuthorNames
     audit: AuditLog
 
 

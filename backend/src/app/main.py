@@ -13,6 +13,7 @@ from fastapi import APIRouter, FastAPI
 from app.config import Settings, get_settings
 from app.container import Container
 from app.contexts.customers.adapters.routes import create_customers_router
+from app.contexts.documents.adapters.annotation_routes import create_annotations_router
 from app.contexts.documents.adapters.document_routes import create_documents_router
 from app.contexts.documents.adapters.upload_routes import (
     create_document_settings_router,
@@ -84,5 +85,6 @@ def _protected_routes(container: Container) -> APIRouter:
     router.include_router(create_customers_router(container.customers))
     router.include_router(create_documents_router(container.documents))
     router.include_router(create_uploads_router(container.uploads))
+    router.include_router(create_annotations_router(container.annotations))
     router.include_router(create_document_settings_router(container.uploads))
     return router

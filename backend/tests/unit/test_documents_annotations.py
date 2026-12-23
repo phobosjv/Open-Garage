@@ -7,7 +7,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from app.contexts.documents.domain.annotation import Annotation, AnnotationChanges
-from app.shared.errors import ValidationError
+from app.shared.errors import PermissionDeniedError, ValidationError
+from app.shared.principal import Principal, Role
 
 NOW = datetime(2026, 12, 23, tzinfo=UTC)
 LATER = NOW + timedelta(days=1)
@@ -74,3 +75,30 @@ def test_text_is_not_shown_in_a_log() -> None:
     """AC-216."""
     assert TORQUE.id in repr(TORQUE)
     assert "90 Nm" not in repr(TORQUE)
+
+
+@pytest.mark.parametrize(
+    ("account", "role", "can_change", "can_delete"),
+    [
+        ("lola", Role.USER, True, True),
+        ("luis", Role.USER, False, False),
+        ("paco", Role.OWNER, False, True),
+        ("ana", Role.ADMIN, False, True),
+    ],
+)
+def test_who_changes_and_deletes_it(
+    account: str, role: Role, can_change: bool, can_delete: bool
+) -> None:
+    """AC-014 y AC-212 (DOC-R015)."""
+    actor = Principal(account, "taller-a", role)
+    assert TORQUE.is_written_by(actor) is (account == "lola")
+
+    for action, is_allowed in (
+        (TORQUE.ensure_changeable_by, can_change),
+        (TORQUE.ensure_deletable_by, can_delete),
+    ):
+        if is_allowed:
+            action(actor)
+        else:
+            with pytest.raises(PermissionDeniedError):
+                action(actor)

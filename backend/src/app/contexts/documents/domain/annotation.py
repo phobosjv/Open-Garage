@@ -6,8 +6,9 @@ from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import NotRequired, TypedDict, Unpack
 
-from app.shared.errors import NotFoundError, ValidationError
+from app.shared.errors import NotFoundError, PermissionDeniedError, ValidationError
 from app.shared.ids import new_id
+from app.shared.principal import Principal, Role
 
 MAX_TEXT_LENGTH = 4_000
 MAX_PAGE = 99_999
@@ -77,6 +78,18 @@ class Annotation:
             created_at=now,
             **data,
         )._checked()
+
+    def is_written_by(self, actor: Principal) -> bool:
+        return self.author_id == actor.account_id
+
+    def ensure_changeable_by(self, actor: Principal) -> None:
+        """Ni el responsable: pareceria escrito por otra persona (DOC-R015)."""
+        if not self.is_written_by(actor):
+            raise PermissionDeniedError
+
+    def ensure_deletable_by(self, actor: Principal) -> None:
+        if not self.is_written_by(actor):
+            actor.require_role(Role.OWNER, Role.ADMIN)
 
     def changed(self, changes: AnnotationChanges, now: datetime) -> Annotation:
         """Si queda igual, no cuenta como modificada."""

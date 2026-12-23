@@ -21,7 +21,7 @@ bloque de respuesta obligatorio previo. Ver `CLAUDE.md`, sección 10.
 | E3 | [taxonomy](taxonomy_spec.md) (categorías) | implementado |
 | E4 | [vehicles](vehicles_spec.md) (modelos y coches) | implementado |
 | E18 | [customers](customers_spec.md) (clientes y sus coches) | implementado |
-| E5 | [documents](documents_spec.md) (privados y compartidos, anotaciones) | en curso |
+| E5 | [documents](documents_spec.md) (privados y compartidos, anotaciones) | implementado |
 | E6 | jobs | pendiente |
 | E7 | ingestion (extracción, OCR, indexado) | pendiente |
 | E8 | search | pendiente |

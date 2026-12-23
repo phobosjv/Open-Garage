@@ -38,6 +38,7 @@ from app.contexts.documents.domain.document import (
 from app.contexts.documents.domain.settings import DocumentSettings
 from app.contexts.documents.ports.repositories import (
     AnnotationRepository,
+    AuthorNames,
     CategoryBranch,
     DocumentFilters,
     DocumentRepository,
@@ -297,17 +298,21 @@ class SqlSettingsRepository:
 
 
 class SqlDocumentsStore:
-    def __init__(self, db: DbSession, branch: CategoryBranch) -> None:
+    def __init__(self, db: DbSession, branch: CategoryBranch, authors: AuthorNames) -> None:
         self.documents: DocumentRepository = SqlDocumentRepository(db)
         self.annotations: AnnotationRepository = SqlAnnotationRepository(db)
         self.settings: SettingsRepository = SqlSettingsRepository(db)
         self.branch = branch
+        self.authors = authors
         self.audit: AuditLog = SqlAuditLog(db)
 
 
 def documents_transaction(
     open_session: Callable[[], AbstractContextManager[DbSession]],
     branch_of: Callable[[DbSession], CategoryBranch],
+    authors_of: Callable[[DbSession], AuthorNames],
 ) -> DocumentsTransaction:
-    """Las categorias las pone `container.py`: este contexto no puede importarlas (ARCH-R002)."""
-    return store_transaction(open_session, lambda db: SqlDocumentsStore(db, branch_of(db)))
+    """Lo de otros contextos lo pone `container.py`: aqui no se puede importar (ARCH-R002)."""
+    return store_transaction(
+        open_session, lambda db: SqlDocumentsStore(db, branch_of(db), authors_of(db))
+    )
