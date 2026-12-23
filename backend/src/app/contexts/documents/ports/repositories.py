@@ -11,6 +11,7 @@ from app.contexts.documents.domain.annotation import Annotation
 from app.contexts.documents.domain.document import Document, DocumentKind, StoredFile
 from app.contexts.documents.domain.settings import DocumentSettings
 from app.shared.audit import AuditLog
+from app.shared.events import EventPublisher
 from app.shared.pagination import Page, PagedResult
 
 
@@ -105,6 +106,7 @@ class DocumentsStore(Protocol):
     branch: CategoryBranch
     authors: AuthorNames
     audit: AuditLog
+    events: EventPublisher
 
 
 DocumentsTransaction = Callable[[], AbstractContextManager[DocumentsStore]]

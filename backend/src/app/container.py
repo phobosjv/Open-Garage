@@ -25,6 +25,7 @@ from app.contexts.documents.adapters.repositories import documents_transaction
 from app.contexts.documents.application.annotations import Annotations
 from app.contexts.documents.application.documents import Documents
 from app.contexts.documents.application.uploads import Uploads
+from app.contexts.documents.domain.events import DocumentIngested
 from app.contexts.documents.domain.settings import DocumentSettings
 from app.contexts.documents.ports.files import DocumentFiles
 from app.contexts.documents.ports.repositories import DocumentsTransaction
@@ -35,6 +36,9 @@ from app.contexts.identity.application.admin_accounts import AdminAccounts
 from app.contexts.identity.application.management import Accounts, Workshops
 from app.contexts.identity.ports.repositories import IdentityTransaction
 from app.contexts.identity.ports.security import Fingerprint, PasswordHasher
+from app.contexts.jobs.adapters.repositories import SqlJobRepository, jobs_transaction
+from app.contexts.jobs.application.new_documents import enqueue_new_document
+from app.contexts.jobs.ports.repositories import JobsTransaction
 from app.contexts.taxonomy.adapters.repositories import SqlCategoryBranch, taxonomy_transaction
 from app.contexts.taxonomy.application.categories import Categories
 from app.contexts.taxonomy.ports.repositories import TaxonomyTransaction
@@ -48,6 +52,18 @@ from app.contexts.vehicles.ports.repositories import VehiclesTransaction
 from app.platform.db import create_db_engine, create_session_factory, unit_of_work
 from app.platform.filestore import FileStore
 from app.shared.clock import Clock, utc_now
+from app.shared.events import EventBus, EventPublisher
+
+
+def _document_events(session: Session) -> EventPublisher:
+    """Quien atiende a `documents`, dentro de la misma transaccion (ARCH-R010)."""
+    bus = EventBus()
+    jobs = SqlJobRepository(session)
+    bus.subscribe(
+        DocumentIngested,
+        lambda event: enqueue_new_document(jobs, event.document_id, event.occurred_at),
+    )
+    return bus
 
 
 class Container:
@@ -201,12 +217,16 @@ class Container:
             partial(unit_of_work, self.session_factory),
             branch_of=SqlCategoryBranch,
             authors_of=SqlAuthorNames,
+            events_of=_document_events,
         )
 
     @cached_property
     def documents_reading(self) -> DocumentsTransaction:
         return documents_transaction(
-            self.session_factory, branch_of=SqlCategoryBranch, authors_of=SqlAuthorNames
+            self.session_factory,
+            branch_of=SqlCategoryBranch,
+            authors_of=SqlAuthorNames,
+            events_of=_document_events,
         )
 
     @cached_property
@@ -237,3 +257,11 @@ class Container:
             clock=self.clock,
             default_settings=DocumentSettings(self.settings.max_upload_mb),
         )
+
+    @cached_property
+    def jobs_transaction(self) -> JobsTransaction:
+        return jobs_transaction(partial(unit_of_work, self.session_factory))
+
+    @cached_property
+    def jobs_reading(self) -> JobsTransaction:
+        return jobs_transaction(self.session_factory)

@@ -10,6 +10,7 @@ from app.contexts.documents.domain.document import (
     NewDocument,
     RepeatedFileError,
 )
+from app.contexts.documents.domain.events import DocumentIngested
 from app.contexts.documents.domain.settings import (
     MIN_FREE_BYTES,
     DocumentSettings,
@@ -73,12 +74,14 @@ class Uploads:
         file_format = self._files.identify(content, data["original_name"])
         stored = self._files.save(content, file_format)
         try:
-            document = Document.create(actor.workshop_id, stored, self._clock(), **data)
+            now = self._clock()
+            document = Document.create(actor.workshop_id, stored, now, **data)
             with self._write() as store:
                 same = store.documents.find_same_file(actor.workshop_id, stored.content_hash)
                 if same is not None:
                     raise RepeatedFileError(same, actor.workshop_id)
                 document = store.documents.add(document)
+                store.events.publish(DocumentIngested(document_id=document.id, occurred_at=now))
         except Exception:
             self._files.delete(stored)
             raise

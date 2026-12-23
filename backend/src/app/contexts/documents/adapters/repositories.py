@@ -48,6 +48,7 @@ from app.contexts.documents.ports.repositories import (
 from app.platform.audit import SqlAuditLog
 from app.platform.db import fetch_page, rejection_as, store_transaction
 from app.shared.audit import AuditLog
+from app.shared.events import EventPublisher
 from app.shared.pagination import Page, PagedResult
 
 _FOREIGN_KEY = "FOREIGN KEY constraint failed"
@@ -298,21 +299,30 @@ class SqlSettingsRepository:
 
 
 class SqlDocumentsStore:
-    def __init__(self, db: DbSession, branch: CategoryBranch, authors: AuthorNames) -> None:
+    def __init__(
+        self,
+        db: DbSession,
+        branch: CategoryBranch,
+        authors: AuthorNames,
+        events: EventPublisher,
+    ) -> None:
         self.documents: DocumentRepository = SqlDocumentRepository(db)
         self.annotations: AnnotationRepository = SqlAnnotationRepository(db)
         self.settings: SettingsRepository = SqlSettingsRepository(db)
         self.branch = branch
         self.authors = authors
         self.audit: AuditLog = SqlAuditLog(db)
+        self.events = events
 
 
 def documents_transaction(
     open_session: Callable[[], AbstractContextManager[DbSession]],
     branch_of: Callable[[DbSession], CategoryBranch],
     authors_of: Callable[[DbSession], AuthorNames],
+    events_of: Callable[[DbSession], EventPublisher],
 ) -> DocumentsTransaction:
     """Lo de otros contextos lo pone `container.py`: aqui no se puede importar (ARCH-R002)."""
     return store_transaction(
-        open_session, lambda db: SqlDocumentsStore(db, branch_of(db), authors_of(db))
+        open_session,
+        lambda db: SqlDocumentsStore(db, branch_of(db), authors_of(db), events_of(db)),
     )

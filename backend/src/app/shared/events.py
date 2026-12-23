@@ -10,7 +10,7 @@ from collections import defaultdict
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import ClassVar
+from typing import ClassVar, Protocol, cast
 
 
 @dataclass(frozen=True)
@@ -24,14 +24,26 @@ class DomainEvent:
 Handler = Callable[[DomainEvent], None]
 
 
+class EventPublisher(Protocol):
+    """Lo unico que ve quien avisa."""
+
+    def publish(self, event: DomainEvent) -> None: ...
+
+
 class EventBus:
-    """Bus sincrono en memoria."""
+    """Bus sincrono en memoria.
+
+    Cada transaccion tiene el suyo: quien atiende un evento escribe en ella (ARCH-R010).
+    """
 
     def __init__(self) -> None:
         self._handlers: dict[type[DomainEvent], list[Handler]] = defaultdict(list)
 
-    def subscribe(self, event_type: type[DomainEvent], handler: Handler) -> None:
-        self._handlers[event_type].append(handler)
+    def subscribe[Event: DomainEvent](
+        self, event_type: type[Event], handler: Callable[[Event], None]
+    ) -> None:
+        # `publish` solo le pasa eventos de ese tipo, y eso no lo puede saber el compilador.
+        self._handlers[event_type].append(cast(Handler, handler))
 
     def publish(self, event: DomainEvent) -> None:
         for handler in self._handlers[type(event)]:

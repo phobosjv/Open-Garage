@@ -106,7 +106,8 @@ Quien hace un trabajo largo consulta `stop_requested` a menudo: el worker tiene 
 Repite estos pasos:
 
 1. Si hay un trabajo en curso, se interrumpió: lo devuelve a la cola, o lo da por fallido si ya no
-   le quedan intentos.
+   le quedan intentos. Espera lo mismo que tras un fallo: si es ese documento el que tumba el
+   worker, los demás pasan antes.
 2. Toma el siguiente, en una transacción corta.
 3. Lo hace, sin transacción.
 4. Anota el resultado, en otra transacción corta.
@@ -127,7 +128,7 @@ Sin ningún `JobHandler` instalado, que es como queda E6, no toma nada.
 | | `state` | TEXT | No | `pending`, `running`, `done` o `failed`. Un índice único impide que haya dos `running` |
 | | `priority` | INTEGER | No | 0, lo que se acaba de subir. 1, lo demás |
 | | `attempts` | INTEGER | No | De 0 a 4 |
-| | `reason` | TEXT | Sí | El motivo del último fallo |
+| | `reason` | TEXT | Sí | El motivo del último fallo. Obligatorio si está fallido |
 | | `due_at` | DATETIME | No | UTC. No se toma antes. También ordena la cola |
 | | `created_at` | DATETIME | No | UTC |
 | | `started_at`, `finished_at` | DATETIME | Sí | UTC. Del último intento |
