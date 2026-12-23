@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 import re
-import unicodedata
 
 from app.shared.errors import ValidationError
+from app.shared.text import plain
 
 FIRST_YEAR = 1950
 
@@ -19,9 +19,7 @@ def comparable(text: str) -> str:
 
     El `+` se conserva porque distingue modelos: el 206+ no es el 206.
     """
-    decomposed = unicodedata.normalize("NFKD", text)
-    plain = "".join(char for char in decomposed if not unicodedata.combining(char))
-    return re.sub(r"[^a-z0-9+]", "", plain.lower())
+    return re.sub(r"[^a-z0-9+]", "", plain(text))
 
 
 def valid_text(text: str, field: str, label: str, max_length: int) -> str:

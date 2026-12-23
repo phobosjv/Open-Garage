@@ -6,12 +6,12 @@ Casi todas las reglas dependen de las demas categorias, asi que los cambios se p
 from __future__ import annotations
 
 import re
-import unicodedata
 from collections.abc import Iterable
 from dataclasses import dataclass, replace
 
 from app.shared.errors import ConflictError, NotFoundError, ValidationError
 from app.shared.ids import new_id
+from app.shared.text import plain
 
 MAX_NAME_LENGTH = 60
 MAX_LEVELS = 3
@@ -36,9 +36,7 @@ def _invalid_destination(message: str) -> ValidationError:
 
 
 def _slugify(name: str) -> str:
-    decomposed = unicodedata.normalize("NFKD", name)
-    plain = "".join(char for char in decomposed if not unicodedata.combining(char))
-    return "-".join(re.findall(r"[a-z0-9]+", plain.lower()))
+    return "-".join(re.findall(r"[a-z0-9]+", plain(name)))
 
 
 def _valid_name(text: str) -> str:
