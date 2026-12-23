@@ -803,7 +803,7 @@
         "tags": [
           "categorías"
         ],
-        "summary": "Borrar una categoría vacía",
+        "summary": "Borrar una categoría, pasando sus documentos a otra",
         "operationId": "delete_category_api_v1_categories__category_id__delete",
         "security": [
           {
@@ -818,6 +818,22 @@
             "schema": {
               "type": "string",
               "title": "Category Id"
+            }
+          },
+          {
+            "name": "replacement_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Replacement Id"
             }
           }
         ],
@@ -1154,7 +1170,7 @@
         "tags": [
           "vehículos"
         ],
-        "summary": "Borrar un modelo, pasando sus coches a otro",
+        "summary": "Borrar un modelo, pasando sus coches y documentos a otro",
         "operationId": "delete_model_api_v1_vehicle_models__model_id__delete",
         "security": [
           {

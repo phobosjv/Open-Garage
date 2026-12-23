@@ -52,10 +52,15 @@ class Categories:
                 store.audit.record(self._entry(action, category_id, actor))
         return after
 
-    def delete(self, actor: Principal, category_id: str) -> None:
+    def delete(self, actor: Principal, category_id: str, replacement_id: str | None = None) -> None:
+        """No dice si habia documentos que pasar: pueden ser de otros talleres (WKS-R005)."""
         actor.require_role(Role.ADMIN)
         with self._write() as store:
-            CategoryTree(store.categories.list_all()).ensure_deletable(category_id)
+            tree = CategoryTree(store.categories.list_all())
+            tree.ensure_deletable(category_id)
+            if replacement_id is not None:
+                tree.ensure_can_replace(category_id, replacement_id)
+                store.documents.move(category_id, replacement_id)
             store.categories.delete(category_id)
             store.audit.record(self._entry("category.deleted", category_id, actor))
 

@@ -230,3 +230,49 @@ def test_annotations_never_leave_the_workshop(
             store.annotations.delete(north.id, note.id)
 
     assert saved() == before
+
+
+def test_releasing_a_car_of_another_workshop_does_nothing(
+    container: Container, shelves: tuple[Shelf, Shelf], saved: Saved
+) -> None:
+    before = saved()
+    north, south = shelves
+
+    with container.vehicles_transaction() as store:
+        store.documents.release_unit(north.garage.id, south.garage.red)
+
+    assert saved() == before
+
+
+def test_links_of_others_do_not_count_when_a_car_is_deleted(
+    container: Container, documents: DocumentsTransaction, shelves: tuple[Shelf, Shelf]
+) -> None:
+    """DOC-R013: de lo que dejo de compartirse no se nota que otro taller lo usaba (WKS-R004)."""
+    north, south = shelves[0].garage, shelves[1].garage
+    category = shelves[1].private.category_id
+    of_red, of_blue = (
+        a_document(south, category, content, vehicle_ids=[south.red]) for content in ("uno", "dos")
+    )
+    save(documents, of_red, of_blue)
+    with documents() as store:
+        for document, car in ((of_red, north.red), (of_blue, north.blue)):
+            store.documents.update(document.shared())
+            store.documents.link_vehicle(north.id, document.id, car)
+            store.documents.update(document)
+
+    # Que otro taller elimine su coche no manda a la papelera lo que no es suyo.
+    with container.vehicles_transaction() as vehicles:
+        vehicles.documents.release_unit(north.id, north.red)
+    with documents() as store:
+        assert store.documents.get(south.id, of_red.id) == of_red
+
+    with container.vehicles_transaction() as vehicles:
+        vehicles.documents.release_unit(south.id, south.red)
+    with documents() as store:
+        for document in (of_red, of_blue):
+            trashed = replace(document, vehicle_ids=(), is_trashed=True)
+            assert store.documents.get(south.id, document.id) == trashed
+        # Si se vuelve a compartir, el otro taller recupera su vinculo (DOC-R010).
+        store.documents.update(of_blue.shared())
+        again = store.documents.get(north.id, of_blue.id)
+        assert again is not None and again.vehicle_ids == (north.blue,)

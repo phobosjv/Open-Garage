@@ -20,6 +20,7 @@ from app.contexts.taxonomy.domain.category import (
     CategoryNotFoundError,
 )
 from app.contexts.taxonomy.ports.repositories import (
+    CategoryDocuments,
     CategoryRepository,
     TaxonomyTransaction,
 )
@@ -35,7 +36,11 @@ def _name_is_free() -> AbstractContextManager[None]:
 
 
 def _is_unused() -> AbstractContextManager[None]:
-    error = ConflictError("No se puede borrar: la categoría se está usando")
+    """Las subcategorias ya las ha descartado el dominio, asi que solo quedan los documentos."""
+    error = ConflictError(
+        "Hay documentos en esta categoría. Elige otra para ellos antes de borrarla",
+        {"fields": ["replacement_id"]},
+    )
     return rejection_as(error, "FOREIGN KEY constraint failed")
 
 
@@ -100,12 +105,15 @@ class SqlCategoryRepository:
 
 
 class SqlTaxonomyStore:
-    def __init__(self, db: DbSession) -> None:
+    def __init__(self, db: DbSession, documents: CategoryDocuments) -> None:
         self.categories: CategoryRepository = SqlCategoryRepository(db)
+        self.documents = documents
         self.audit: AuditLog = SqlAuditLog(db)
 
 
 def taxonomy_transaction(
     open_session: Callable[[], AbstractContextManager[DbSession]],
+    documents_of: Callable[[DbSession], CategoryDocuments],
 ) -> TaxonomyTransaction:
-    return store_transaction(open_session, SqlTaxonomyStore)
+    """Los documentos los pone `container.py`: este contexto no puede importarlos (ARCH-R002)."""
+    return store_transaction(open_session, lambda db: SqlTaxonomyStore(db, documents_of(db)))

@@ -274,7 +274,7 @@ VehiclesTransaction = Callable[[], AbstractContextManager[VehiclesStore]]
 | `add` y `update` de coches | `ConflictError` si el VIN está ocupado en el taller, y `ValidationError` si el modelo no existe, o si el cliente no existe o es de otro taller |
 | `update`, y `delete` de coches | `NotFoundError` si no existe. En un coche, también si es de otro taller |
 | `replace_model` | Solo estas dos operaciones cambian coches y documentos de varios talleres. No devuelven nada, ni siquiera cuántos han cambiado |
-| `release_unit` | Desvincula el coche de todos sus documentos. Los privados que se quedan sin ningún otro coche ni modelo van a la papelera |
+| `release_unit` | Desvincula el coche de todos sus documentos. Los privados del taller que se quedan sin ningún otro coche suyo ni modelo van a la papelera |
 | `VehiclesTransaction` | Hay dos: una para escribir y otra solo para leer |
 
 Un adaptador de este módulo cumple también `CustomerVehicles`, el puerto de

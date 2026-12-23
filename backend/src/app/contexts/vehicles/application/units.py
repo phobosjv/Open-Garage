@@ -70,6 +70,7 @@ class Units:
         workshop_id = actor.workshop_id
         with self._write() as store:
             _existing(store, actor, unit_id).ensure_deletable()
+            store.documents.release_unit(workshop_id, unit_id)
             store.units.delete(workshop_id, unit_id)
             store.audit.record(
                 AuditEntry(

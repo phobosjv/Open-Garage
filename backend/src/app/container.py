@@ -16,6 +16,10 @@ from app.config import Settings
 from app.contexts.customers.adapters.repositories import customers_transaction
 from app.contexts.customers.application.customers import Customers
 from app.contexts.customers.ports.repositories import CustomersTransaction
+from app.contexts.documents.adapters.other_contexts import (
+    SqlCategoryDocuments,
+    SqlVehicleDocuments,
+)
 from app.contexts.documents.adapters.repositories import documents_transaction
 from app.contexts.documents.ports.repositories import DocumentsTransaction
 from app.contexts.identity.adapters.repositories import identity_transaction
@@ -112,11 +116,13 @@ class Container:
 
     @cached_property
     def taxonomy_transaction(self) -> TaxonomyTransaction:
-        return taxonomy_transaction(partial(unit_of_work, self.session_factory))
+        return taxonomy_transaction(
+            partial(unit_of_work, self.session_factory), documents_of=SqlCategoryDocuments
+        )
 
     @cached_property
     def taxonomy_reading(self) -> TaxonomyTransaction:
-        return taxonomy_transaction(self.session_factory)
+        return taxonomy_transaction(self.session_factory, documents_of=SqlCategoryDocuments)
 
     @cached_property
     def categories(self) -> Categories:
@@ -126,11 +132,13 @@ class Container:
 
     @cached_property
     def vehicles_transaction(self) -> VehiclesTransaction:
-        return vehicles_transaction(partial(unit_of_work, self.session_factory))
+        return vehicles_transaction(
+            partial(unit_of_work, self.session_factory), documents_of=SqlVehicleDocuments
+        )
 
     @cached_property
     def vehicles_reading(self) -> VehiclesTransaction:
-        return vehicles_transaction(self.session_factory)
+        return vehicles_transaction(self.session_factory, documents_of=SqlVehicleDocuments)
 
     @cached_property
     def vehicle_models(self) -> Models:

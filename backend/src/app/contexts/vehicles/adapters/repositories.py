@@ -33,6 +33,7 @@ from app.contexts.vehicles.ports.repositories import (
     ModelFilters,
     ModelReplacement,
     UnitFilters,
+    VehicleDocuments,
     VehicleModelRepository,
     VehiclesTransaction,
     VehicleUnitRepository,
@@ -44,14 +45,6 @@ from app.shared.errors import ConflictError
 from app.shared.pagination import Page, PagedResult
 
 _FOREIGN_KEY = "FOREIGN KEY constraint failed"
-
-
-def _is_unused() -> AbstractContextManager[None]:
-    error = ConflictError(
-        "Hay coches de este modelo. Elige otro para ellos antes de borrarlo",
-        {"fields": ["replacement_id"]},
-    )
-    return rejection_as(error, _FOREIGN_KEY)
 
 
 def _model_is_new() -> AbstractContextManager[None]:
@@ -166,10 +159,19 @@ class SqlVehicleModelRepository:
 
     def delete(self, model_id: str) -> None:
         query = sa.delete(VehicleModelRow).where(VehicleModelRow.id == model_id)
-        with _is_unused():
+        with rejection_as(self._in_use(model_id), _FOREIGN_KEY):
             deleted = self._db.scalar(query.returning(VehicleModelRow.id))
         if deleted is None:
             raise ModelNotFoundError
+
+    def _in_use(self, model_id: str) -> ConflictError:
+        """SQLite no dice que clave ajena ha fallado: si no hay coches, son documentos."""
+        cars = sa.exists().where(VehicleUnitRow.model_id == model_id)
+        users = "coches" if self._db.scalar(sa.select(cars)) else "documentos"
+        return ConflictError(
+            f"Hay {users} de este modelo. Elige otro para ellos antes de borrarlo",
+            {"fields": ["replacement_id"]},
+        )
 
     def _find(self, condition: sa.ColumnElement[bool]) -> VehicleModel | None:
         row = self._db.scalar(sa.select(VehicleModelRow).where(condition))
@@ -267,14 +269,17 @@ class SqlCustomerVehicles:
 
 
 class SqlVehiclesStore:
-    def __init__(self, db: DbSession) -> None:
+    def __init__(self, db: DbSession, documents: VehicleDocuments) -> None:
         self.models: VehicleModelRepository = SqlVehicleModelRepository(db)
         self.units: VehicleUnitRepository = SqlVehicleUnitRepository(db)
         self.replacement: ModelReplacement = SqlModelReplacement(db)
+        self.documents = documents
         self.audit: AuditLog = SqlAuditLog(db)
 
 
 def vehicles_transaction(
     open_session: Callable[[], AbstractContextManager[DbSession]],
+    documents_of: Callable[[DbSession], VehicleDocuments],
 ) -> VehiclesTransaction:
-    return store_transaction(open_session, SqlVehiclesStore)
+    """Los documentos los pone `container.py`: este contexto no puede importarlos (ARCH-R002)."""
+    return store_transaction(open_session, lambda db: SqlVehiclesStore(db, documents_of(db)))

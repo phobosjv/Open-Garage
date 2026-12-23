@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
+from functools import partial
 
 import pytest
 
@@ -207,6 +208,23 @@ def test_only_an_empty_category_can_be_deleted() -> None:
     TREE.ensure_deletable("catalogos")
 
     _assert_rejected(lambda: TREE.ensure_deletable("distribucion"), ConflictError, NOT_EMPTY)
+
+
+def test_replacement_is_another_existing_category() -> None:
+    """AC-209: vale cualquiera, tambien una del sistema o de otra rama."""
+    TREE.ensure_can_replace("correas", "frenos")
+    TREE.ensure_can_replace("correas", "llaves-de-vaso")
+
+    for replacement_id, message in (
+        ("correas", "Elige una categoría distinta de la que vas a borrar"),
+        ("nadie", "La categoría elegida no existe"),
+    ):
+        _assert_rejected(
+            partial(TREE.ensure_can_replace, "correas", replacement_id),
+            ValidationError,
+            message,
+            "replacement_id",
+        )
 
 
 @pytest.mark.parametrize(

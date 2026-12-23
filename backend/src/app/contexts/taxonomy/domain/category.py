@@ -35,6 +35,10 @@ def _invalid_destination(message: str) -> ValidationError:
     return ValidationError(message, {"fields": ["parent_id"]})
 
 
+def _invalid_replacement(message: str) -> ValidationError:
+    return ValidationError(message, {"fields": ["replacement_id"]})
+
+
 def _slugify(name: str) -> str:
     return "-".join(re.findall(r"[a-z0-9]+", plain(name)))
 
@@ -110,6 +114,13 @@ class CategoryTree:
             raise ConflictError(_SYSTEM_IS_FIXED)
         if self._children(category_id):
             raise ConflictError("Antes de borrarla, mueve o borra sus subcategorías")
+
+    def ensure_can_replace(self, category_id: str, replacement_id: str) -> None:
+        """Si sirve para recibir los documentos de la que se borra (TAX-R002)."""
+        if replacement_id == category_id:
+            raise _invalid_replacement("Elige una categoría distinta de la que vas a borrar")
+        if replacement_id not in self._by_id:
+            raise _invalid_replacement("La categoría elegida no existe")
 
     def _ensure_fits(self, category_id: str, parent_id: str | None) -> None:
         """Con todo lo que cuelga de ella. Una nueva aun no esta en el arbol: ocupa un nivel."""

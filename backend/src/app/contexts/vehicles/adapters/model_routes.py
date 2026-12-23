@@ -135,7 +135,7 @@ def create_models_router(models: Models) -> APIRouter:
     @router.delete(
         "/{model_id}",
         status_code=HTTPStatus.NO_CONTENT,
-        summary="Borrar un modelo, pasando sus coches a otro",
+        summary="Borrar un modelo, pasando sus coches y documentos a otro",
     )
     def delete_model(actor: _Admin, model_id: str, replacement_id: str | None = None) -> None:
         with fields_in_query():

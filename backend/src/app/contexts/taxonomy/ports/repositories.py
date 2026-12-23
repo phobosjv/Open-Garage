@@ -27,10 +27,18 @@ class CategoryRepository(Protocol):
         """Lanza ConflictError si algo la usa todavia."""
 
 
+class CategoryDocuments(Protocol):
+    """Los documentos de una categoria. Son de `documents`: aqui solo se mueven (ARCH-R002)."""
+
+    def move(self, category_id: str, replacement_id: str) -> None:
+        """Los de todos los talleres, tambien los de las papeleras (TAX-R002)."""
+
+
 class TaxonomyStore(Protocol):
-    """El repositorio y el registro dentro de una misma transaccion (DATA-R009)."""
+    """Todo dentro de una misma transaccion (DATA-R009)."""
 
     categories: CategoryRepository
+    documents: CategoryDocuments
     audit: AuditLog
 
 

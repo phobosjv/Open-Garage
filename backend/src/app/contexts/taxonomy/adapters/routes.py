@@ -22,6 +22,7 @@ from app.platform.http import (
     RequestedPage,
     collection,
     fields_in_body,
+    fields_in_query,
 )
 from app.shared.principal import Principal, Role
 
@@ -84,9 +85,10 @@ def create_categories_router(categories: Categories) -> APIRouter:
     @router.delete(
         "/{category_id}",
         status_code=HTTPStatus.NO_CONTENT,
-        summary="Borrar una categoría vacía",
+        summary="Borrar una categoría, pasando sus documentos a otra",
     )
-    def delete_category(actor: _Admin, category_id: str) -> None:
-        categories.delete(actor, category_id)
+    def delete_category(actor: _Admin, category_id: str, replacement_id: str | None = None) -> None:
+        with fields_in_query():
+            categories.delete(actor, category_id, replacement_id)
 
     return router

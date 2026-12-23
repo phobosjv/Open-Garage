@@ -106,8 +106,10 @@ Aclaraciones:
   documento, y el segundo lo da el responsable. Al eliminarlo se borran también las anotaciones y
   los vínculos de otros talleres, que ya no lo veían. La pantalla avisará de que otros pueden
   haberlo usado, sin decir si es así.
-- **`DOC-R013`.** «Solo suyos» son los que no están vinculados a ningún otro coche ni a ningún
-  modelo. Los compartidos se quedan donde están. Lo que se recupere después no tendrá coche.
+- **`DOC-R013`.** «Solo suyos» son los que no están vinculados a ningún otro coche del taller ni a
+  ningún modelo. Los compartidos se quedan donde están. Lo que se recupere después no tendrá coche.
+  Si otro taller vinculó el documento a un coche suyo mientras estuvo compartido, no cuenta: que no
+  fuera a la papelera revelaría que alguien lo usaba (`WKS-R004`).
 - **`DOC-R014`.** Se mira el contenido, no la extensión (`SEC-R009`). El texto es la excepción:
   no tiene ninguna marca que lo identifique, así que su nombre debe acabar en `.txt`.
 - **`DOC-R015`.** Nadie modifica lo que firma otra persona.

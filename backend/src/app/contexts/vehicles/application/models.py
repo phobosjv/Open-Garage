@@ -72,13 +72,14 @@ class Models:
         return after
 
     def delete(self, actor: Principal, model_id: str, replacement_id: str | None) -> None:
-        """No dice si habia coches que pasar al sustituto: son de otros talleres (WKS-R005)."""
+        """No dice si habia coches o documentos que pasar: son de otros talleres (WKS-R005)."""
         actor.require_role(Role.ADMIN)
         with self._write() as store:
             _existing(store, model_id)
             if replacement_id is not None:
                 _ensure_can_replace(store, model_id, replacement_id)
                 store.replacement.replace_model(model_id, replacement_id)
+                store.documents.replace_model(model_id, replacement_id)
             store.models.delete(model_id)
             store.audit.record(self._entry("vehicle_model.deleted", model_id, actor))
 

@@ -49,7 +49,7 @@ class VehicleModelRepository(Protocol):
         """La escribe asi en todos sus modelos."""
 
     def delete(self, model_id: str) -> None:
-        """Lanza ConflictError si algun coche lo usa todavia (VEH-R007)."""
+        """Lanza ConflictError si algun coche o documento lo usa todavia (VEH-R007)."""
 
 
 class VehicleUnitRepository(Protocol):
@@ -67,7 +67,8 @@ class VehicleUnitRepository(Protocol):
     def find_by_vin(self, workshop_id: str, vin: str) -> VehicleUnit | None: ...
     def add(self, unit: VehicleUnit) -> None: ...
     def update(self, unit: VehicleUnit) -> None: ...
-    def delete(self, workshop_id: str, unit_id: str) -> None: ...
+    def delete(self, workshop_id: str, unit_id: str) -> None:
+        """Antes hay que soltar sus documentos: la base de datos no deja que se queden sin el."""
 
 
 class ModelReplacement(Protocol):
@@ -76,12 +77,23 @@ class ModelReplacement(Protocol):
     def replace_model(self, model_id: str, replacement_id: str) -> None: ...
 
 
+class VehicleDocuments(Protocol):
+    """Los documentos de modelos y coches. Son de `documents`: aqui no se ven (ARCH-R002)."""
+
+    def replace_model(self, model_id: str, replacement_id: str) -> None:
+        """Los de todos los talleres, tambien los de las papeleras (VEH-R007)."""
+
+    def release_unit(self, workshop_id: str, unit_id: str) -> None:
+        """Los deja sin ese coche. A la papelera van los privados que solo eran suyos (DOC-R013)."""
+
+
 class VehiclesStore(Protocol):
     """Los repositorios y el registro dentro de una misma transaccion (DATA-R009)."""
 
     models: VehicleModelRepository
     units: VehicleUnitRepository
     replacement: ModelReplacement
+    documents: VehicleDocuments
     audit: AuditLog
 
 
