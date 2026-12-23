@@ -92,6 +92,24 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
   estaban, sin ese coche.
 - **Y** el primero se puede recuperar, y queda sin coche.
 
+### AC-015 — Poner la foto de portada
+- **Dado** un coche sin foto, y una foto 4:3 de 4.000 × 3.000 píxeles con la ubicación dentro
+- **Cuando** una cuenta de su taller la pone
+- **Entonces** responde 200, y el coche trae `photo_url`, también en la lista.
+- **Y** al pedirla llega un JPG de 1.200 × 900 píxeles, sin la ubicación ni otros datos.
+
+### AC-016 — Cambiar y quitar la foto
+- **Dado** un coche con foto, que puso otra persona del taller
+- **Cuando** un `user` la cambia
+- **Entonces** `photo_url` es otra, se recibe la nueva y la anterior ya no está en el disco.
+- **Y** al quitarla, `photo_url` es `null`, pedirla responde 404 y no queda ninguna en el disco.
+
+### AC-017 — La foto acompaña al coche
+- **Dado** un coche con foto
+- **Cuando** se modifica, se archiva y se recupera
+- **Entonces** conserva su foto.
+- **Y** cuando el `owner` lo elimina, su foto desaparece del disco.
+
 ## Casos límite
 
 ### AC-101 — Modelos que parecen distintos
@@ -167,6 +185,31 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
 - **Dado** varios modelos
 - **Cuando** se busca «%», «_» o unas comillas
 - **Entonces** responde 200: se tratan como signos, no como comodines.
+
+### AC-115 — Foto girada
+- **Dado** una foto guardada en vertical, que indica que hay que girarla y queda en 4:3
+- **Cuando** se pone de portada
+- **Entonces** se admite, y se recibe derecha.
+
+### AC-116 — Proporción casi exacta y foto pequeña
+- **Dado** una foto de 4.000 × 2.992 y otra de 400 × 300 píxeles
+- **Cuando** se ponen de portada
+- **Entonces** la primera queda en 1.200 × 900, sin deformarse, y la segunda en 400 × 300.
+
+### AC-117 — Colores
+- **Dado** una foto en blanco y negro, otra en CMYK y otra con el perfil de color de un móvil
+- **Cuando** se ponen de portada
+- **Entonces** las tres se ven con sus colores.
+
+### AC-118 — Dos cambios de foto a la vez
+- **Dado** un coche con foto
+- **Cuando** dos personas la cambian a la vez
+- **Entonces** queda una de las dos, y en el disco no sobra ninguna.
+
+### AC-119 — Quitar una foto que no hay
+- **Dado** un coche sin foto
+- **Cuando** se quita
+- **Entonces** responde 204 y no cambia nada.
 
 ## Casos de error
 
@@ -253,6 +296,42 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
 - **Cuando** se borra
 - **Entonces** responde 500, y los documentos conservan sus vínculos y siguen fuera de la papelera.
 
+### AC-216 — Foto que no se admite
+- **Dado** un coche con foto
+- **Cuando** se envía un cuerpo vacío, un PNG o un texto llamado JPG, un JPG cortado, uno cuadrado,
+  uno en vertical o uno con un lado de 4.101 píxeles
+- **Entonces** responde 422, nombra `body` y dice qué falla.
+- **Y** el coche conserva la foto que tenía y en el disco no queda nada nuevo.
+
+### AC-217 — Foto demasiado pesada
+- **Dado** una foto de más de 1 MB
+- **Cuando** se envía a la API, diga o no la petición cuánto ocupa
+- **Entonces** responde 413 sin leerla entera, y no guarda nada.
+
+### AC-218 — Fotos de otro taller
+- **Dado** un coche con foto en otro taller
+- **Cuando** un `user`, un `owner` o el `admin` la pide, la cambia o la quita, también con su
+  dirección completa
+- **Entonces** responde 404, igual que con un coche que no existe, y la foto sigue donde estaba.
+- **Y** sin sesión responde 401.
+
+### AC-219 — Si falla, no se pierde la foto
+- **Dado** un coche con foto
+- **Cuando** se cambia y falla la base de datos, o no queda espacio en el disco
+- **Entonces** responde 500 o 507, se sigue viendo la foto anterior y no sobra ningún fichero.
+- **Y** lo mismo si falla la anotación al eliminar el coche: conserva su foto.
+
+### AC-220 — Foto preparada para agotar la memoria
+- **Dado** un PNG, un WebP y un JPG de menos de 1 MB y más de 50 megapíxeles
+- **Cuando** se envían
+- **Entonces** responde 422 sin llegar a descomprimirlos.
+
+### AC-221 — La foto no deja rastro
+- **Dado** una foto de un coche con matrícula y alias
+- **Cuando** se pone, se pide y se quita
+- **Entonces** los registros no dicen nada de su contenido, y el nombre del fichero en el disco no
+  lleva la matrícula, el alias ni el identificador del coche.
+
 ## Degradación
 
 ### AC-301 — Sin IA y sin internet
@@ -265,8 +344,8 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
 | Criterios | Dónde |
 |---|---|
 | Validaciones, comparación de nombres y motorización | `backend/tests/unit/`, sin base de datos (`TEST-R003`) |
-| AC-001 a AC-301 | `backend/tests/integration/`, con SQLite real |
-| AC-107, AC-202, AC-203 y AC-212 | Además, prueba de aislamiento del repositorio con dos talleres (`TEST-R010`) |
+| AC-001 a AC-301 | `backend/tests/integration/`, con SQLite real y un almacén temporal |
+| AC-107, AC-202, AC-203, AC-212 y AC-218 | Además, prueba de aislamiento del repositorio con dos talleres (`TEST-R010`) |
 
 ## Trazabilidad
 
@@ -280,11 +359,14 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
 | `VEH-R006` | AC-011, AC-101, AC-103, AC-104, AC-111 |
 | `VEH-R007` | AC-009, AC-010, AC-013, AC-204, AC-214 |
 | `VEH-R008` | AC-005, AC-012, AC-108, AC-212 |
+| `VEH-R009` | AC-015, AC-016, AC-017, AC-118, AC-119, AC-218, AC-219 |
+| `VEH-R010` | AC-015, AC-115, AC-116, AC-117, AC-216, AC-220 |
 | `DOC-R013` | AC-014 |
-| `WKS-R001` a `WKS-R005` | AC-107, AC-202, AC-203, AC-204, AC-212 |
+| `WKS-R001` a `WKS-R005` | AC-107, AC-202, AC-203, AC-204, AC-212, AC-218 |
 | `API-R001` | AC-004, AC-207, AC-208 |
 | `API-R003` | AC-205, AC-206 |
 | `API-R004` | AC-006, AC-007, AC-112, AC-114 |
 | `ARCH-R008` | AC-301 |
-| `DATA-R002` | AC-206, AC-211 |
+| `API-R005` | AC-216, AC-217 |
+| `DATA-R002` | AC-206, AC-211, AC-221 |
 | `DATA-R009` | AC-012, AC-110, AC-209, AC-210, AC-213, AC-215 |

@@ -91,7 +91,7 @@ vacía. No hay búsqueda por texto hasta E8.
 
 ### `POST /api/v1/documents`
 
-Subir un documento. Es la única ruta que no recibe JSON: usa `multipart/form-data`.
+Subir un documento. No recibe JSON, sino `multipart/form-data`.
 
 | Campo | Obligatorio | Notas |
 |---|---|---|

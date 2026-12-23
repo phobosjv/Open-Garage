@@ -18,6 +18,7 @@ documentación técnica. Los **coches** son los de cada taller, y solo los ve es
 - Consultar las marcas que ya existen, para no escribir la misma de dos formas.
 - Dar de alta, consultar, modificar, archivar y recuperar los coches del propio taller.
 - Desde E18, asociar un coche a un cliente y eliminar para siempre uno archivado.
+- Una foto de portada en cada coche, para reconocerlo de un vistazo.
 - Lista de partida con marcas y modelos habituales.
 
 ## Fuera de alcance
@@ -26,6 +27,8 @@ documentación técnica. Los **coches** son los de cada taller, y solo los ve es
 - La ficha del cliente: es de [`customers`](customers_spec.md).
 - Asociar un documento a un modelo o a un coche: es de [`documents`](documents_spec.md).
 - Obtener los datos a partir del VIN: es de `sources`.
+- Varias fotos por coche. Las de una avería o una reparación son documentos (`DOC-R014`).
+- Foto en los modelos: son comunes, y la portada es de un coche concreto.
 - Historial de kilómetros e intervenciones (Fase 2).
 
 ## Entidades y ciclo de vida
@@ -60,6 +63,8 @@ documento que sirva para ambos se vinculará a los dos (`DOC-R002`).
 | `VEH-R006` | No hay dos modelos iguales, ni una marca escrita de dos formas. No cuentan las mayúsculas, las tildes, los espacios ni los signos, salvo el `+`. |
 | `VEH-R007` | Un modelo con coches o documentos solo se borra si se elige otro para ellos. El borrado es definitivo. |
 | `VEH-R008` | Un coche se archiva, conserva sus datos y se puede recuperar. Solo el responsable del taller lo elimina para siempre, y solo si ya está archivado. |
+| `VEH-R009` | Un coche puede tener una foto de portada, privada de su taller. La pone, la cambia y la quita cualquier cuenta del taller. |
+| `VEH-R010` | La foto de portada se guarda reducida, en proporción 4:3 y sin la ubicación ni los demás datos que le añade el móvil. No se conserva la original. |
 
 Aclaraciones:
 
@@ -80,6 +85,13 @@ Aclaraciones:
   responsable. Lo decidió el propietario el 2026-12-23. Antes, un coche solo se archivaba. Los
   documentos privados que solo eran de ese coche van a la papelera (`DOC-R013`). La pantalla lo
   avisará antes.
+- **`VEH-R009`.** La portada no es un documento: no tiene título ni categoría, no se busca y no
+  se puede compartir. Al archivar el coche se conserva, y al eliminarlo se borra con él. También
+  se puede poner o cambiar en uno archivado.
+- **`VEH-R010`.** Todas quedan en JPG, de 1.200 × 900 píxeles como mucho y unos 200 KB. Una más
+  pequeña no se amplía. Quien quiera conservar la original puede subirla como documento.
+
+El propietario pidió la foto de portada el 2026-12-23.
 
 ## Excepciones a reglas existentes
 
@@ -87,6 +99,7 @@ Aclaraciones:
 |---|---|---|
 | `DATA-R005` | Un modelo se borra de forma definitiva, sin papelera (`VEH-R007`) | Son datos públicos, ningún coche se queda sin modelo y volver a crearlo cuesta lo mismo que recuperarlo |
 | `DATA-R005` | Un coche archivado lo elimina el responsable, no el `admin` (`VEH-R008`) | El `admin` no puede ver los coches de otros talleres (`WKS-R005`) |
+| `DATA-R005` | La foto de portada se borra de forma definitiva al quitarla o cambiarla (`VEH-R009`) | Solo sirve para reconocer el coche, y se vuelve a hacer en un momento |
 
 ## Invariantes
 
@@ -94,6 +107,7 @@ Aclaraciones:
 - Un coche no cambia nunca de taller.
 - Un coche tiene como mucho un cliente, y es de su mismo taller (`CUS-R002`, `CUS-R003`).
 - Dentro de un taller no hay dos coches con el mismo VIN, tampoco archivados.
+- Un coche tiene como mucho una foto de portada, y ninguna foto es de dos coches.
 
 ## Validaciones
 
@@ -134,6 +148,35 @@ eléctrico, el código o la potencia.
 No se comprueba el dígito de control del VIN: en Europa no es obligatorio, y se rechazarían
 números correctos.
 
+**Foto de portada, tal como llega al servidor**
+
+| Dato | Regla |
+|---|---|
+| Formato | JPG. Se mira el contenido, no el nombre (`SEC-R009`) |
+| Tamaño | Hasta 1 MB, y ningún lado de más de 4.100 píxeles |
+| Proporción | 4:3 en horizontal, una vez girada como indica la propia foto. Se admite un 1 % de diferencia, que se recorta |
+
+Son límites para lo que envía la pantalla, no para la persona: ver el apartado siguiente.
+
+## Elegir, recortar y reducir la foto
+
+La pantalla llega con las demás (E8). Lo que hará:
+
+- **Elegir una foto o hacerla.** En el móvil se abren su cámara o su galería, sin instalar nada ni
+  dar permisos. Vale cualquier formato que el navegador sepa abrir, también el de los iPhone.
+- **Recortar, solo si hace falta.** Es la proporción normal de una foto de móvil en horizontal, así
+  que casi nunca lo hará. Si no la tiene, se muestra la foto con un marco 4:3 que se mueve y se
+  amplía, ya centrado. Al terminar se ve cómo queda antes de guardar.
+- **Reducir antes de enviar.** De una foto de 5 MB se envían unos 300 KB: con datos móviles se
+  nota, y la ubicación no llega a salir del teléfono.
+
+El servidor no se fía de lo que recibe. Comprueba el formato, el tamaño y la proporción, y vuelve a
+guardar la foto él mismo. Así todas quedan iguales y sin datos ocultos, vengan de donde vengan.
+
+**Por qué solo JPG.** El 2026-12-23 se midió en el servidor cuánta memoria gasta reducir una foto.
+Un PNG de 160 KB preparado a propósito ocupa más de 400 MB, y un WebP de 89 KB, más de 600: tumbarían
+la aplicación. Una JPG normal ocupa 35 MB, y la peor que admiten estos límites, unos 100.
+
 ## Errores esperados
 
 | Código | Cuándo | Qué ve el usuario |
@@ -155,6 +198,12 @@ números correctos.
 | `validation_error` | El cliente elegido no existe o es de otro taller | «El cliente elegido no existe» |
 | `permission_denied` | Elimina un coche quien no es responsable | «No tienes permiso para esta operación» |
 | `conflict` | Eliminar un coche que no está archivado | «Archiva el coche antes de eliminarlo» |
+| `not_found` | Se pide la foto de un coche que no tiene | «El coche no tiene foto» |
+| `validation_error` | La foto no es JPG, está dañada o no hay ninguna | «La foto debe ser un JPG que se pueda abrir» |
+| `validation_error` | Algún lado pasa de 4.100 píxeles | «La foto es demasiado grande. Redúcela a 4.100 píxeles de lado como mucho» |
+| `validation_error` | No tiene la proporción | «Recorta la foto en proporción 4:3, en horizontal» |
+| `file_too_large` | Pasa de 1 MB | «La foto supera el máximo de 1 MB» |
+| `storage_full` | Quedarían menos de 2 GB libres | «No queda espacio para guardar la foto» |
 
 ## Privacidad
 
@@ -164,6 +213,10 @@ números correctos.
   concreto (`DATA-R013`). La aplicación no puede comprobarlo. La pantalla lo avisará.
 - El alias y las notas del coche tampoco son sitio para datos de clientes: van en su ficha
   ([`customers`](customers_spec.md)). Si se borra el cliente, el coche los conserva.
+- En la foto se suele ver la matrícula, y puede salir alguien. Es privada del taller, no sale a una
+  IA externa, y en el disco su nombre no dice de qué coche es.
+- El navegador guarda una copia de las fotos que ya ha mostrado, para no volver a pedirlas. En un
+  ordenador compartido siguen en él después de cerrar la sesión, aunque la aplicación no las enseña.
 
 ## Lista de partida
 
@@ -188,6 +241,13 @@ Marcas y modelos habituales en España desde 1980, con turismos, motos y furgone
 - Depende de E2: `Principal`, `AuditLog` y las rutas protegidas.
 - Entrega modelos y coches a E18, E5, E8 y E9.
 - No emite eventos de dominio.
+
+## Pendiente para otros módulos
+
+- **E8 y E9.** La pantalla para elegir, recortar y reducir la foto, y mostrarla en la lista y en la
+  ficha.
+- **E11.** Comprobar que cada foto de portada tiene su fichero y que no sobra ninguno, igual que con
+  los documentos.
 
 ## Preguntas abiertas
 

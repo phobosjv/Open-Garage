@@ -31,8 +31,8 @@ eliminan de forma definitiva (`DATA-R014`). Sus coches se quedan en el taller, s
 
 - Las notas son texto libre: la aplicación no puede controlar lo que se escribe en ellas.
 - Un cliente borrado sigue en las copias de seguridad antiguas hasta que se renuevan.
-- La matrícula, el alias y las notas de sus coches se conservan y pueden decir de quién eran.
-  Para quitarlos hay que cambiarlos o eliminar el coche (`VEH-R008`).
+- La matrícula, el alias, las notas y la foto de sus coches se conservan y pueden decir de quién
+  eran. Para quitarlos hay que cambiarlos o eliminar el coche (`VEH-R008`).
 - Quien administra el servidor puede leer la base de datos y las copias de todos los
   talleres.
 
@@ -93,6 +93,7 @@ excepciones:
 | Modelos que no usa ningún coche ni documento (`VEH-R007`) | De forma definitiva |
 | Anotaciones (`DOC-R015`) | De forma definitiva |
 | Coches (`VEH-R008`) | Se archivan. El responsable de su taller los elimina |
+| Fotos de portada de los coches (`VEH-R009`) | De forma definitiva, también al cambiarlas por otra |
 | Documentos (`DOC-R012`) | Van a la papelera. El responsable de su taller los elimina |
 
 Un documento en la papelera desaparece de las búsquedas, pero conserva su fichero hasta que se

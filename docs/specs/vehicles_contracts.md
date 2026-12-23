@@ -21,6 +21,9 @@ Lo común a toda la API (sesión, cuerpos, errores y paginación) está en
 | `GET /api/v1/vehicles/{vehicle_id}` | Cualquier sesión, solo su taller |
 | `PATCH /api/v1/vehicles/{vehicle_id}` | Cualquier sesión, solo su taller |
 | `DELETE /api/v1/vehicles/{vehicle_id}` | `owner` y `admin`, solo su taller |
+| `GET /api/v1/vehicles/{vehicle_id}/photo` | Cualquier sesión, solo su taller |
+| `PUT /api/v1/vehicles/{vehicle_id}/photo` | Cualquier sesión, solo su taller |
+| `DELETE /api/v1/vehicles/{vehicle_id}/photo` | Cualquier sesión, solo su taller |
 
 - Con un rol que no figura en la tabla se responde 403 `permission_denied`.
 - El taller sale siempre de la sesión (`WKS-R002`). Un coche de otro taller responde 404, igual
@@ -66,6 +69,7 @@ Lo común a toda la API (sesión, cuerpos, errores y paginación) está en
   "color": "Rojo",
   "notes": null,
   "customer_id": null,
+  "photo_url": "/api/v1/vehicles/e47a90b3-52cd-4e18-9f06-1d7b83c5a2f4/photo?v=5c0e9a17",
   "is_archived": false,
   "created_at": "2026-12-22T10:00:00Z"
 }
@@ -73,6 +77,9 @@ Lo común a toda la API (sesión, cuerpos, errores y paginación) está en
 
 `model` es el modelo completo, para mostrar una lista sin más peticiones. No lleva el taller. Del
 cliente va solo el identificador, porque su ficha es de [`customers`](customers_contracts.md).
+
+`photo_url` es la dirección de la foto de portada, lista para mostrarla, o `null` si no tiene. Cambia
+cada vez que cambia la foto. No se envía al crear ni al modificar un coche.
 
 ### `GET /api/v1/vehicle-brands`
 
@@ -205,13 +212,50 @@ puede modificar.
 ### `DELETE /api/v1/vehicles/{vehicle_id}`
 
 Elimina para siempre un coche archivado. **204**. Su VIN vuelve a quedar libre, y los documentos
-privados que solo eran suyos van a la papelera (`DOC-R013`).
+privados que solo eran suyos van a la papelera (`DOC-R013`). Su foto de portada se borra.
 
 | Código | `error.code` | Cuándo |
 |---|---|---|
 | 403 | `permission_denied` | Lo pide un `user`, exista o no el coche |
 | 404 | `not_found` | No existe o es de otro taller |
 | 409 | `conflict` | No está archivado |
+
+### `GET /api/v1/vehicles/{vehicle_id}/photo`
+
+**200** con la foto. **404** `not_found` si el coche no tiene, no existe o es de otro taller.
+
+| Cabecera | Valor |
+|---|---|
+| `Content-Type` | `image/jpeg`, siempre |
+| `Content-Disposition` | `inline`, sin nombre |
+| `Content-Security-Policy` | `default-src 'none'` (`SEC-R010`) |
+| `Cache-Control` | `private, max-age=31536000, immutable`. El navegador no la vuelve a pedir |
+
+Se pide con la dirección de `photo_url`. `v` no la comprueba nadie: solo hace que una foto nueva
+tenga otra dirección, y el navegador no muestre la antigua.
+
+### `PUT /api/v1/vehicles/{vehicle_id}/photo`
+
+Pone la foto de portada, o sustituye a la que hay. El cuerpo es la propia imagen, con
+`Content-Type: image/jpeg`. No es un formulario ni JSON.
+
+**200**: el coche, con su `photo_url` nueva.
+
+| Código | `error.code` | Cuándo | `details` |
+|---|---|---|---|
+| 404 | `not_found` | El coche no existe o es de otro taller | |
+| 413 | `file_too_large` | Pasa de 1 MB | `max_upload_mb`: 1 |
+| 422 | `validation_error` | No es un JPG que se pueda abrir, es demasiado grande o no es 4:3 | `fields`: `body` |
+| 507 | `storage_full` | No queda espacio | |
+
+- La sesión y el coche se comprueban antes de abrir la imagen.
+- nginx responde 413 sin este formato si se pasa de 1 MB, como en las demás rutas.
+- Si falla, el coche conserva la foto que tenía.
+
+### `DELETE /api/v1/vehicles/{vehicle_id}/photo`
+
+Quita la foto y la borra para siempre. Sin cuerpo. **204**, también si no tenía. **404** `not_found`
+si el coche no existe o es de otro taller.
 
 ## Puertos
 
@@ -252,6 +296,15 @@ class VehicleDocuments(Protocol):
     def release_unit(self, workshop_id: str, unit_id: str) -> None: ...
 
 
+class VehiclePhotos(Protocol):
+    """Las fotos de portada en el disco. Fuera de la transaccion: el disco no se puede deshacer."""
+
+    def save(self, content: bytes) -> str: ...
+    def locate(self, relative_path: str) -> Path: ...
+    def delete(self, relative_path: str) -> None: ...
+    def free_bytes(self) -> int: ...
+
+
 class VehiclesStore(Protocol):
     """Los repositorios y el registro dentro de una misma transaccion (DATA-R009)."""
 
@@ -275,6 +328,8 @@ VehiclesTransaction = Callable[[], AbstractContextManager[VehiclesStore]]
 | `update`, y `delete` de coches | `NotFoundError` si no existe. En un coche, también si es de otro taller |
 | `replace_model` | Solo estas dos operaciones cambian coches y documentos de varios talleres. No devuelven nada, ni siquiera cuántos han cambiado |
 | `release_unit` | Desvincula el coche de todos sus documentos. Los privados del taller que se quedan sin ningún otro coche suyo ni modelo van a la papelera |
+| `VehiclePhotos.save` | Comprueba la imagen y guarda en el almacén una nueva, reducida y sin sus datos (`VEH-R010`). Devuelve su ruta relativa (`DATA-R003`). `ValidationError` si no se admite, y entonces no deja nada en el disco |
+| `VehiclePhotos.delete` | No falla si ya no está |
 | `VehiclesTransaction` | Hay dos: una para escribir y otra solo para leer |
 
 Un adaptador de este módulo cumple también `CustomerVehicles`, el puerto de
@@ -310,6 +365,7 @@ Un adaptador de este módulo cumple también `CustomerVehicles`, el puerto de
 | | `color` | TEXT | Sí | |
 | | `notes` | TEXT | Sí | |
 | | `customer_id` | TEXT | Sí | Clave ajena, junto con `workshop_id`, a `customer`. Índice |
+| | `photo_path` | TEXT | Sí | Único. Ruta relativa de la foto en el almacén (`DATA-R003`) |
 | | `is_archived` | BOOLEAN | No | |
 | | `created_at` | DATETIME | No | UTC |
 
@@ -319,7 +375,10 @@ Un adaptador de este módulo cumple también `CustomerVehicles`, el puerto de
   vez.
 - `vehicle_model` no lleva `workshop_id`: es común (ADR-0012).
 - Dos migraciones: una crea las tablas y otra carga la lista de partida, que está en un CSV junto
-  a ella. Sus identificadores son los mismos en todas las instalaciones.
+  a ella. Sus identificadores son los mismos en todas las instalaciones. Una tercera añade
+  `photo_path`, vacío en los coches que ya haya.
+- Primero se guarda la foto nueva, luego se anota en el coche y al final se borra la anterior. Si se
+  corta a medias puede sobrar un fichero, pero nunca faltar el que usa un coche.
 
 ## Registro de acciones
 

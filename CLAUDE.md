@@ -198,6 +198,8 @@ tabla de cola.
 | `VEH-R006` | No hay dos modelos iguales, ni una marca escrita de dos formas. No cuentan las mayúsculas, las tildes, los espacios ni los signos, salvo el `+`. |
 | `VEH-R007` | Un modelo con coches o documentos solo se borra si se elige otro para ellos. El borrado es definitivo. |
 | `VEH-R008` | Un coche se archiva, conserva sus datos y se puede recuperar. Solo el responsable del taller lo elimina para siempre, y solo si ya está archivado. |
+| `VEH-R009` | Un coche puede tener una foto de portada, privada de su taller. La pone, la cambia y la quita cualquier cuenta del taller. |
+| `VEH-R010` | La foto de portada se guarda reducida, en proporción 4:3 y sin la ubicación ni los demás datos que le añade el móvil. No se conserva la original. |
 | `DOC-R001` | Todo documento tiene **categoría obligatoria**. No se admite "sin clasificar". |
 | `DOC-R002` | Un documento se vincula a cero o más modelos y a cero o más unidades. Un documento sin vínculo es documentación general válida. |
 | `DOC-R003` | La deduplicación es por `sha256`. Ante duplicado se avisa y se ofrece vincular, no duplicar. |
@@ -278,7 +280,7 @@ tabla de cola.
 | `DATA-R002` | El VIN, la matrícula y los datos de clientes son sensibles: no aparecen en logs ni en nombres de fichero. |
 | `DATA-R003` | Los ficheros se referencian con **ruta relativa** a `STORAGE_ROOT`, para poder mover el almacén a un disco externo sin migrar datos. |
 | `DATA-R004` | *Lineage*: todo texto indexado registra su origen (`native` / `ocr`), el motor, su versión y la fecha. |
-| `DATA-R005` | Retención: sin borrado automático. Borrado lógico y purga manual por administrador. Excepciones: `DATA-R014`, `TAX-R007`, `VEH-R007`, `VEH-R008`, `DOC-R012` y `DOC-R015`. |
+| `DATA-R005` | Retención: sin borrado automático. Borrado lógico y purga manual por administrador. Excepciones: `DATA-R014`, `TAX-R007`, `VEH-R007`, `VEH-R008`, `VEH-R009`, `DOC-R012` y `DOC-R015`. |
 | `DATA-R006` | Deduplicación por `sha256`. Ante duplicado se avisa y se ofrece vincular, no duplicar. |
 | `DATA-R011` | A un proveedor externo solo se envían la conversación y los fragmentos necesarios de documentos **compartidos**. Nunca documentos privados ni completos, VIN, matrícula, alias, anotaciones ni datos de clientes o usuarios. |
 | `DATA-R012` | Los embeddings se generan siempre en local: hacerlo fuera enviaría todo el archivo documental. |
