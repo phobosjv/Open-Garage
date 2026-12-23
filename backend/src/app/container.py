@@ -16,6 +16,8 @@ from app.config import Settings
 from app.contexts.customers.adapters.repositories import customers_transaction
 from app.contexts.customers.application.customers import Customers
 from app.contexts.customers.ports.repositories import CustomersTransaction
+from app.contexts.documents.adapters.repositories import documents_transaction
+from app.contexts.documents.ports.repositories import DocumentsTransaction
 from app.contexts.identity.adapters.repositories import identity_transaction
 from app.contexts.identity.adapters.security import Argon2PasswordHasher, hmac_fingerprint
 from app.contexts.identity.application.access import Access
@@ -153,3 +155,11 @@ class Container:
         return Customers(
             write=self.customers_transaction, read=self.customers_reading, clock=self.clock
         )
+
+    @cached_property
+    def documents_transaction(self) -> DocumentsTransaction:
+        return documents_transaction(partial(unit_of_work, self.session_factory))
+
+    @cached_property
+    def documents_reading(self) -> DocumentsTransaction:
+        return documents_transaction(self.session_factory)

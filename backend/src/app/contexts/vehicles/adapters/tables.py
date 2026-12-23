@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.platform.db import Base
@@ -38,6 +38,8 @@ class VehicleUnitRow(Base):
     # Tambien sirve de indice por taller. Para SQLite, dos coches sin VIN no chocan.
     __table_args__ = (
         UniqueConstraint("workshop_id", "vin"),
+        # Un documento apunta a las dos columnas: asi no puede ser de un coche de otro taller.
+        Index("uq_vehicle_unit_workshop_id_id", "workshop_id", "id", unique=True),
         # Con el taller: la base de datos no admite un cliente de otro (CUS-R003).
         ForeignKeyConstraint(
             ["workshop_id", "customer_id"], ["customer.workshop_id", "customer.id"]
