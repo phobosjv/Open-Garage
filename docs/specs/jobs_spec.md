@@ -44,7 +44,9 @@ Pendiente ───────────────────► En curso 
 
 Uno hecho también vuelve a estar pendiente si se pide otra vez (`JOB-R003`).
 
-De momento hay un solo tipo de trabajo, **preparar un documento**. E7 define en qué consiste.
+Hay dos tipos de trabajo: **preparar un documento** y **leer con OCR** sus páginas escaneadas. En qué
+consisten está en [`ingestion`](ingestion_spec.md). El segundo trabaja por tandas: al terminar cada
+una vuelve a estar pendiente, y no cuenta como intento.
 
 ## Quién puede hacer qué
 
@@ -86,7 +88,8 @@ Aclaraciones:
 
 ## Orden
 
-1. Primero, lo que se acaba de subir. Después, lo que se rehace en bloque y lo que ya estaba.
+1. Primero, lo que se acaba de subir. Después, lo que se rehace en bloque y lo que ya estaba. Al
+   final, el OCR, que es lo más lento.
 2. Dentro de cada grupo, lo que lleva más tiempo esperando.
 
 Un trabajo que espera para reintentarse no frena a los demás.
@@ -118,7 +121,8 @@ Ninguna: las dos rutas no reciben datos.
 |---|---|---|
 | `permission_denied` | Quien pregunta no es `admin` | «No tienes permiso para esta operación» |
 
-Motivos por los que falla un trabajo. E7 añadirá los suyos:
+Motivos por los que falla un trabajo. Los propios de cada tipo están en
+[`ingestion`](ingestion_spec.md):
 
 | Motivo | Cuándo |
 |---|---|
@@ -143,9 +147,9 @@ Motivos por los que falla un trabajo. E7 añadirá los suyos:
 
 ## Pendiente para otros módulos
 
-- **E7.** Qué se hace con cada documento, y sus motivos de fallo. Un tope de tiempo por trabajo:
-  la cola no puede cortar uno desde fuera. Mostrar en cada documento si está preparado, y dejar que
-  su taller lo reintente.
+- **E7.** Qué se hace con cada documento, con un tope de tiempo, porque la cola no puede cortar un
+  trabajo desde fuera. Mostrar en cada documento si está preparado, y dejar que su taller lo
+  reintente. Está en [`ingestion`](ingestion_spec.md).
 - **E11.** La página de estado, y avisar si el worker no está en marcha.
 
 ## Preguntas abiertas

@@ -62,7 +62,7 @@ un VIN o un teléfono en la propia pregunta. El aviso del asistente debe recorda
 | VIN válido | 17 caracteres, sin `I`, `O` ni `Q` (`VEH-R002`) |
 | Rango de años coherente | `año_hasta >= año_desde` |
 | Sin duplicados | `sha256` único; ante colisión se ofrece vincular (`DATA-R006`) |
-| Ingesta sin estados ambiguos | O `pendiente` con error visible, o `indexado` |
+| Ingesta sin estados ambiguos | Pendiente, listo o fallido, con el motivo visible |
 
 ## Trazabilidad (lineage)
 
@@ -71,15 +71,15 @@ Todo texto indexado registra:
 | Campo | Ejemplo |
 |---|---|
 | Origen | `native` \| `ocr` |
-| Motor | `pdfminer` \| `tesseract` |
+| Motor | `pdftotext` \| `tesseract` |
 | Versión | `5.3.4` |
 | Fecha de extracción | `2026-09-05T10:22:00Z` |
 
 Esto permite reprocesar de forma selectiva cuando mejore un motor, y saber por qué
 un documento concreto no aparece en las búsquedas.
 
-El índice FTS5 y los embeddings son **derivados** y reconstruibles desde los
-ficheros originales (`DATA-R010`). Perderlos es una molestia, no una pérdida de datos.
+El texto, la versión en PDF de Word y Excel, el índice FTS5 y los embeddings son **derivados** y
+reconstruibles desde los ficheros originales (`DATA-R010`). Perderlos es una molestia, no una pérdida de datos.
 
 ## Retención
 

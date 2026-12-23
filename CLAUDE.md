@@ -157,7 +157,7 @@ tabla de cola.
 | `taxonomy` | Árbol de categorías: semilla del sistema + ampliación por admin |
 | `vehicles` | `VehicleModel` (genérico) y `VehicleUnit` (unidad concreta) |
 | `customers` | Clientes de cada taller, con datos mínimos (ADR-0013) |
-| `documents` | Documento privado o compartido, fichero, vínculos, deduplicación por hash, anotaciones |
+| `documents` | Documento privado o compartido, fichero, texto extraído, versión en PDF, vínculos, deduplicación por hash, anotaciones |
 | `search` | Índice FTS5, búsqueda estricta y de texto completo |
 | `obd` | Catálogo de códigos de diagnosis genéricos |
 | `sources` | Plugins de fuentes externas (NHTSA, semilla OBD2, heurística en F2) |

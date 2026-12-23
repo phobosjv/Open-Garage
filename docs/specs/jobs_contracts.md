@@ -48,6 +48,7 @@ Devuelve a la cola todos los fallidos, con sus cuatro intentos otra vez. No reci
 ```python
 class JobKind(StrEnum):
     PREPARE_DOCUMENT = "document.prepare"
+    READ_SCANNED_PAGES = "document.ocr"  # E7
 
 
 class JobRepository(Protocol):
@@ -60,6 +61,8 @@ class JobRepository(Protocol):
     def find_running(self) -> Job | None: ...
     def save(self, job: Job) -> None: ...
     def retry_failed(self, now: datetime) -> int: ...
+    def retry_failed_of(self, document_id: str, now: datetime) -> None: ...  # E7
+    def list_of(self, document_ids: Collection[str]) -> Sequence[Job]: ...  # E7
     def summary(self) -> QueueSummary: ...
 
 
@@ -88,6 +91,8 @@ class JobHandler(Protocol):
 | `find_running` | El que está en curso. Entre un trabajo y otro no debería haber ninguno: si lo hay, se interrumpió |
 | `save` | No falla si el trabajo ya no existe: su documento se eliminó mientras tanto |
 | `retry_failed` | Cuántos ha devuelto a la cola |
+| `retry_failed_of` | Lo mismo, solo con los de un documento |
+| `list_of` | Los trabajos de esos documentos, para saber cómo va cada uno |
 | `JobHandler.run` | Si termina sin error, el trabajo está hecho. Puede repetirse: hacerlo dos veces deja lo mismo que hacerlo una |
 
 Lo que puede lanzar `run`:
@@ -96,6 +101,7 @@ Lo que puede lanzar `run`:
 |---|---|
 | `JobFailedError(reason, can_retry)` | Se reintenta si `can_retry` y quedan intentos. Si no, queda fallido |
 | `JobStoppedError` | Ha visto que se pide parar. Vuelve a la cola y el intento no cuenta |
+| `JobPausedError` (E7) | Ha terminado una tanda y le queda más. Vuelve a la cola, conserva su turno y el intento no cuenta |
 | Cualquier otro | `unexpected_error`, y se reintenta si quedan intentos. El detalle va al registro |
 
 Quien hace un trabajo largo consulta `stop_requested` a menudo: el worker tiene que parar en menos de
@@ -124,9 +130,9 @@ Sin ningún `JobHandler` instalado, que es como queda E6, no toma nada.
 |---|---|---|---|---|
 | `job` | `id` | TEXT | No | Clave primaria, UUID |
 | | `document_id` | TEXT | No | Clave ajena a `document`, con borrado en cascada. Único junto con `kind` |
-| | `kind` | TEXT | No | `document.prepare` |
+| | `kind` | TEXT | No | `document.prepare` o, desde E7, `document.ocr` |
 | | `state` | TEXT | No | `pending`, `running`, `done` o `failed`. Un índice único impide que haya dos `running` |
-| | `priority` | INTEGER | No | 0, lo que se acaba de subir. 1, lo demás |
+| | `priority` | INTEGER | No | 0, lo que se acaba de subir. 1, lo demás. 2, el OCR (E7) |
 | | `attempts` | INTEGER | No | De 0 a 4 |
 | | `reason` | TEXT | Sí | El motivo del último fallo. Obligatorio si está fallido |
 | | `due_at` | DATETIME | No | UTC. No se toma antes. También ordena la cola |
@@ -156,6 +162,7 @@ Se anota sin taller. Si no había ninguno fallido, no se anota.
 | `job_done` | Los mismos y `duration_ms` |
 | `job_failed` | Los de `job_done`, `reason` y `will_retry`. Si no estaba previsto, también `error` y `where` |
 | `job_stopped` | Los de `job_done`. El worker se ha parado de forma ordenada |
+| `job_paused` | Los de `job_done`. Ha terminado una tanda y le queda más (E7) |
 | `job_interrupted` | `job_id`, `kind`, `attempt`, `reason` y `will_retry`. El worker se cortó a la mitad |
 | `worker_error` | El detalle de un error de la propia cola, como la base de datos ocupada |
 
@@ -165,4 +172,5 @@ imprevisto al hacer un trabajo se anotan su tipo (`error`) y las líneas de cód
 
 ## Eventos
 
-Atiende `DocumentIngested`, que emite [`documents`](documents_contracts.md). No emite ninguno.
+Atiende `DocumentIngested` y, desde E7, `ScannedPagesFound`. Los emite
+[`documents`](documents_contracts.md). No emite ninguno.

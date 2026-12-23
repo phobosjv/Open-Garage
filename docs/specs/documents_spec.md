@@ -228,8 +228,8 @@ menos de 2 GB libres. Llenar el disco pararía también lo demás.
 
 ## Pendiente para otros módulos
 
-- **E7.** Extraer el texto de lo que se sube y preparar la versión en PDF de Word y Excel
-  (ADR-0018). E6 ya lo pone en cola, incluido lo que hubiera antes.
+- **E7.** Extraer el texto de lo que se sube y preparar la versión en PDF de Word y Excel. Está en
+  [`ingestion`](ingestion_spec.md). E6 ya lo pone en cola, incluido lo que hubiera antes.
 - **E8.** Buscar en documentos y anotaciones, con el filtro de `WKS-R006`.
 - **E11.** Comprobar que cada documento tiene su fichero y que no sobra ninguno en el disco.
 - **`sources`.** Los documentos que descargue la aplicación no serán de ningún taller

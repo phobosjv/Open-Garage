@@ -22,7 +22,7 @@
 | `DATA-R007` | Los ficheros binarios nunca se guardan en la base de datos. |
 | `DATA-R008` | Una copia de seguridad incluye siempre la base de datos **y** los ficheros. Una copia con solo la BD es una copia inútil. |
 | `DATA-R009` | Toda acción de administración (crear cuenta, borrar documento, editar taxonomía, restaurar copia) se registra en `audit_log`. |
-| `DATA-R010` | El índice FTS5 y los embeddings son **derivados**: deben poder reconstruirse por completo desde los ficheros originales. |
+| `DATA-R010` | El texto extraído, la versión en PDF de Word y Excel, el índice FTS5 y los embeddings son **derivados**: deben poder reconstruirse por completo desde los ficheros originales. |
 | `DATA-R011` | A un proveedor externo solo se envían la conversación y los fragmentos necesarios de documentos **compartidos**. Nunca documentos privados ni completos, VIN, matrícula, alias, anotaciones ni datos de clientes o usuarios. |
 | `DATA-R012` | Los embeddings se generan siempre en local: hacerlo fuera enviaría todo el archivo documental. |
 | `DATA-R013` | Los datos de clientes viven solo en su ficha, en la matrícula del coche y en documentos privados del taller. Nunca en documentos compartidos ni en categorías. |
@@ -33,8 +33,8 @@
 - Un documento sin categoría no se acepta (`DOC-R001`).
 - Un VIN informado se valida: 17 caracteres, sin `I`, `O` ni `Q`.
 - Un modelo de vehículo con rango de años incoherente (`año_hasta < año_desde`) se rechaza.
-- La ingesta que falla no deja el documento en estado ambiguo: o queda `pendiente`
-  con su error visible, o queda `indexado`.
+- La ingesta que falla no deja el documento en estado ambiguo: está pendiente, listo o fallido.
+  El motivo del fallo es visible, y también si le falta texto.
 
 ## Aviso sobre documentación de terceros
 

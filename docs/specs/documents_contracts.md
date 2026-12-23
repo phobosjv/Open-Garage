@@ -27,6 +27,8 @@ Se suman a los de `cimientos_contracts.md`.
 | `PATCH /api/v1/documents/{document_id}` | Su taller. Si está compartido, también el `admin` |
 | `DELETE /api/v1/documents/{document_id}` | `owner` y `admin` de su taller |
 | `GET /api/v1/documents/{document_id}/file` | Cualquier sesión, si lo ve |
+| `GET /api/v1/documents/{document_id}/pdf` | Cualquier sesión, si lo ve. En [`ingestion`](ingestion_contracts.md) |
+| `POST /api/v1/documents/{document_id}/retries` | Su taller. En [`ingestion`](ingestion_contracts.md) |
 | `PUT /api/v1/documents/{document_id}/sharing` | `owner` y `admin` de su taller |
 | `DELETE /api/v1/documents/{document_id}/sharing` | `owner` y `admin` de su taller |
 | `PUT /api/v1/documents/{document_id}/vehicles/{vehicle_id}` | Cualquier sesión, si lo ve |
@@ -59,6 +61,9 @@ Se suman a los de `cimientos_contracts.md`.
   "is_own": true,
   "is_shared": false,
   "is_trashed": false,
+  "preparation": {
+    "state": "ready", "reason": null, "has_text": true, "is_partial": false, "has_pdf": false
+  },
   "created_at": "2026-12-23T10:00:00Z"
 }
 ```
@@ -70,6 +75,7 @@ Se suman a los de `cimientos_contracts.md`.
 | `file.format` | `pdf`, `jpg`, `png`, `webp`, `txt`, `docx` o `xlsx` |
 | `file.original_name` | El nombre que tenía al subirlo. `null` si el documento es de otro taller |
 | `is_own` | Si es del taller de quien pregunta. No se dice de qué taller es el resto |
+| `preparation` | Cómo va su texto y su versión en PDF. Sus campos, en [`ingestion`](ingestion_contracts.md) |
 
 ### `GET /api/v1/documents`
 
@@ -415,3 +421,4 @@ papelera y anotar es el trabajo diario de cada taller, no administración (`DATA
 | Evento | Cuándo | Datos | Quién lo atiende |
 |---|---|---|---|
 | `DocumentIngested` | Se sube un documento, en la misma transacción que lo guarda | `document_id` | [`jobs`](jobs_contracts.md), que lo pone en la cola |
+| `ScannedPagesFound` | Al prepararlo quedan páginas para el OCR. En [`ingestion`](ingestion_contracts.md) | `document_id` | [`jobs`](jobs_contracts.md), que lo pone en la cola |
