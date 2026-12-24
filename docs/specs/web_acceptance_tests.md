@@ -195,6 +195,23 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Cuando** se pone de portada
 - **Entonces** no se amplía, y lo transparente queda blanco.
 
+### AC-115 — Filtrar
+- **Dado** documentos de varios tipos y categorías
+- **Cuando** se elige un tipo y una categoría que tiene subcategorías
+- **Entonces** salen los que cumplen las dos cosas, también los de sus subcategorías, y se lee qué se ha
+  elegido.
+- **Y** al quitarlo, la búsqueda se repite sin filtro.
+
+### AC-116 — El navegador no apunta lo que se busca
+- **Dado** la caja de búsqueda, en cualquiera de sus pantallas
+- **Cuando** se mira cómo está hecha
+- **Entonces** le pide al navegador que no guarde lo escrito ni lo revise.
+
+### AC-117 — Una búsqueda detrás de otra
+- **Dado** una búsqueda general, y otra hecha después desde la ficha de uno de sus coches
+- **Cuando** se vuelve dos veces atrás
+- **Entonces** se ve la primera, con sus palabras y sus resultados.
+
 ## Casos de error
 
 ### AC-201 — Acceso fallido
@@ -321,7 +338,7 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 | Regla | Criterios |
 |---|---|
 | `WEB-R001` | AC-107, AC-206, AC-208 |
-| `WEB-R002` | AC-014, AC-301 |
+| `WEB-R002` | AC-014, AC-116, AC-117, AC-301 |
 | `WEB-R003` | AC-303, AC-502 |
 | `WEB-R004` | AC-304, AC-305 |
 | `WEB-R005` | AC-103, AC-201, AC-202, AC-203, AC-204, AC-207 |
@@ -335,12 +352,12 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 | `IDN-R005` | AC-002 |
 | `ING-R009` | AC-108 |
 | `SEA-R004` | AC-013 |
-| `SEA-R006` | AC-301 |
+| `SEA-R006` | AC-116, AC-301 |
 | `SEA-R008` | AC-011 |
 | `SEC-R010` | AC-016, AC-305 |
 | `VEH-R008` | AC-007 |
 | `VEH-R009` y `VEH-R010` | AC-008, AC-009, AC-114, AC-207 |
 | `WKS-R004` | AC-208 |
 
-AC-001, AC-003, AC-004, AC-005, AC-010, AC-017, AC-101, AC-102, AC-105, AC-112, AC-501, AC-601 y
-AC-602 comprueban los apartados «Pantallas» y «Rendimiento» de la especificación, y los contratos.
+AC-001, AC-003, AC-004, AC-005, AC-010, AC-017, AC-101, AC-102, AC-105, AC-112, AC-115, AC-501,
+AC-601 y AC-602 comprueban los apartados «Pantallas» y «Rendimiento» de la especificación, y los contratos.

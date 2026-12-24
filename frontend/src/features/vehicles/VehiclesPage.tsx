@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback } from 'react'
 
 import { Button, ButtonLink } from '../../components/Button'
 import { ErrorNotice } from '../../components/ErrorNotice'
 import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
 import { VehicleGrid } from '../../components/VehicleCard'
+import { useGrowingList } from '../../lib/use-growing-list'
 import { usePages } from '../../lib/use-pages'
 import { vehiclesApi, type Vehicle } from '../../lib/vehicles'
 import styles from './vehicles.module.css'
@@ -56,17 +57,8 @@ function VehicleList({ archived, emptyText }: { archived: boolean; emptyText: st
   )
 }
 
-/** Al llegar más coches, el teclado va al primero nuevo: el botón que tenía puede haber desaparecido. */
 function GrowingGrid({ vehicles }: { vehicles: readonly Vehicle[] }) {
-  const box = useRef<HTMLDivElement>(null)
-  const shown = useRef(vehicles.length)
-  useEffect(() => {
-    if (vehicles.length === shown.current) return
-    // El último enlace de un coche es el de su ficha: antes puede ir el de poner la foto.
-    const firstNew = box.current?.querySelectorAll('li')[shown.current]
-    firstNew?.querySelector<HTMLElement>('a:last-child')?.focus()
-    shown.current = vehicles.length
-  }, [vehicles])
+  const box = useGrowingList(vehicles.length)
   return (
     <div ref={box}>
       <VehicleGrid vehicles={vehicles} />

@@ -124,10 +124,12 @@ interface SelectFieldProps extends ValueProps {
   options: Readonly<Record<string, string>>
   /** Sin nada elegido, lo que se lee. Hay que elegir algo para enviar el formulario. */
   placeholder?: string
+  /** Si vale no elegir nada. Entonces `options` lleva cómo se llama eso, con la clave vacía. */
+  isOptional?: boolean
 }
 
 export function SelectField(props: SelectFieldProps) {
-  const { label, value, onChange, options, placeholder } = props
+  const { label, value, onChange, options, placeholder, isOptional = false } = props
   const { control, ...frame } = useField(props)
   return (
     <Frame {...frame} label={label}>
@@ -135,7 +137,7 @@ export function SelectField(props: SelectFieldProps) {
         {...control}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        required
+        required={!isOptional}
       >
         {placeholder && (
           <option value="" disabled>

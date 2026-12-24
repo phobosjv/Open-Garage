@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { ButtonLink } from '../../components/Button'
 import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
+import { StartSearch } from '../../components/SearchBox'
 import { AddVehicle, VehicleGrid } from '../../components/VehicleCard'
 import { APP_NAME } from '../../lib/app-name'
 import { useSession } from '../../lib/session'
@@ -14,7 +15,7 @@ import styles from './HomePage.module.css'
 const SHOWN = 11
 const loadFirst = (signal: AbortSignal) => vehiclesApi.list({ limit: SHOWN }, signal)
 
-/** Faltan la caja de búsqueda y «Subir documento», que llegan en las partes siguientes de E8. */
+/** Falta «Subir documento», que llega en la parte siguiente de E8. */
 export function HomePage({ menu }: { menu: ReactNode }) {
   const { state } = useSession()
   const { loaded } = useLoad(loadFirst)
@@ -22,6 +23,7 @@ export function HomePage({ menu }: { menu: ReactNode }) {
   const hasVehicles = loaded.status === 'ready' && loaded.data.total > 0
   return (
     <Page title={workshop} tabTitle={APP_NAME} actions={menu}>
+      <StartSearch label="Buscar documentos o coches" />
       <div className={styles.header}>
         <h2>Tus coches</h2>
         {hasVehicles && <ButtonLink to="/coches">Todos</ButtonLink>}

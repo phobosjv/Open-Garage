@@ -83,7 +83,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 
 export { expect }
 
-async function succeed(pending: Promise<APIResponse>): Promise<APIResponse> {
+export async function succeed(pending: Promise<APIResponse>): Promise<APIResponse> {
   const response = await pending
   expect(response.ok(), `${response.url()} respondió ${response.status()}`).toBe(true)
   return response
@@ -100,18 +100,28 @@ async function createAccount(admin: APIRequestContext): Promise<Account> {
   }
 }
 
-/** El primer modelo que aparece con esas palabras. Los de la lista de partida están siempre. */
-export async function findModel(own: APIRequestContext, q: string): Promise<{ id: string }> {
-  const params = { q, limit: 1 }
-  const found = await succeed(own.get('/api/v1/vehicle-models', { params }))
-  return (await found.json()).items[0]
+interface Model {
+  id: string
+  year_from: number
+  year_to: number | null
+}
+
+/** El primer modelo con esas palabras que cumpla `fits`. Los de la lista de partida están siempre. */
+export async function findModel(
+  own: APIRequestContext,
+  q: string,
+  fits: (model: Model) => boolean = () => true,
+): Promise<Model> {
+  const found = await succeed(own.get('/api/v1/vehicle-models', { params: { q, limit: 100 } }))
+  const { items } = (await found.json()) as { items: Model[] }
+  return items.find(fits)!
 }
 
 export async function addVehicle(
   own: APIRequestContext,
   alias: string,
   data: Record<string, unknown> = {},
-): Promise<{ id: string }> {
+): Promise<{ id: string; model: Model }> {
   const { id: model_id } = await findModel(own, 'seat ibiza')
   const body = { data: { alias, model_id, ...data } }
   return (await succeed(own.post('/api/v1/vehicles', body))).json()

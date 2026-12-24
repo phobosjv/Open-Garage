@@ -11,17 +11,26 @@ export type Load<T> =
 type Outcome<T> = { status: 'failed'; error: ApiError } | { status: 'ready'; data: T }
 type Loader<T> = (signal: AbortSignal) => Promise<T>
 
+/** Lo que ya ha llegado, para no pedirlo otra vez al volver a la pantalla. Lo guarda quien la abre. */
+export interface Memory<T> {
+  data?: T
+}
+
 /**
  * Pide unos datos al abrir la pantalla. `loader` tiene que ser siempre la misma función mientras se
  * quiera lo mismo (`useCallback`): si cambia, se piden otra vez.
  *
  * Si la sesión termina, espera a que se vuelva a entrar. Lo que ya había llegado no se pide de nuevo:
  * puede haber un formulario a medias encima (WEB-R006).
+ *
+ * Con `memory`, empieza por lo que haya en ella y apunta lo que llega. Cada `loader` tiene la suya.
  */
-export function useLoad<T>(loader: Loader<T>) {
+export function useLoad<T>(loader: Loader<T>, memory?: Memory<T>) {
   const isOpen = useSession().state.status === 'open'
   const [attempt, setAttempt] = useState(0)
-  const [last, setLast] = useState<{ loader: Loader<T>; outcome: Outcome<T> } | null>(null)
+  const [last, setLast] = useState<{ loader: Loader<T>; outcome: Outcome<T> } | null>(() =>
+    memory?.data === undefined ? null : { loader, outcome: { status: 'ready', data: memory.data } },
+  )
   const outcome = last?.loader === loader ? last.outcome : null
   const isReady = outcome?.status === 'ready'
 
@@ -37,6 +46,10 @@ export function useLoad<T>(loader: Loader<T>) {
     )
     return () => cancel.abort()
   }, [loader, attempt, isOpen, isReady])
+
+  useEffect(() => {
+    if (memory && outcome?.status === 'ready') memory.data = outcome.data
+  }, [memory, outcome])
 
   const retry = () => {
     setLast(null)

@@ -10,6 +10,7 @@ import { AddPhoto, VehiclePhoto } from '../../components/VehicleCard'
 import { useLoad } from '../../lib/use-load'
 import { useSending } from '../../lib/use-sending'
 import { engineText, modelTitle, vehiclesApi, type Vehicle } from '../../lib/vehicles'
+import { VehicleDocuments } from './VehicleDocuments'
 import styles from './vehicles.module.css'
 
 export function VehiclePage() {
@@ -65,6 +66,7 @@ function VehicleSheet({ vehicle, onChange }: VehicleSheetProps) {
         justDone && <RecoveredNotice />
       )}
       <VehicleData vehicle={vehicle} />
+      <VehicleDocuments id={id} alias={vehicle.alias} />
     </Page>
   )
 }

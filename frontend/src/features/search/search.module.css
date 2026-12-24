@@ -1,0 +1,159 @@
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+}
+
+.options > label {
+  width: 100%;
+}
+
+/* Un coche o un filtro elegidos, con su botón para quitarlos. */
+.chosen {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.quiet {
+  color: var(--gris);
+}
+
+/* Recibe el teclado al buscar, pero no se puede pulsar. */
+.region:focus-visible {
+  outline: 0;
+}
+
+.region,
+.groups,
+.group,
+.growing {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.region {
+  gap: 1.25rem;
+}
+
+.groups {
+  gap: 1.5rem;
+}
+
+.workshop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-content: start;
+}
+
+.workshop:empty {
+  display: none;
+}
+
+.group {
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.group h2 {
+  font-size: 1.125rem;
+}
+
+.growing {
+  gap: 1.25rem;
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Con sitio, los coches y los clientes van a un lado. */
+@media (width >= 44rem) {
+  .groups:not(:has(> .workshop:empty)) {
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 2rem;
+  }
+
+  /* A la altura de «2 documentos», que tiene un botón al lado. */
+  .workshop > :first-child > h2 {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}
+
+.customers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border-radius: 0.75rem;
+  list-style: none;
+}
+
+.customers li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0.5rem 0.5rem 0.875rem;
+  background: var(--papel);
+}
+
+.customers li:focus-visible {
+  outline-offset: -3px;
+}
+
+.customers li > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.name {
+  font: 600 1.1875rem/1.25 var(--letra-titulos);
+}
+
+.small {
+  color: var(--gris);
+  font-size: 0.9375rem;
+}
+
+.call {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.75rem;
+  background: var(--mono-suave);
+  color: var(--mono);
+}
+
+.notice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: var(--mono-suave);
+}
+
+/* Solo para lectores de pantalla. */
+.hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

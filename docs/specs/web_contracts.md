@@ -52,9 +52,13 @@ Todas bajo `/api/v1`.
 
 - Al buscar se piden los tres grupos a la vez. Con un coche elegido, solo los documentos.
 - Una búsqueda nueva cancela la anterior: nunca se muestran resultados de otras palabras.
+- Los nombres de las categorías se piden una vez al abrir la pantalla. Si no llegan, los documentos se
+  ven igual, sin ellos.
 - La ficha de un documento pendiente vuelve a preguntar cada 5 segundos durante el primer minuto y
   después cada 30, y solo mientras se está viendo.
-- Las listas largas se piden por páginas, con «Ver más»: 24 coches, o 20 modelos. El inicio pide 11.
+- Las listas largas se piden por páginas, con «Ver más»: 24 coches, 20 modelos o 20 documentos. El
+  inicio pide 11. Al buscar, los coches y los clientes empiezan por 3, y «Ver todos» trae hasta 24 más. La
+  ficha de un coche pide 10 documentos.
 - Un modelo se busca según se escribe, tras un cuarto de segundo sin pulsar nada. Son datos comunes, así
   que las palabras pueden ir en la dirección de la petición, que además no se registra (`FND-R005`).
 - Al corregir un coche solo se envía lo que ha cambiado: lo demás lo puede haber corregido otra persona
@@ -133,6 +137,11 @@ export type SessionState =
 | Copia del navegador | Las fotos de portada ya mostradas | El navegador, porque lo indica la API |
 
 Nada más: no se usa `localStorage`, `sessionStorage` ni `IndexedDB`.
+
+Las búsquedas viven en la memoria de la página mientras la sesión sigue abierta: lo que se buscó, lo que
+llegó y la altura a la que se estaba. En la entrada del historial solo va un número, para saber cuál es
+la suya (`WEB-R002`). La caja lleva `autocomplete="off"` y `spellcheck="false"`: sin ellos, el navegador
+apuntaría lo escrito para sugerirlo, o lo mandaría a su corrector.
 
 La copia de la aplicación no atiende ninguna dirección que empiece por `/api/`. Si lo hiciera, al abrir
 un PDF en otra pestaña aparecería la web en su lugar.

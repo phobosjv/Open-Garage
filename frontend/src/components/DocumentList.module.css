@@ -1,0 +1,82 @@
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.heading {
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border-radius: 0.75rem;
+  list-style: none;
+}
+
+.list > li {
+  padding: 0.75rem 0.875rem;
+  background: var(--papel);
+  overflow-wrap: anywhere;
+}
+
+/* La lista recorta sus esquinas: por fuera, el recuadro no se vería. */
+.list > li:focus-visible {
+  outline-offset: -3px;
+}
+
+.title {
+  font: 600 1.1875rem/1.25 var(--letra-titulos);
+}
+
+.kind {
+  color: var(--gris);
+  font-size: 0.9375rem;
+}
+
+.match {
+  display: flex;
+  gap: 0.75rem;
+  align-items: start;
+  margin-top: 0.5625rem;
+}
+
+.match p {
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+  line-height: 1.42;
+}
+
+.match mark {
+  padding: 0 0.125rem;
+  border-radius: 0.125rem;
+  background: var(--rotulador);
+  color: var(--sobre-rotulador);
+  font-weight: 600;
+}
+
+.page {
+  flex: none;
+  min-width: 2.75rem;
+  color: var(--gris);
+  font-size: 0.8125rem;
+  line-height: 1.1;
+  text-align: right;
+}
+
+.page b {
+  display: block;
+  color: var(--tinta);
+  font: 700 1.5625rem/1 var(--letra-titulos);
+}
+
+.source {
+  color: var(--gris);
+}

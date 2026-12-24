@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 
 import { Button } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { SignInForm } from '../features/session/SignInForm'
+import { SearchMemoryContext, type SearchMemory } from '../lib/search-memory'
 import { useSession } from '../lib/session'
 import { reloadAt, SessionProvider } from './SessionProvider'
 import { StartPage } from './StartPage'
@@ -44,8 +46,13 @@ function SessionExpired({ username }: { username: string }) {
   )
 }
 
-/** Todo menos `/entrar` cuelga de aquí. Lo que decide es el servidor: esto solo evita un error. */
+/**
+ * Todo menos `/entrar` cuelga de aquí. Lo que decide es el servidor: esto solo evita un error.
+ *
+ * También las búsquedas hechas: al cerrarse la sesión desaparecen con lo demás (WEB-R007).
+ */
 export function RequireSession() {
+  const [searches] = useState<SearchMemory>(() => new Map())
   const { state } = useSession()
   const { pathname } = useLocation()
   if (state.status === 'closed') {
@@ -54,5 +61,9 @@ export function RequireSession() {
   if (state.status === 'temporary_password' && pathname !== PASSWORD_PATH) {
     return <Navigate to={PASSWORD_PATH} replace state={{ from: pathname }} />
   }
-  return <Outlet />
+  return (
+    <SearchMemoryContext.Provider value={searches}>
+      <Outlet />
+    </SearchMemoryContext.Provider>
+  )
 }

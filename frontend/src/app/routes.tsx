@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router-dom'
 
 import { HomePage } from '../features/home/HomePage'
+import { SearchPage } from '../features/search/SearchPage'
 import { ChangePasswordPage } from '../features/session/ChangePasswordPage'
 import { SignInPage } from '../features/session/SignInPage'
 import { PhotoPage } from '../features/vehicles/PhotoPage'
@@ -26,6 +27,7 @@ export const routes: RouteObject[] = [
             path: '/cuenta/contrasena',
             element: <ChangePasswordPage signOut={<SignOutButton />} />,
           },
+          { path: '/buscar', element: <SearchPage /> },
           { path: '/coches', element: <VehiclesPage /> },
           { path: '/coches/archivados', element: <ArchivedVehiclesPage /> },
           { path: '/coches/nuevo', element: <NewVehiclePage /> },

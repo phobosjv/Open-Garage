@@ -1,0 +1,64 @@
+import type { MatchResponse } from '../lib/api-types'
+import type { Category } from '../lib/categories'
+import { describeDocument, FIT_NAMES } from '../lib/documents'
+import type { FoundDocument } from '../lib/search'
+import styles from './DocumentList.module.css'
+
+interface DocumentListProps {
+  /** En el orden de la API: los que sirven para el coche por lo mismo vienen seguidos. */
+  found: readonly FoundDocument[]
+  categories: readonly Category[]
+  /** El nivel de los títulos «De este coche», «De su modelo»... según dónde se ponga la lista. */
+  heading: 'h2' | 'h3'
+}
+
+/** Los documentos encontrados. Si son para un coche, separados por lo que le sirven (SEA-R008). */
+export function DocumentList({ found, categories, heading: Heading }: DocumentListProps) {
+  return groupByFit(found).map(({ fit, items }) => (
+    <section key={fit} className={styles.group}>
+      {fit !== null && <Heading className={styles.heading}>{FIT_NAMES[fit]}</Heading>}
+      <ul role="list" className={styles.list}>
+        {items.map((one) => (
+          <li key={one.id}>
+            <p className={styles.title}>{one.document.title}</p>
+            <p className={styles.kind}>{describeDocument(one.document, categories)}</p>
+            {one.matches.map((match, index) => (
+              <Match key={index} match={match} />
+            ))}
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))
+}
+
+type Group = Pick<FoundDocument, 'fit'> & { items: FoundDocument[] }
+
+function groupByFit(found: readonly FoundDocument[]): Group[] {
+  const groups: Group[] = []
+  for (const one of found) {
+    const last = groups.at(-1)
+    if (last && last.fit === one.fit) last.items.push(one)
+    else groups.push({ fit: one.fit, items: [one] })
+  }
+  return groups
+}
+
+/** Un trozo del texto, con lo encontrado marcado. Es texto del documento, nunca código (WEB-R004). */
+function Match({ match: { source, page, fragments } }: { match: MatchResponse }) {
+  return (
+    <div className={styles.match}>
+      {page !== null && (
+        <span className={styles.page}>
+          pág. <b>{page}</b>
+        </span>
+      )}
+      <p>
+        {source === 'annotation' && <span className={styles.source}>Anotación: </span>}
+        {fragments.map(({ text, is_match }, index) =>
+          is_match ? <mark key={index}>{text}</mark> : <span key={index}>{text}</span>,
+        )}
+      </p>
+    </div>
+  )
+}

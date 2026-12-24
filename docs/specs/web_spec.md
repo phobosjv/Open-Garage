@@ -48,6 +48,8 @@ usar la aplicación.
 Aclaraciones:
 
 - **`WEB-R002`.** Al volver de un documento, los resultados siguen ahí. Si se recarga la página, no.
+  Si se ha hecho otra búsqueda entre medias, cada una sigue en su sitio. El navegador tampoco apunta lo
+  que se escribe en sus sugerencias ni lo manda a un corrector.
   La dirección sí lleva el identificador del coche o del documento que se está viendo: no dice nada
   de él, y quien no tenga permiso no lo ve.
 - **`WEB-R003`.** Sin internet, la red del taller basta (`CLAUDE.md`, objetivo 3). Y nadie de fuera se
@@ -81,19 +83,23 @@ que la pantalla de inicio y los colores.
 
 ### Buscar
 
-- Una sola caja. Busca al pulsar la lupa o la tecla de buscar del teclado, no con cada letra.
+- Una sola caja. Busca al pulsar la lupa o la tecla de buscar del teclado, no con cada letra. La cruz
+  borra lo escrito, sin buscar nada.
 - **«Buscar para un coche»** muestra los del taller para elegir uno. Desde la ficha de un coche ya
   viene elegido.
 - **«Buscar dentro de los documentos»** es un interruptor, apagado al empezar.
 - **Sin coche elegido** salen, en este orden, los coches, los clientes y los documentos. Los dos
-  primeros grupos enseñan tres y «Ver todos», para que los documentos no queden lejos.
+  primeros grupos enseñan tres y «Ver todos», para que los documentos no queden lejos. Un coche archivado
+  lo dice. En un ordenador, los coches y los clientes van a la izquierda de los documentos.
 - **Con un coche elegido** solo salen documentos, con los títulos de `SEA-R008`: «De este coche», «De
   su modelo», «Mismo modelo, otro motor» y «General».
 - Cada documento muestra su título, su tipo y su categoría. Si las palabras están dentro, también
   hasta tres trozos del texto, con el número de página al lado y las palabras resaltadas. Si vienen de
   una anotación, lo dice.
 - De un cliente salen su nombre y su teléfono, con un botón para llamar.
-- **«Filtrar»** permite elegir el tipo y la categoría.
+- **«Filtrar»** permite elegir el tipo y la categoría, que incluye sus subcategorías. Solo afecta a los
+  documentos. Lo elegido se ve sobre ellos, y se quita con un toque.
+- Al cambiar el coche, el interruptor o el filtro se busca otra vez, con lo que haya en la caja.
 - Sin palabras, busca solo si hay un coche o un filtro elegido, y solo documentos. Si no hay nada
   elegido, no hace nada.
 - Si no hay nada en los datos, pero sí dentro, dice cuántos son y los muestra con un toque
@@ -104,7 +110,8 @@ que la pantalla de inicio y los colores.
 
 - La lista completa, por alias, con «Ver más» al final. Los archivados, aparte.
 - **La ficha** muestra la foto, el alias, el modelo, los datos que tenga, una caja para buscar para ese
-  coche y los documentos que le sirven, con los mismos títulos que la búsqueda. Salen los 10 primeros.
+  coche y los documentos que le sirven, con los mismos títulos que la búsqueda. Salen los 10 primeros, y
+  si hay más, un botón que los enseña todos en la búsqueda.
 - Desde ella se corrige, se cambia o se quita la foto, se archiva y se sube un documento, que ya trae
   el coche elegido.
 - Quitar la foto se pregunta antes, porque se borra para siempre (`WEB-R009`).

@@ -1,7 +1,15 @@
 import { vi } from 'vitest'
 
 import type { ErrorCode } from '../lib/api'
-import type { ModelResponse, SessionResponse, VehicleResponse } from '../lib/api-types'
+import type {
+  CategoryResponse,
+  CustomerResponse,
+  DocumentResponse,
+  FoundDocumentResponse,
+  ModelResponse,
+  SessionResponse,
+  VehicleResponse,
+} from '../lib/api-types'
 
 /** Lo que ha pedido la web. */
 export interface SentRequest {
@@ -11,14 +19,22 @@ export interface SentRequest {
 }
 
 export const HOME_VEHICLES = 'GET /vehicles?limit=11'
+/** Lo que le sirve a un coche, en su ficha. */
+export const SHEET_DOCUMENTS = 'POST /document-searches?limit=10&offset=0'
+export const CATEGORIES = 'GET /categories?limit=100&offset=0'
 
 type Reply = Response | (() => Response | Promise<Response>)
 
 /** Hace de servidor. Lo que no se le ha enseñado a contestar es un fallo de la prueba. */
 export function fakeApi(replies: Record<string, Reply>) {
   const sent: SentRequest[] = []
-  // El inicio sale en casi todas las pruebas: si no se dice otra cosa, el taller no tiene coches.
-  const answers = new Map<string, Reply>([[HOME_VEHICLES, aPage([])], ...Object.entries(replies)])
+  // Lo que piden pantallas que salen en muchas pruebas: si no se dice otra cosa, no hay nada.
+  const answers = new Map<string, Reply>([
+    [HOME_VEHICLES, aPage([])],
+    [SHEET_DOCUMENTS, aPage([])],
+    [CATEGORIES, aPage([])],
+    ...Object.entries(replies),
+  ])
 
   const fetch = vi.fn(async (url: string, init: RequestInit) => {
     const route = `${init.method} ${url.replace('/api/v1', '')}`
@@ -104,6 +120,50 @@ export function aVehicle(changes: Partial<VehicleResponse> = {}): VehicleRespons
     created_at: '2026-12-22T10:00:00Z',
     ...changes,
   }
+}
+
+export function aCategory(changes: Partial<CategoryResponse> = {}): CategoryResponse {
+  return { id: 'motor', name: 'Motor', parent_id: null, is_system: true, ...changes }
+}
+
+export function aCustomer(changes: Partial<CustomerResponse> = {}): CustomerResponse {
+  return {
+    id: 'cliente-1',
+    name: 'Marta, la de la Vespa',
+    phone: '600000000',
+    notes: null,
+    created_at: '2026-12-22T10:00:00Z',
+    ...changes,
+  }
+}
+
+/** Un documento encontrado. `id` y `title` son los del documento. */
+export function aFound(
+  { id = 'documento-1', title = 'Manual de taller', kind = 'manual' }: Partial<DocumentResponse>,
+  changes: Partial<FoundDocumentResponse> = {},
+): FoundDocumentResponse {
+  const document: DocumentResponse = {
+    id,
+    title,
+    kind,
+    category_id: 'motor',
+    description: null,
+    model_ids: [],
+    vehicle_ids: [],
+    file: { format: 'pdf', size_bytes: 1000, original_name: 'manual.pdf' },
+    is_own: true,
+    is_shared: false,
+    is_trashed: false,
+    preparation: {
+      state: 'ready',
+      reason: null,
+      has_text: true,
+      is_partial: false,
+      has_pdf: false,
+    },
+    created_at: '2026-12-22T10:00:00Z',
+  }
+  return { document, fit: null, match_count: 0, matches: [], ...changes }
 }
 
 /** Una página de una lista. Sin `total`, no hay más que lo que lleva. */

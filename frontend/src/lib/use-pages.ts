@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 
-import { useLoad } from './use-load'
+import { useLoad, type Memory } from './use-load'
 import { useSending } from './use-sending'
 
 export interface Page<T> {
@@ -8,13 +8,16 @@ export interface Page<T> {
   total: number
 }
 
-type PageLoader<T> = (offset: number, signal?: AbortSignal) => Promise<Page<T>>
+type PageLoader<P> = (offset: number, signal?: AbortSignal) => Promise<P>
 
-/** Una lista larga, por páginas (API-R004). `loadPage` se guarda con `useCallback`, como en useLoad. */
-export function usePages<T extends { id: string }>(loadPage: PageLoader<T>) {
+/** Una lista larga, por páginas (API-R004). `loadPage` y `memory` son como en useLoad. */
+export function usePages<P extends Page<{ id: string }>>(
+  loadPage: PageLoader<P>,
+  memory?: Memory<P>,
+) {
   const loadFirst = useCallback((signal: AbortSignal) => loadPage(0, signal), [loadPage])
-  const { loaded, setData } = useLoad(loadFirst)
-  const { isSending, error, send } = useSending()
+  const { loaded, setData } = useLoad(loadFirst, memory)
+  const { isSending, error, send } = useSending(loadPage)
 
   const loadMore = () =>
     send(async () => {
@@ -24,7 +27,7 @@ export function usePages<T extends { id: string }>(loadPage: PageLoader<T>) {
       // Si entre medias se ha añadido algo, la página siguiente empieza por lo que ya se veía.
       const known = new Set(items.map(({ id }) => id))
       const fresh = next.items.filter(({ id }) => !known.has(id))
-      setData({ items: [...items, ...fresh], total: next.total })
+      setData({ ...next, items: [...items, ...fresh] })
     })
 
   return { loaded, more: { isLoading: isSending, error, load: loadMore } }
