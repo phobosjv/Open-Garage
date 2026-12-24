@@ -1,0 +1,56 @@
+import { useEffect, useState } from 'react'
+
+import { toApiError, type ApiError } from './api'
+import { useSession } from './session'
+
+export type Load<T> =
+  | { status: 'loading' }
+  | { status: 'failed'; error: ApiError; retry: () => void }
+  | { status: 'ready'; data: T }
+
+type Outcome<T> = { status: 'failed'; error: ApiError } | { status: 'ready'; data: T }
+type Loader<T> = (signal: AbortSignal) => Promise<T>
+
+/**
+ * Pide unos datos al abrir la pantalla. `loader` tiene que ser siempre la misma función mientras se
+ * quiera lo mismo (`useCallback`): si cambia, se piden otra vez.
+ *
+ * Si la sesión termina, espera a que se vuelva a entrar. Lo que ya había llegado no se pide de nuevo:
+ * puede haber un formulario a medias encima (WEB-R006).
+ */
+export function useLoad<T>(loader: Loader<T>) {
+  const isOpen = useSession().state.status === 'open'
+  const [attempt, setAttempt] = useState(0)
+  const [last, setLast] = useState<{ loader: Loader<T>; outcome: Outcome<T> } | null>(null)
+  const outcome = last?.loader === loader ? last.outcome : null
+  const isReady = outcome?.status === 'ready'
+
+  useEffect(() => {
+    if (!isOpen || isReady) return
+    const cancel = new AbortController()
+    const settle = (value: Outcome<T>) => {
+      if (!cancel.signal.aborted) setLast({ loader, outcome: value })
+    }
+    loader(cancel.signal).then(
+      (data) => settle({ status: 'ready', data }),
+      (cause: unknown) => settle({ status: 'failed', error: toApiError(cause) }),
+    )
+    return () => cancel.abort()
+  }, [loader, attempt, isOpen, isReady])
+
+  const retry = () => {
+    setLast(null)
+    setAttempt(attempt + 1)
+  }
+  /** Lo que ha contestado el servidor después de un cambio, para no pedirlo todo otra vez. */
+  const setData = (data: T) => {
+    const value = { loader, outcome: { status: 'ready', data } as const }
+    setLast((current) => (current?.loader === loader ? value : current))
+  }
+  return { loaded: toLoad(outcome, retry), setData }
+}
+
+function toLoad<T>(outcome: Outcome<T> | null, retry: () => void): Load<T> {
+  if (outcome === null) return { status: 'loading' }
+  return outcome.status === 'failed' ? { ...outcome, retry } : outcome
+}

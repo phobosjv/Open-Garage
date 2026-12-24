@@ -1,3 +1,5 @@
 dist/
 package-lock.json
 src/lib/api-types.ts
+test-results/
+playwright-report/

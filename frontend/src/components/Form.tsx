@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
 
-import { toApiError, type ApiError } from '../lib/api'
+import type { ApiError } from '../lib/api'
+import { useSending } from '../lib/use-sending'
 import { ErrorNotice } from './ErrorNotice'
 import styles from './Form.module.css'
 
@@ -22,11 +23,13 @@ export function useFieldError(name: string): string | null {
 
 export function Form({ fields, onSubmit, children }: FormProps) {
   const form = useRef<HTMLFormElement>(null)
-  const { isSending, error, send } = useSending(onSubmit)
+  const { isSending, error, send } = useSending()
   const hasOwnField = error?.fields.some((field) => fields.includes(field))
 
   useEffect(() => {
-    form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+    form.current
+      ?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"]')
+      ?.focus()
   }, [error])
 
   return (
@@ -36,7 +39,7 @@ export function Form({ fields, onSubmit, children }: FormProps) {
         className={styles.form}
         onSubmit={(event) => {
           event.preventDefault()
-          void send()
+          void send(onSubmit)
         }}
       >
         {error && !hasOwnField && <ErrorNotice error={error} />}
@@ -44,25 +47,4 @@ export function Form({ fields, onSubmit, children }: FormProps) {
       </form>
     </FormError.Provider>
   )
-}
-
-function useSending(action: () => Promise<void>) {
-  const [isSending, setSending] = useState(false)
-  const [error, setError] = useState<ApiError | null>(null)
-
-  const send = async () => {
-    if (isSending) return
-    setSending(true)
-    setError(null)
-    try {
-      await action()
-    } catch (cause) {
-      const failure = toApiError(cause)
-      // De una sesión terminada ya avisa la ventana para volver a entrar.
-      if (failure.code !== 'unauthenticated') setError(failure)
-    } finally {
-      setSending(false)
-    }
-  }
-  return { isSending, error, send }
 }

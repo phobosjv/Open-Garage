@@ -3,6 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 
 import { KeyTag } from '../../components/KeyTag'
 import { APP_NAME, tabTitleOf } from '../../lib/app-name'
+import { AS_FIRST_PAGE } from '../../lib/navigation'
 import { useSession } from '../../lib/session'
 import { SignInForm } from './SignInForm'
 import styles from './SignInPage.module.css'
@@ -15,7 +16,7 @@ export function SignInPage() {
     document.title = tabTitleOf('Entrar')
   }, [])
 
-  if (state.status === 'open') return <Navigate to={from} replace />
+  if (state.status === 'open') return <Navigate to={from} replace state={AS_FIRST_PAGE} />
   if (state.status === 'temporary_password') {
     return <Navigate to="/cuenta/contrasena" replace state={{ from }} />
   }

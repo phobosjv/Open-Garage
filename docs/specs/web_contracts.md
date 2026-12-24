@@ -27,6 +27,8 @@ pantalla y qué guarda en el dispositivo. Qué muestra cada una, en [`web_spec.m
 - Con la contraseña temporal sin cambiar, todas llevan a `/cuenta/contrasena`.
 - `:id` es el identificador de la API. Es lo único que va en la dirección: ni lo que se busca, ni el
   coche elegido para buscar o para subir (`WEB-R002`).
+- «Volver» lleva a la pantalla anterior. Si no la hay, porque se llegó escribiendo la dirección o
+  acabando de entrar, lleva a la que tiene por encima: de la ficha de un coche, a la lista.
 - El título de la pestaña es el de la pantalla, sin el alias ni el título del documento: quedaría en
   el historial.
 
@@ -52,7 +54,13 @@ Todas bajo `/api/v1`.
 - Una búsqueda nueva cancela la anterior: nunca se muestran resultados de otras palabras.
 - La ficha de un documento pendiente vuelve a preguntar cada 5 segundos durante el primer minuto y
   después cada 30, y solo mientras se está viendo.
-- Las listas largas se piden por páginas, con «Ver más».
+- Las listas largas se piden por páginas, con «Ver más»: 24 coches, o 20 modelos. El inicio pide 11.
+- Un modelo se busca según se escribe, tras un cuarto de segundo sin pulsar nada. Son datos comunes, así
+  que las palabras pueden ir en la dirección de la petición, que además no se registra (`FND-R005`).
+- Al corregir un coche solo se envía lo que ha cambiado: lo demás lo puede haber corregido otra persona
+  mientras tanto. Si no ha cambiado nada, no se envía nada.
+- Un número se puede escribir con el punto de los miles. Si no se entiende, la web lo dice antes de
+  enviarlo: «2.0» no son 20.
 
 ## Tipos de la API
 
@@ -108,6 +116,11 @@ export type SessionState =
 
 - La sesión es la cookie, que el navegador no deja leer a la web (`SEC-R002`). La web solo recuerda el
   nombre, el rol y el taller mientras está abierta.
+- Si la sesión termina mientras se abre una pantalla, sus datos se piden al volver a entrar. Lo que ya
+  había llegado no se pide otra vez: podría haber un formulario a medias (`WEB-R006`).
+- Al salir de un formulario con cambios se pregunta, también al recargar o cerrar la pestaña. Con la
+  sesión terminada, al recargar no se pregunta: si ha entrado otra cuenta, quedarse en la página le
+  dejaría ver los datos de la anterior.
 - Salir recarga la página en `/entrar`, para vaciar la memoria. Si el navegador recupera una página
   anterior con el botón de volver, se comprueba la sesión antes de mostrarla (`WEB-R007`).
 

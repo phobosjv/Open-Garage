@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 
 import type { ErrorCode } from '../lib/api'
-import type { SessionResponse } from '../lib/api-types'
+import type { ModelResponse, SessionResponse, VehicleResponse } from '../lib/api-types'
 
 /** Lo que ha pedido la web. */
 export interface SentRequest {
@@ -9,12 +9,15 @@ export interface SentRequest {
   body: unknown
 }
 
+export const HOME_VEHICLES = 'GET /vehicles?limit=11'
+
 type Reply = Response | (() => Response | Promise<Response>)
 
 /** Hace de servidor. Lo que no se le ha enseñado a contestar es un fallo de la prueba. */
 export function fakeApi(replies: Record<string, Reply>) {
   const sent: SentRequest[] = []
-  const answers = new Map(Object.entries(replies))
+  // El inicio sale en casi todas las pruebas: si no se dice otra cosa, el taller no tiene coches.
+  const answers = new Map<string, Reply>([[HOME_VEHICLES, aPage([])], ...Object.entries(replies)])
 
   const fetch = vi.fn(async (url: string, init: RequestInit) => {
     const route = `${init.method} ${url.replace('/api/v1', '')}`
@@ -60,4 +63,44 @@ export function aSession(changes: Partial<SessionResponse> = {}): SessionRespons
     must_change_password: false,
     ...changes,
   }
+}
+
+export function aModel(changes: Partial<ModelResponse> = {}): ModelResponse {
+  return {
+    id: 'modelo-1',
+    kind: 'car',
+    brand: 'SEAT',
+    name: 'Ibiza',
+    year_from: 1999,
+    year_to: 2002,
+    fuel: 'diesel',
+    displacement_cc: 1896,
+    power_cv: 90,
+    engine_code: null,
+    ...changes,
+  }
+}
+
+export function aVehicle(changes: Partial<VehicleResponse> = {}): VehicleResponse {
+  return {
+    id: 'coche-1',
+    alias: 'Ibiza rojo',
+    model: aModel(),
+    plate: null,
+    vin: null,
+    year: null,
+    mileage_km: null,
+    color: null,
+    notes: null,
+    customer_id: null,
+    photo_url: null,
+    is_archived: false,
+    created_at: '2026-12-22T10:00:00Z',
+    ...changes,
+  }
+}
+
+/** Una página de una lista. Sin `total`, no hay más que lo que lleva. */
+export function aPage(items: readonly unknown[], total = items.length): Response {
+  return ok({ items, total, limit: 50, offset: 0 })
 }

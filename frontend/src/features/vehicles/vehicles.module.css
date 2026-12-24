@@ -1,0 +1,87 @@
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+}
+
+/* La etiqueta cuelga del borde de la foto, como en las listas. */
+.hero h1 {
+  position: relative;
+  margin: -1.75rem 0.75rem 0;
+}
+
+.data {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+}
+
+/* Con la letra muy grande no caben los dos: el dato pasa debajo de su nombre. */
+.data > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.data dt {
+  flex: 1 1 6.5rem;
+  color: var(--gris);
+}
+
+.data dd {
+  flex: 3 1 10rem;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.notice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  justify-items: start;
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--mono-suave);
+}
+
+/* Siempre igual de alto: si no, la ventana daría saltos al escribir. */
+.results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  align-content: start;
+  height: min(22rem, 45dvh);
+  overflow-y: auto;
+}
+
+.models {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.models button {
+  display: grid;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.625rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--linea);
+  background: none;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* Dentro de una lista que se desplaza, por fuera quedaría cortado. */
+.models button:focus-visible {
+  outline-offset: -3px;
+}
+
+.models span {
+  color: var(--gris);
+  font-size: 0.9375rem;
+}

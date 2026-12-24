@@ -171,6 +171,9 @@ test('AC-104: con textos largos en un móvil pequeño y la letra al doble', asyn
     must_change_password: false,
   }
   await page.route('**/api/v1/sessions/current', (route) => route.fulfill({ json: session }))
+  await page.route('**/api/v1/vehicles?*', (route) =>
+    route.fulfill({ json: { items: [], total: 0 } }),
+  )
   await page.setViewportSize({ width: 320, height: 640 })
   const enlarge = () => page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
 

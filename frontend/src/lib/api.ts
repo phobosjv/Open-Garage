@@ -159,6 +159,12 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
 }
 
+/** Un dato que la web ya sabe que falta o no vale. Sale junto a su campo, igual que los del servidor. */
+export function fieldError(name: string, message: string): ApiError {
+  const details = { fields: [`body.${name}`] }
+  return new ApiError({ code: 'validation_error', message, status: null, details })
+}
+
 /** Para mostrar cualquier fallo, también los que no son de la API. */
 export function toApiError(cause: unknown): ApiError {
   if (cause instanceof ApiError) return cause

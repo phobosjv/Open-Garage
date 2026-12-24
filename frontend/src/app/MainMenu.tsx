@@ -3,8 +3,8 @@ import { useState } from 'react'
 import { Button, ButtonLink, IconButton } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { ErrorNotice } from '../components/ErrorNotice'
-import { toApiError, type ApiError } from '../lib/api'
 import { useSession } from '../lib/session'
+import { useSending } from '../lib/use-sending'
 
 export function MainMenu() {
   const [isOpen, setOpen] = useState(false)
@@ -21,6 +21,7 @@ function MenuDialog({ onClose }: { onClose: () => void }) {
   const username = 'session' in state ? state.session.account.username : ''
   return (
     <Dialog title={username} onClose={onClose}>
+      <ButtonLink to="/coches">Tus coches</ButtonLink>
       <ButtonLink to="/cuenta/contrasena">Cambiar la contraseña</ButtonLink>
       <SignOutButton />
     </Dialog>
@@ -29,15 +30,11 @@ function MenuDialog({ onClose }: { onClose: () => void }) {
 
 export function SignOutButton() {
   const { actions } = useSession()
-  const [error, setError] = useState<ApiError | null>(null)
-  const signOut = () => {
-    setError(null)
-    actions.signOut().catch((cause: unknown) => setError(toApiError(cause)))
-  }
+  const { isSending, error, send } = useSending()
   return (
     <>
       {error && <ErrorNotice error={error} />}
-      <Button look="second" onClick={signOut}>
+      <Button look="second" disabled={isSending} onClick={() => void send(actions.signOut)}>
         Salir
       </Button>
     </>

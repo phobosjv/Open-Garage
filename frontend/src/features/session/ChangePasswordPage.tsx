@@ -5,6 +5,7 @@ import { Button, ButtonLink } from '../../components/Button'
 import { PasswordField } from '../../components/Field'
 import { Form } from '../../components/Form'
 import { Page } from '../../components/Page'
+import { AS_FIRST_PAGE } from '../../lib/navigation'
 import { useSession } from '../../lib/session'
 import { usePageBefore } from './SignInPage'
 
@@ -24,7 +25,7 @@ export function ChangePasswordPage({ signOut }: { signOut: ReactNode }) {
     return (
       <Page title="Elige tu contraseña">
         <p>La que te han dado es temporal. Antes de seguir, cámbiala por una tuya.</p>
-        <PasswordForm onDone={() => navigate(from, { replace: true })} />
+        <PasswordForm onDone={() => navigate(from, { replace: true, state: AS_FIRST_PAGE })} />
         {signOut}
       </Page>
     )

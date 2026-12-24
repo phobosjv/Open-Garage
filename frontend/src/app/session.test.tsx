@@ -60,7 +60,7 @@ test('AC-002: con la contraseña temporal solo puede cambiarla, sin escribirla o
   await user.type(field('Contraseña nueva'), 'otra frase larga')
   await user.click(button('Cambiar la contraseña'))
   await waitFor(() => expect(path()).toBe('/coches/1'))
-  expect(api.sent.at(-1)?.body).toEqual({
+  expect(api.sent.find(({ route }) => route === CHANGE)?.body).toEqual({
     current_password: 'k7mf-q2xr-9hdt-w4pb',
     new_password: 'otra frase larga',
   })

@@ -1,16 +1,38 @@
 import type { ReactNode } from 'react'
 
+import { ButtonLink } from '../../components/Button'
+import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
+import { AddVehicle, VehicleGrid } from '../../components/VehicleCard'
 import { APP_NAME } from '../../lib/app-name'
 import { useSession } from '../../lib/session'
+import { useLoad } from '../../lib/use-load'
+import { vehiclesApi } from '../../lib/vehicles'
+import styles from './HomePage.module.css'
 
-/** Provisional: el buscador y los coches llegan en las partes siguientes de E8. */
+/** Con «Añadir coche», doce huecos: llenan las filas de dos, de tres y de cuatro. */
+const SHOWN = 11
+const loadFirst = (signal: AbortSignal) => vehiclesApi.list({ limit: SHOWN }, signal)
+
+/** Faltan la caja de búsqueda y «Subir documento», que llegan en las partes siguientes de E8. */
 export function HomePage({ menu }: { menu: ReactNode }) {
   const { state } = useSession()
+  const { loaded } = useLoad(loadFirst)
   const workshop = 'session' in state ? state.session.workshop.name : ''
+  const hasVehicles = loaded.status === 'ready' && loaded.data.total > 0
   return (
     <Page title={workshop} tabTitle={APP_NAME} actions={menu}>
-      <p>Aquí estarán el buscador y tus coches.</p>
+      <div className={styles.header}>
+        <h2>Tus coches</h2>
+        {hasVehicles && <ButtonLink to="/coches">Todos</ButtonLink>}
+      </div>
+      <Loaded from={loaded}>
+        {({ items }) => (
+          <VehicleGrid vehicles={items}>
+            <AddVehicle />
+          </VehicleGrid>
+        )}
+      </Loaded>
     </Page>
   )
 }

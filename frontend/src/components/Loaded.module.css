@@ -1,0 +1,14 @@
+/* Casi siempre llega enseguida: el aviso solo se ve si tarda. */
+.loading {
+  animation: aparecer 1ms 300ms both;
+}
+
+@keyframes aparecer {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}

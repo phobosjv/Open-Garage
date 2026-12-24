@@ -26,7 +26,10 @@
   border: 2px solid var(--piloto);
 }
 
-.box input {
+.box > input,
+.box > select,
+.box > textarea,
+.box > .pick {
   flex: 1;
   align-self: stretch;
   min-width: 0;
@@ -37,6 +40,41 @@
   background: none;
   color: inherit;
   font-size: 1.125rem;
+}
+
+.box > textarea {
+  padding: 0.75rem 0.875rem;
+  resize: vertical;
+}
+
+.box > .pick {
+  padding: 0.625rem 0.875rem;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+/* La flecha es un dibujo: lo que se pulsa es lo de debajo, que ocupa todo el recuadro. */
+.box > select,
+.box > .pick {
+  margin-right: -2.5rem;
+  padding-right: 2.75rem;
+  appearance: none;
+}
+
+.box > select + svg,
+.box > .pick + svg {
+  margin-right: 0.75rem;
+  pointer-events: none;
+}
+
+/* Sin esto, en oscuro la lista de algunos navegadores sale con letra clara sobre fondo claro. */
+.box option {
+  background: var(--papel);
+  color: var(--tinta);
+}
+
+.placeholder {
+  color: var(--gris);
 }
 
 .notes {

@@ -18,8 +18,11 @@ export interface Account {
 interface TestFixtures {
   /** Una cuenta recién creada, con su propio taller y su contraseña definitiva. */
   account: Account
+  /** La API con la sesión de esa cuenta, para preparar sus datos. */
+  own: APIRequestContext
   /** Otra igual, con la temporal sin cambiar. */
   newAccount: Account
+  ready: { account: Account; own: APIRequestContext }
 }
 
 interface WorkerFixtures {
@@ -45,7 +48,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await use(await createAccount(admin))
   },
 
-  account: async ({ admin, playwright, baseURL }, use) => {
+  ready: async ({ admin, playwright, baseURL }, use) => {
     const created = await createAccount(admin)
     const password = `una frase inventada ${randomUUID()}`
     const own = await playwright.request.newContext({ baseURL })
@@ -53,9 +56,12 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     await succeed(own.post('/api/v1/sessions', { data: { username, password: temporary } }))
     const change = { current_password: temporary, new_password: password }
     await succeed(own.put('/api/v1/accounts/me/password', { data: change }))
+    await use({ account: { ...created, password }, own })
     await own.dispose()
-    await use({ ...created, password })
   },
+
+  account: async ({ ready }, use) => use(ready.account),
+  own: async ({ ready }, use) => use(ready.own),
 
   // En cada prueba, también: no pide nada a otros sitios (AC-303) y no se queja la política de
   // contenido (AC-305).
@@ -92,6 +98,23 @@ async function createAccount(admin: APIRequestContext): Promise<Account> {
     password: created.temporary_password,
     workshop: created.workshop.name,
   }
+}
+
+/** El primer modelo que aparece con esas palabras. Los de la lista de partida están siempre. */
+export async function findModel(own: APIRequestContext, q: string): Promise<{ id: string }> {
+  const params = { q, limit: 1 }
+  const found = await succeed(own.get('/api/v1/vehicle-models', { params }))
+  return (await found.json()).items[0]
+}
+
+export async function addVehicle(
+  own: APIRequestContext,
+  alias: string,
+  data: Record<string, unknown> = {},
+): Promise<{ id: string }> {
+  const { id: model_id } = await findModel(own, 'seat ibiza')
+  const body = { data: { alias, model_id, ...data } }
+  return (await succeed(own.post('/api/v1/vehicles', body))).json()
 }
 
 export async function signIn(page: Page, { username, password }: Account) {
