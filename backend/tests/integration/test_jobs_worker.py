@@ -24,6 +24,7 @@ from app.container import Container
 from app.contexts.jobs.domain.job import FailureReason, JobKind
 from app.contexts.jobs.ports.handlers import JobFailedError, JobStoppedError
 from app.worker.main import keep_working
+from app.worker.runner import JobRunner
 
 pytestmark = pytest.mark.usefixtures("no_initial_models")
 
@@ -214,6 +215,17 @@ def test_deleted_document_does_not_disturb_the_worker(
 # --- Registro
 
 
+def _fail_stop_cut_and_finish(runner: JobRunner, container: Container, clock: FakeClock) -> None:
+    runner.run_next()
+    clock.advance(minutes=1)
+    runner.run_next()
+    with container.jobs_transaction() as store:
+        store.jobs.take_next(list(JobKind), clock())
+    runner.run_next()
+    clock.advance(minutes=5)
+    runner.run_next()
+
+
 def test_log_says_what_happens_without_naming_the_document(
     app_container: Container,
     owner: TestClient,
@@ -227,14 +239,7 @@ def test_log_says_what_happens_without_naming_the_document(
     runner = runner_with(FakeHandler(TRANSIENT, JobStoppedError()))
     capsys.readouterr()
 
-    runner.run_next()
-    clock.advance(minutes=1)
-    runner.run_next()
-    with app_container.jobs_transaction() as store:
-        store.jobs.take_next(list(JobKind), clock())
-    runner.run_next()
-    clock.advance(minutes=5)
-    runner.run_next()
+    _fail_stop_cut_and_finish(runner, app_container, clock)
 
     output = capsys.readouterr().out
     lines = [json.loads(line) for line in output.splitlines()]
