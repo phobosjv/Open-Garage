@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import datetime
+from pathlib import Path
 from typing import Protocol
 
 from app.contexts.documents.domain.document import Document
 from app.contexts.documents.domain.preparation import PageText, PreparationResult, PreparedText
+from app.shared.programs import Engine, StopRequested
 
 
 class PreparationRepository(Protocol):
@@ -48,3 +51,25 @@ class PreparationQueue(Protocol):
         """Uno por documento, tambien si no tiene ningun trabajo."""
 
     def retry_failed(self, document_id: str, now: datetime) -> None: ...
+
+
+@dataclass(frozen=True, kw_only=True)
+class PdfTexts:
+    """Uno por pagina, tal como vienen."""
+
+    texts: Sequence[str] = field(repr=False)
+    engine: Engine
+    has_more: bool = False
+
+
+class PdfReader(Protocol):
+    def page_texts(self, pdf: Path, stop_requested: StopRequested) -> PdfTexts:
+        """Como mucho, las primeras 5.000. Lanza PreparationFailedError si no se puede abrir."""
+
+    def draw_page(self, pdf: Path, number: int, image: Path, stop_requested: StopRequested) -> None:
+        """En gris, para el OCR. Si no puede con ella, ProgramFailedError."""
+
+
+class PhotoReader(Protocol):
+    def straighten(self, photo: Path, image: Path, stop_requested: StopRequested) -> None:
+        """Una copia en gris y derecha, para el OCR. Lanza PreparationFailedError si esta danada."""

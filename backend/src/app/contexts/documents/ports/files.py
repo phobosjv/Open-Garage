@@ -6,6 +6,7 @@ y despues el documento. Al eliminar, al reves. Asi puede sobrar un fichero, pero
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager
 from pathlib import Path
 from typing import BinaryIO, Protocol
 
@@ -21,6 +22,9 @@ class DocumentFiles(Protocol):
 
     def locate(self, stored: StoredFile) -> Path: ...
 
+    def read_text(self, stored: StoredFile, max_bytes: int) -> str:
+        """El principio de un TXT, en el juego de caracteres con el que se guardo."""
+
     def without_metadata(self, stored: StoredFile) -> bytes:
         """Una foto, como la reciben los demas talleres (DOC-R016)."""
 
@@ -28,3 +32,6 @@ class DocumentFiles(Protocol):
         """No falla si ya no estaba."""
 
     def free_bytes(self) -> int: ...
+
+    def temporary_folder(self) -> AbstractContextManager[Path]:
+        """Fuera del almacen. Se borra al terminar. Lanza StorageFullError si queda poco sitio."""

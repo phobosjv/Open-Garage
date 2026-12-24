@@ -19,16 +19,23 @@ from app.contexts.customers.adapters.repositories import customers_transaction
 from app.contexts.customers.application.customers import Customers
 from app.contexts.customers.ports.repositories import CustomersTransaction
 from app.contexts.documents.adapters.files import LocalDocumentFiles
+from app.contexts.documents.adapters.ocr_photos import PillowPhotoReader
 from app.contexts.documents.adapters.other_contexts import (
     SqlCategoryDocuments,
     SqlVehicleDocuments,
 )
+from app.contexts.documents.adapters.poppler import PopplerPdfReader
 from app.contexts.documents.adapters.repositories import documents_transaction
 from app.contexts.documents.application.annotations import Annotations
 from app.contexts.documents.application.documents import Documents
 from app.contexts.documents.application.preparations import Preparations
+from app.contexts.documents.application.text_extraction import (
+    FileReaders,
+    ScannedPages,
+    TextExtraction,
+)
 from app.contexts.documents.application.uploads import Uploads
-from app.contexts.documents.domain.events import DocumentIngested
+from app.contexts.documents.domain.events import DocumentIngested, ScannedPagesFound
 from app.contexts.documents.domain.settings import DocumentSettings
 from app.contexts.documents.ports.files import DocumentFiles
 from app.contexts.documents.ports.repositories import DocumentsTransaction
@@ -41,10 +48,13 @@ from app.contexts.identity.ports.repositories import IdentityTransaction
 from app.contexts.identity.ports.security import Fingerprint, PasswordHasher
 from app.contexts.jobs.adapters.other_contexts import SqlPreparationQueue
 from app.contexts.jobs.adapters.repositories import SqlJobRepository, jobs_transaction
-from app.contexts.jobs.application.new_documents import enqueue_new_document
+from app.contexts.jobs.application.new_documents import (
+    enqueue_new_document,
+    enqueue_scanned_pages,
+)
 from app.contexts.jobs.application.queue import Queue
 from app.contexts.jobs.domain.job import JobKind
-from app.contexts.jobs.ports.handlers import JobHandlers
+from app.contexts.jobs.ports.handlers import JobHandler, JobHandlers
 from app.contexts.jobs.ports.repositories import JobsTransaction
 from app.contexts.taxonomy.adapters.repositories import SqlCategoryBranch, taxonomy_transaction
 from app.contexts.taxonomy.application.categories import Categories
@@ -58,8 +68,11 @@ from app.contexts.vehicles.ports.photos import VehiclePhotos
 from app.contexts.vehicles.ports.repositories import VehiclesTransaction
 from app.platform.db import create_db_engine, create_session_factory, unit_of_work
 from app.platform.filestore import FileStore
+from app.platform.ocr import OcrPort
+from app.platform.tesseract import TesseractOcr
 from app.shared.clock import Clock, utc_now
 from app.shared.events import EventBus, EventPublisher
+from app.worker.handlers.documents import DocumentHandler, Step
 
 
 def _document_events(session: Session) -> EventPublisher:
@@ -69,6 +82,10 @@ def _document_events(session: Session) -> EventPublisher:
     bus.subscribe(
         DocumentIngested,
         lambda event: enqueue_new_document(jobs, event.document_id, event.occurred_at),
+    )
+    bus.subscribe(
+        ScannedPagesFound,
+        lambda event: enqueue_scanned_pages(jobs, event.document_id, event.occurred_at),
     )
     return bus
 
@@ -289,6 +306,45 @@ class Container:
         return Queue(write=self.jobs_transaction, read=self.jobs_reading, clock=self.clock)
 
     @cached_property
+    def file_readers(self) -> FileReaders:
+        return FileReaders(
+            files=self.document_files, pdf=PopplerPdfReader(), photos=PillowPhotoReader()
+        )
+
+    @cached_property
+    def ocr(self) -> OcrPort:
+        return TesseractOcr(self.settings.ocr_langs)
+
+    @cached_property
+    def text_extraction(self) -> TextExtraction:
+        return TextExtraction(
+            write=self.documents_transaction,
+            read=self.documents_reading,
+            readers=self.file_readers,
+            clock=self.clock,
+        )
+
+    @cached_property
+    def scanned_pages(self) -> ScannedPages:
+        return ScannedPages(
+            write=self.documents_transaction,
+            read=self.documents_reading,
+            readers=self.file_readers,
+            ocr=self.ocr,
+            clock=self.clock,
+        )
+
+    @cached_property
     def job_handlers(self) -> JobHandlers:
-        """E7 pone aqui quien prepara un documento. Hasta entonces esperan en la cola."""
-        return {}
+        """Quien hace cada trabajo. Sin OCR, lo escaneado espera en la cola (ARCH-R008)."""
+        handlers = {JobKind.PREPARE_DOCUMENT: self._handler(self.text_extraction.run)}
+        if self.settings.ocr_enabled:
+            handlers[JobKind.READ_SCANNED_PAGES] = self._handler(self.scanned_pages.run)
+        return handlers
+
+    def _handler(self, step: Step) -> JobHandler:
+        return DocumentHandler(step, exists=self._document_exists)
+
+    def _document_exists(self, document_id: str) -> bool:
+        with self.documents_reading() as store:
+            return store.preparations.find(document_id) is not None

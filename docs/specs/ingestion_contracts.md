@@ -124,6 +124,10 @@ class PdfReader(Protocol):
     ) -> None: ...
 
 
+class PhotoReader(Protocol):
+    def straighten(self, photo: Path, image: Path, stop_requested: StopRequested) -> None: ...
+
+
 class OfficeConverter(Protocol):
     def to_pdf(self, source: Path, pdf: Path, stop_requested: StopRequested) -> None: ...
 
@@ -145,13 +149,29 @@ class OcrPort(Protocol):
 | `progress` | Un estado y un motivo por documento, sin contar los tipos de trabajo que no están instalados |
 | `DerivedFiles.save` | Sustituye al que hubiera, de una vez: nadie ve uno a medias. Si quedarían menos de 2 GB libres, `storage_full` |
 | `DerivedFiles.delete` | No falla si no lo había |
-| `page_texts` | Las páginas en su orden, como mucho 5.000, y si había más |
+| `page_texts` | Las páginas en su orden, como mucho 5.000, si había más y con qué programa se han leído |
+| `draw_page` | Solo lo que se ve de esa página al abrir el PDF |
+| `straighten` | Una copia en gris, girada según anotó el móvil, con lo transparente en blanco y 5.000 píxeles por lado como mucho |
 | `to_pdf` | Deja un PDF completo o ninguno |
 | `engine` | Falla si Tesseract o alguno de sus idiomas no está. Se consulta antes de cada tanda, para que una mala instalación no dé páginas por leídas |
 | `extract_text` | Endereza la imagen y descarta las palabras leídas con una seguridad menor del 60 % |
 
-`PreparationQueue` lo cumple un adaptador de `jobs`. `container.py` los une (`ARCH-R002`). Los
-errores de estos puertos son propios de `documents`, y el worker los traduce a los de la cola.
+`PreparationQueue` lo cumple un adaptador de `jobs`. `container.py` los une (`ARCH-R002`).
+
+`DocumentFiles` (E5) gana `read_text`, el principio de un TXT, y `temporary_folder`, una carpeta
+fuera del almacén que se borra al terminar.
+
+Lo que pueden lanzar, y a qué lo traduce el worker:
+
+| Error | Cuándo | Qué pasa |
+|---|---|---|
+| `PreparationFailedError(obstacle, can_retry)` | El fichero está dañado o protegido, o agota la memoria o el tiempo | Falla con ese motivo |
+| `StorageFullError` | Quedan menos de 2 GB libres | `storage_full`, y se reintenta |
+| `ProgramStoppedError` | El worker tiene que parar | El intento no cuenta |
+| `ProgramFailedError(cause)` | Un programa no puede con una página | La página se queda sin texto, y se leen las demás |
+| Cualquier otro | Falta un programa, o el disco de los documentos | `unexpected_error`, y se reintenta. Ninguna página se da por leída |
+
+Si el documento se ha eliminado mientras tanto, ninguno es un fallo.
 
 `OcrPort` ya existía en el código, sin que nada lo usara. Cambia para poder parar a mitad y para
 llevar los idiomas en su configuración.
@@ -160,9 +180,10 @@ llevar los idiomas en su configuración.
 
 | Programa | Para qué | Tope de tiempo |
 |---|---|---|
-| `pdftotext` y `pdfinfo` (poppler) | El texto que ya trae un PDF, y si está dañado o protegido | 1 minuto |
-| `pdftoppm` (poppler) | Dibujar una página: en gris, a 300 ppp y con 5.000 píxeles por lado como mucho | 1 minuto por página, junto con Tesseract |
-| Tesseract | Leer una imagen | |
+| `pdftotext` y `pdfinfo` (poppler) | El texto que ya trae un PDF, y si está dañado o protegido | 1 minuto cada uno |
+| `pdftoppm` (poppler) | Dibujar una página: en gris, a 300 ppp y con 5.000 píxeles por lado como mucho | 20 segundos |
+| `photo_for_ocr.py`, con Pillow | Enderezar y reducir una foto | 20 segundos |
+| Tesseract | Leer una imagen | 40 segundos. Con los 20 de antes, un minuto por página |
 | LibreOffice | Convertir a PDF | 5 minutos |
 
 Todo lo que abre el contenido de un fichero se ejecuta en un proceso aparte, que cumple esto:
@@ -173,6 +194,9 @@ Todo lo que abre el contenido de un fichero se ejecuta en un proceso aparte, que
 - No puede escribir ficheros de más de 1 GB.
 - Trabaja en una carpeta temporal, con un nombre neutro que no dice nada del documento. La carpeta
   se borra al terminar, también si falla.
+- No empieza si quedan menos de 2 GB libres: sin sitio, podría dejar el texto a medias sin decirlo.
+
+Un TXT lo lee el propio worker: solo tiene letras.
 
 **Word y Excel.** Antes de convertir se hace una copia en la que las fotos de más de 1.600 píxeles
 por lado se reducen a esa medida, y las hojas sin ajuste a página se ponen apaisadas y al ancho del
@@ -189,7 +213,7 @@ ocupa 103 MB en vez de 2.
 | | `position` | INTEGER | No | Desde 1. En un PDF, un Word o un Excel es la página. Único junto con `document_id` |
 | | `text` | TEXT | No | Vacío si no hay nada, o si no se ha leído todavía |
 | | `origin` | TEXT | Sí | `native` u `ocr`. Nulo si espera al OCR |
-| | `engine`, `engine_version` | TEXT | Sí | `pdftotext`, `tesseract` o, en un TXT, `text`. Nulos a la vez que `origin` |
+| | `engine`, `engine_version` | TEXT | Sí | `pdftotext`, `tesseract` o, en un TXT, `text`, con la versión de nuestra forma de partirlo. Nulos a la vez que `origin` |
 | | `extracted_at` | DATETIME | Sí | UTC. Nulo a la vez que `origin` |
 | `document_preparation` | `document_id` | TEXT | No | Clave primaria. Clave ajena a `document`, con borrado en cascada |
 | | `has_text`, `is_partial`, `has_pdf` | BOOLEAN | No | |

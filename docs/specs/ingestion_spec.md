@@ -89,8 +89,8 @@ Aclaraciones:
   página, pero en una copia que después se borra. Al descargar se recibe el original.
 - **`ING-R002`.** Se decide página a página: muchos manuales mezclan páginas escaneadas y páginas
   con texto. Se considera aprovechable si tiene al menos 20 letras o números y menos del 10 % son
-  símbolos sin significado. Un esquema con pocas palabras pasará por el OCR: tarda unos segundos y
-  puede encontrar más.
+  símbolos sin significado, que no se guardan. Un esquema con pocas palabras pasará por el OCR:
+  tarda unos segundos y puede encontrar más.
 - **`ING-R003`.** Un manual escaneado de 300 páginas tarda unos 25 minutos. Sin tandas, un Word
   subido después no se vería hasta que terminase.
 - **`ING-R006`.** Pasa también con lo que supera los límites de más abajo.
@@ -105,7 +105,7 @@ Medidos en el servidor (ADR-0019). Superarlos no impide subir ni descargar el do
 | Qué | Límite | Si se supera |
 |---|---|---|
 | Páginas que se leen | Las 5.000 primeras | Falta texto (`is_partial`) |
-| Texto que se guarda | 20 MB por documento | Falta texto (`is_partial`) |
+| Texto que se guarda | 20 MB por documento, sin contar el del OCR | Falta texto (`is_partial`) |
 | Leer una página con OCR | 1 minuto | Esa página se queda sin texto |
 | Convertir un Word o un Excel | 5 minutos, y la memoria del worker | Falla la preparación |
 
@@ -128,6 +128,8 @@ columnas.
 - **PDF con contraseña.** No se puede leer y falla. Si solo tiene prohibido copiar o imprimir, sí
   se lee: el texto se usa para encontrar el documento y no sale de la aplicación.
 - **Página girada, o foto hecha con el móvil de lado.** Se endereza antes de leerla.
+- **Foto dañada.** Falla, como un PDF dañado: no es una página suelta que falte.
+- **Disco de los documentos desconectado.** Falla y se reintenta. No se toma por un fichero dañado.
 - **Foto sin texto, o página en blanco.** Queda lista y sin texto. Las palabras que el OCR lee con
   poca seguridad se descartan, para no llenar las búsquedas de letras sueltas.
 - **Excel ancho.** Cada hoja se pone apaisada y ajustada al ancho de la página, salvo que ya lleve
@@ -155,7 +157,7 @@ Motivos por los que falla la preparación. Se suman a los de [`jobs`](jobs_spec.
 |---|---|---|---|
 | `damaged` | El fichero está dañado | No | «El fichero está dañado y no se puede leer» |
 | `protected` | El PDF tiene contraseña | No | «El PDF tiene contraseña. Sube una copia sin ella para poder buscar dentro» |
-| `too_complex` | Agota la memoria o el tiempo | Solo si es el tiempo: el servidor podía estar ocupado | «Es demasiado grande para convertirlo a PDF. Puedes descargar el original» |
+| `too_complex` | Agota la memoria o el tiempo | Solo si es el tiempo: el servidor podía estar ocupado | «Es demasiado grande para prepararlo. Puedes descargar el original» |
 | `storage_full` | Quedarían menos de 2 GB libres | Sí | «No queda espacio para prepararlo» |
 
 Para `unexpected_error` e `interrupted`, el usuario ve «No se ha podido preparar. Vuelve a

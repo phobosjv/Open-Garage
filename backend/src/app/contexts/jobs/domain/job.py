@@ -37,6 +37,10 @@ class FailureReason(StrEnum):
 
     UNEXPECTED_ERROR = "unexpected_error"
     INTERRUPTED = "interrupted"
+    DAMAGED = "damaged"
+    PROTECTED = "protected"
+    TOO_COMPLEX = "too_complex"
+    STORAGE_FULL = "storage_full"
 
 
 @dataclass(frozen=True, kw_only=True)

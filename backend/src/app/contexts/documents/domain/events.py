@@ -14,3 +14,11 @@ class DocumentIngested(DomainEvent):
 
     name: ClassVar[str] = "document.ingested"
     document_id: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class ScannedPagesFound(DomainEvent):
+    """Hay paginas que esperan al OCR. Va en la transaccion que guarda las demas (ARCH-R010)."""
+
+    name: ClassVar[str] = "document.scanned_pages_found"
+    document_id: str

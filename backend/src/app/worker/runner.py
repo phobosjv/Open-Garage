@@ -11,6 +11,8 @@ import time
 import traceback
 from pathlib import Path
 
+from structlog.contextvars import bound_contextvars
+
 from app.contexts.jobs.domain.job import FailureReason, Job, JobState
 from app.contexts.jobs.ports.handlers import (
     JobFailedError,
@@ -86,7 +88,8 @@ class JobRunner:
     def _do(self, job: Job) -> tuple[str, Job, _Facts]:
         """No anota nada aqui dentro: si fallara, su error arrastraria el texto de este."""
         try:
-            self._handlers[job.kind].run(job.document_id, self._stop_requested)
+            with bound_contextvars(job_id=job.id):
+                self._handlers[job.kind].run(job.document_id, self._stop_requested)
         except JobStoppedError:
             return "job_stopped", job.stopped(self._clock()), {}
         except JobPausedError:
