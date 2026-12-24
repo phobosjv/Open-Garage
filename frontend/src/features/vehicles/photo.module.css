@@ -1,0 +1,141 @@
+.step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+/* Recibe el teclado para que se anuncie, pero no se puede pulsar. */
+.step:focus-visible {
+  outline: 0;
+}
+
+/* Un ordenador no tiene la cámara a mano: ahí este botón haría lo mismo que el otro. */
+.camera {
+  display: none;
+}
+
+@media (any-pointer: coarse) {
+  .camera {
+    display: block;
+  }
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  gap: 0.625rem;
+}
+
+/* La foto entera, a oscuras, con el marco en medio. Llega hasta los bordes de la pantalla. */
+.stage {
+  display: grid;
+  justify-items: center;
+  margin-inline: -1rem;
+  padding: clamp(1.5rem, 11dvh, 6rem) 1.125rem;
+  overflow: hidden;
+  background: #0a1218;
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Por dentro, y siempre claro: está sobre algo oscuro con cualquier tema. */
+.stage:focus-visible {
+  outline-color: #8fbcee;
+  outline-offset: -4px;
+}
+
+.frame {
+  position: relative;
+  width: min(100%, 52dvh);
+  aspect-ratio: 4 / 3;
+}
+
+.frame img {
+  position: absolute;
+  max-width: none;
+  pointer-events: none;
+}
+
+/* El marco, sus tercios y la sombra de lo que se queda fuera. */
+.frame::after {
+  position: absolute;
+  inset: 0;
+  outline: 3px solid #fff;
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 33.2%,
+      rgb(255 255 255 / 50%) 33.2% 33.5%,
+      transparent 33.5% 66.5%,
+      rgb(255 255 255 / 50%) 66.5% 66.8%,
+      transparent 66.8%
+    ),
+    linear-gradient(
+      transparent 33.1%,
+      rgb(255 255 255 / 50%) 33.1% 33.5%,
+      transparent 33.5% 66.5%,
+      rgb(255 255 255 / 50%) 66.5% 66.9%,
+      transparent 66.9%
+    );
+  box-shadow: 0 0 0 100vmax rgb(10 18 24 / 62%);
+  content: '';
+}
+
+.hint {
+  color: var(--gris);
+}
+
+.zoom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.875rem;
+  align-items: center;
+}
+
+.zoom input {
+  flex: 1 1 10rem;
+  min-width: 0;
+  height: 2.75rem;
+  margin: 0;
+  background: none;
+  appearance: none;
+}
+
+/* La bolita que trae el navegador es pequeña para un dedo. Cada uno la llama de una manera. */
+.zoom input::-webkit-slider-runnable-track {
+  height: 0.25rem;
+  border-radius: 0.125rem;
+  background: var(--gris);
+}
+
+.zoom input::-moz-range-track {
+  height: 0.25rem;
+  border-radius: 0.125rem;
+  background: var(--gris);
+}
+
+.zoom input::-webkit-slider-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-top: -0.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mono);
+  appearance: none;
+}
+
+.zoom input::-moz-range-thumb {
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mono);
+}
+
+/* La etiqueta cuelga del borde de la foto, como en la ficha. */
+.tag {
+  position: relative;
+  margin: -1.75rem 0.75rem 0;
+}

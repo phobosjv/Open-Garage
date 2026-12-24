@@ -6,7 +6,7 @@ import { Button } from './Button'
 import { Dialog } from './Dialog'
 
 /**
- * Pregunta antes de salir de un formulario con cambios (WEB-R009). `hasChanges` se consulta en ese
+ * Pregunta antes de salir de una pantalla con cambios (WEB-R009). `hasChanges` se consulta en ese
  * momento, no al dibujar: al guardar se sale enseguida, y ya no hay nada que perder.
  */
 export function UnsavedChanges({ hasChanges }: { hasChanges: () => boolean }) {
@@ -32,7 +32,7 @@ export function UnsavedChanges({ hasChanges }: { hasChanges: () => boolean }) {
   if (blocker.state !== 'blocked') return null
   return (
     <Dialog title="¿Salir sin guardar?" onClose={blocker.reset}>
-      <p>Se perderá lo que has escrito.</p>
+      <p>Se perderá lo que no has guardado.</p>
       <Button onClick={blocker.reset}>Seguir aquí</Button>
       <Button look="second" onClick={blocker.proceed}>
         Salir sin guardar

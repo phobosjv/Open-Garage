@@ -27,6 +27,9 @@ export const vehiclesApi = {
   create: (body: NewVehicleRequest) => request<Vehicle>('POST', '/vehicles', { body }),
   change: (id: string, body: VehicleChangeRequest) =>
     request<Vehicle>('PATCH', vehiclePath(id), { body }),
+  putPhoto: (id: string, photo: Blob) =>
+    request<Vehicle>('PUT', `${vehiclePath(id)}/photo`, { body: photo }),
+  removePhoto: (id: string) => request<void>('DELETE', `${vehiclePath(id)}/photo`),
 }
 
 export const modelsApi = {

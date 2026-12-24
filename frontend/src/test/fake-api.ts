@@ -6,6 +6,7 @@ import type { ModelResponse, SessionResponse, VehicleResponse } from '../lib/api
 /** Lo que ha pedido la web. */
 export interface SentRequest {
   route: string // «POST /sessions»
+  /** Una foto, tal cual. Lo demás, ya leído del JSON. */
   body: unknown
 }
 
@@ -21,7 +22,7 @@ export function fakeApi(replies: Record<string, Reply>) {
 
   const fetch = vi.fn(async (url: string, init: RequestInit) => {
     const route = `${init.method} ${url.replace('/api/v1', '')}`
-    sent.push({ route, body: init.body ? JSON.parse(String(init.body)) : undefined })
+    sent.push({ route, body: readBody(init.body) })
     const reply = answers.get(route)
     if (!reply) throw new Error(`Petición inesperada: ${route}`)
     return reply instanceof Response ? reply.clone() : reply()
@@ -33,6 +34,11 @@ export function fakeApi(replies: Record<string, Reply>) {
     /** Cambia lo que contesta desde ahora. */
     reply: (route: string, reply: Reply) => answers.set(route, reply),
   }
+}
+
+function readBody(body: RequestInit['body']): unknown {
+  if (!body || body instanceof Blob) return body ?? undefined
+  return JSON.parse(String(body))
 }
 
 export function ok(body: unknown, status = 200): Response {

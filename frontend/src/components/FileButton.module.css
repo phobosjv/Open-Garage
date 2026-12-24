@@ -1,0 +1,22 @@
+.button {
+  position: relative;
+}
+
+.button input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.button input::file-selector-button {
+  cursor: pointer;
+}
+
+/* El campo no se ve: se marca el botón entero. */
+.button:has(:focus-visible) {
+  outline: 3px solid var(--mono);
+  outline-offset: 2px;
+}

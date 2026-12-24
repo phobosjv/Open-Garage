@@ -4,7 +4,8 @@ import type { Page } from '@playwright/test'
 
 import { addVehicle, expect, expectAccessible, expectNoSideScroll, signIn, test } from './support'
 
-const names = (page: Page) => page.locator('main ul a').filter({ hasNotText: 'Añadir coche' })
+const names = (page: Page) =>
+  page.locator('main ul a').filter({ hasNotText: /Añadir coche|Poner foto/ })
 const title = (page: Page, name: string) => page.getByRole('heading', { name })
 
 async function openHome(page: Page, account: Parameters<typeof signIn>[1]) {

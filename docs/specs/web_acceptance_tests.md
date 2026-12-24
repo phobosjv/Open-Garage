@@ -185,6 +185,16 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Entonces** salen todos los documentos que le sirven o que lo cumplen, y ni coches ni clientes.
 - **Y** si no hay nada elegido, no se pide nada al servidor.
 
+### AC-113 — Foto sin guardar
+- **Dado** una foto elegida para un coche
+- **Cuando** se intenta salir, falla al guardarla o la sesión termina
+- **Entonces** la foto sigue ahí, con su encuadre, y se puede guardar. Al salir se pregunta antes.
+
+### AC-114 — Foto pequeña o transparente
+- **Dado** un PNG transparente de 400 × 300 píxeles
+- **Cuando** se pone de portada
+- **Entonces** no se amplía, y lo transparente queda blanco.
+
 ## Casos de error
 
 ### AC-201 — Acceso fallido
@@ -315,10 +325,10 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 | `WEB-R003` | AC-303, AC-502 |
 | `WEB-R004` | AC-304, AC-305 |
 | `WEB-R005` | AC-103, AC-201, AC-202, AC-203, AC-204, AC-207 |
-| `WEB-R006` | AC-006, AC-109, AC-110, AC-111, AC-202, AC-203, AC-205 |
+| `WEB-R006` | AC-006, AC-109, AC-110, AC-111, AC-113, AC-202, AC-203, AC-205 |
 | `WEB-R007` | AC-205, AC-302 |
 | `WEB-R008` | AC-009, AC-012, AC-104, AC-401, AC-402, AC-403 |
-| `WEB-R009` | AC-018, AC-110 |
+| `WEB-R009` | AC-018, AC-110, AC-113 |
 | `DATA-R013` | AC-006 |
 | `DOC-R003` y `DOC-R008` | AC-106 |
 | `DOC-R004` | AC-015, AC-016 |
@@ -329,7 +339,7 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 | `SEA-R008` | AC-011 |
 | `SEC-R010` | AC-016, AC-305 |
 | `VEH-R008` | AC-007 |
-| `VEH-R009` y `VEH-R010` | AC-008, AC-009, AC-207 |
+| `VEH-R009` y `VEH-R010` | AC-008, AC-009, AC-114, AC-207 |
 | `WKS-R004` | AC-208 |
 
 AC-001, AC-003, AC-004, AC-005, AC-010, AC-017, AC-101, AC-102, AC-105, AC-112, AC-501, AC-601 y

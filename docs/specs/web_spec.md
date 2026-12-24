@@ -75,7 +75,7 @@ que la pantalla de inicio y los colores.
 - Arriba, el nombre del taller, el menú y la caja de búsqueda.
 - **Tus coches**, con su foto, su alias y su modelo. Salen los 11 primeros por alias, y a continuación
   «Añadir coche». «Todos» lleva a la lista completa.
-- Un coche sin foto muestra «Poner foto» en su lugar.
+- Un coche sin foto muestra «Poner foto» en su lugar, que lleva directamente a ponerla.
 - Abajo, siempre a mano, «Subir documento».
 - En el menú: tus coches, cambiar la contraseña y salir, con el nombre de la cuenta.
 
@@ -119,10 +119,14 @@ que la pantalla de inicio y los colores.
 
 Es lo que se acordó en [`vehicles`](vehicles_spec.md):
 
-- Se elige una foto o se hace con la cámara.
+- Se elige una foto o se hace con la cámara. Son dos botones, porque en algunos móviles uno solo abre
+  la galería sin ofrecer la cámara. El de la cámara solo sale en pantallas táctiles.
 - Si no tiene la proporción 4:3, se encuadra con un marco fijo: se mueve con el dedo y se amplía con
   dos dedos o con la barra. También con las flechas del teclado.
-- Antes de guardar se ve cómo queda.
+- Antes de guardar se ve cómo queda, y desde ahí se puede encuadrar o elegir otra. También si ya era
+  4:3, por si se quiere ampliar.
+- Al cambiarla se avisa de que la de ahora se borra. Una foto elegida y sin guardar no se pierde sin
+  preguntar: la que se hace desde la web no queda en la galería del móvil.
 - Se reduce en el propio dispositivo a 1.200 × 900 píxeles como mucho. Lo que se envía es una imagen
   nueva, sin la ubicación.
 
@@ -215,7 +219,7 @@ web:
 | La foto no se puede abrir | «Este navegador no puede abrir esa foto. Prueba con una JPG» |
 | La sesión termina a mitad de algo | «Tu sesión ha terminado. Vuelve a entrar para seguir» |
 | La dirección no existe | «Esta página no existe», con un enlace al inicio |
-| Se sale de un formulario con cambios | «¿Salir sin guardar?» |
+| Se sale de un formulario con cambios, o con una foto sin guardar | «¿Salir sin guardar?» |
 
 ## Rendimiento
 

@@ -45,7 +45,7 @@ Todas bajo `/api/v1`.
 | Buscar | `POST /document-searches`, `POST /vehicle-searches`, `POST /customer-searches`, `GET /vehicles`, `GET /categories` |
 | Ficha de un coche | `GET` y `PATCH /vehicles/{id}`, `DELETE /vehicles/{id}/photo`, `POST /document-searches` con `vehicle_id` y sin palabras |
 | Formulario de un coche | `POST /vehicles`, `PATCH /vehicles/{id}`, `GET /vehicle-models`, `POST /vehicle-models`, `GET /vehicle-brands` |
-| Foto | `PUT /vehicles/{id}/photo` |
+| Foto | `GET /vehicles/{id}` y `PUT /vehicles/{id}/photo` |
 | Subir | `GET /document-settings`, `GET /categories`, `GET /vehicles`, `GET /vehicle-models`, `POST /documents`; y ante un repetido, `GET` y `PATCH /documents/{id}` y `PUT /documents/{id}/vehicles/{id}` |
 | Ficha de un documento | `GET /documents/{id}`, `GET /vehicles/{id}`, `GET /vehicle-models/{id}`, `POST /documents/{id}/retries`, y enlaces a `/file` y `/pdf` |
 | Corregir un documento | `PATCH /documents/{id}`, `PUT` y `DELETE /documents/{id}/vehicles/{id}` |
@@ -118,9 +118,9 @@ export type SessionState =
   nombre, el rol y el taller mientras está abierta.
 - Si la sesión termina mientras se abre una pantalla, sus datos se piden al volver a entrar. Lo que ya
   había llegado no se pide otra vez: podría haber un formulario a medias (`WEB-R006`).
-- Al salir de un formulario con cambios se pregunta, también al recargar o cerrar la pestaña. Con la
-  sesión terminada, al recargar no se pregunta: si ha entrado otra cuenta, quedarse en la página le
-  dejaría ver los datos de la anterior.
+- Al salir de un formulario con cambios, o con una foto sin guardar, se pregunta, también al recargar o
+  cerrar la pestaña. Con la sesión terminada, al recargar no se pregunta: si ha entrado otra cuenta,
+  quedarse en la página le dejaría ver los datos de la anterior.
 - Salir recarga la página en `/entrar`, para vaciar la memoria. Si el navegador recupera una página
   anterior con el botón de volver, se comprueba la sesión antes de mostrarla (`WEB-R007`).
 
@@ -161,9 +161,21 @@ export function needsCrop(width: number, height: number): boolean
 export function centeredCrop(width: number, height: number): Crop
 /** Un JPG de 1.200 × 900 como mucho. No amplía una más pequeña. */
 export function toCoverPhoto(photo: ImageBitmap, crop: Crop): Promise<Blob>
+
+/** Abre la foto ya girada. Si el navegador no sabe, falla con el mensaje que hay que mostrar. */
+export function openPhoto(file: Blob): Promise<ImageBitmap>
+/** Mover y ampliar. Ninguna deja que el recorte se salga de la foto. */
+export function moveCrop(photo: Size, crop: Crop, by: Point): Crop
+export function zoomCrop(photo: Size, crop: Crop, zoom: number, around?: Point): Crop
+export function dragCrop(photo: Size, crop: Crop, frame: Size, before: Grip, after: Grip): Crop
+export function zoomOf(photo: Size, crop: Crop): number
 ```
 
-Es una imagen dibujada de nuevo, así que no lleva ningún dato de la original.
+- Es una imagen dibujada de nuevo, así que no lleva ningún dato de la original. Lo transparente queda
+  blanco.
+- Se guarda con calidad 0,85. En el peor caso, puro ruido, pesa 800 KB: siempre cabe en el megabyte que
+  admite el servidor. Con 0,9, Firefox puede llegar a 2 MB.
+- Se amplía hasta 4 veces.
 
 ## nginx
 

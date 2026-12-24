@@ -24,6 +24,15 @@ test('envía el cuerpo en JSON', async () => {
   expect(api.sent[0]?.body).toEqual({ text: 'ibiza' })
 })
 
+test('envía una foto tal cual, con su tipo', async () => {
+  const api = fakeApi({ 'PUT /vehicles/1/photo': ok({}) })
+  const photo = new Blob(['x'], { type: 'image/jpeg' })
+  await request('PUT', '/vehicles/1/photo', { body: photo })
+  expect(api.sent[0]?.body).toBe(photo)
+  const [, sent] = vi.mocked(fetch).mock.calls[0]!
+  expect(sent?.headers).toEqual({ 'Content-Type': 'image/jpeg' })
+})
+
 test('sin contenido no intenta leerlo', async () => {
   fakeApi({ 'DELETE /sessions/current': noContent() })
   expect(await request('DELETE', '/sessions/current')).toBeUndefined()

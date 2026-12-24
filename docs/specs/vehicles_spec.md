@@ -160,7 +160,7 @@ Son límites para lo que envía la pantalla, no para la persona: ver el apartado
 
 ## Elegir, recortar y reducir la foto
 
-La pantalla llega con las demás (E8). Lo que hará:
+La pantalla está en [`web`](web_spec.md). Lo que hace:
 
 - **Elegir una foto o hacerla.** En el móvil se abren su cámara o su galería, sin instalar nada ni
   dar permisos. Vale cualquier formato que el navegador sepa abrir, también el de los iPhone.

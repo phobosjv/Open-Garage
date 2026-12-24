@@ -6,7 +6,7 @@ import { Dialog } from '../../components/Dialog'
 import { ErrorNotice } from '../../components/ErrorNotice'
 import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
-import { VehiclePhoto } from '../../components/VehicleCard'
+import { AddPhoto, VehiclePhoto } from '../../components/VehicleCard'
 import { useLoad } from '../../lib/use-load'
 import { useSending } from '../../lib/use-sending'
 import { engineText, modelTitle, vehiclesApi, type Vehicle } from '../../lib/vehicles'
@@ -31,23 +31,25 @@ interface VehicleSheetProps {
 }
 
 function VehicleSheet({ vehicle, onChange }: VehicleSheetProps) {
+  const { id, photo_url } = vehicle
   const [justDone, setJustDone] = useState(false)
   const { isSending, error, send } = useSending()
   const setArchived = (is_archived: boolean) =>
     void send(async () => {
-      onChange(await vehiclesApi.change(vehicle.id, { is_archived }))
+      onChange(await vehiclesApi.change(id, { is_archived }))
       setJustDone(true)
     })
+  const forgetPhoto = () => onChange({ ...vehicle, photo_url: null })
 
   return (
     <Page
       title={vehicle.alias}
       tabTitle="Coche"
       parent="/coches"
-      actions={<Actions vehicle={vehicle} onArchive={setArchived} />}
+      actions={<Actions vehicle={vehicle} onArchive={setArchived} onPhotoRemoved={forgetPhoto} />}
       hero={(heading) => (
         <div className={styles.hero}>
-          <VehiclePhoto url={vehicle.photo_url} />
+          {photo_url === null ? <AddPhoto vehicleId={id} /> : <VehiclePhoto url={photo_url} />}
           {heading}
         </div>
       )}
@@ -70,26 +72,65 @@ function VehicleSheet({ vehicle, onChange }: VehicleSheetProps) {
 interface ActionsProps {
   vehicle: Vehicle
   onArchive: (isArchived: boolean) => void
+  onPhotoRemoved: () => void
 }
 
-function Actions({ vehicle, onArchive }: ActionsProps) {
-  const [isOpen, setOpen] = useState(false)
+function Actions({ vehicle, onArchive, onPhotoRemoved }: ActionsProps) {
+  const [open, setOpen] = useState<'menu' | 'remove-photo' | null>(null)
+  const close = () => setOpen(null)
   const archive = () => {
-    setOpen(false)
+    close()
     onArchive(!vehicle.is_archived)
   }
   return (
     <>
-      <IconButton icon="more" label="Más opciones" onClick={() => setOpen(true)} />
-      {isOpen && (
-        <Dialog title={vehicle.alias} onClose={() => setOpen(false)}>
+      <IconButton icon="more" label="Más opciones" onClick={() => setOpen('menu')} />
+      {open === 'menu' && (
+        <Dialog title={vehicle.alias} onClose={close}>
           <ButtonLink to={`/coches/${vehicle.id}/editar`}>Corregir datos</ButtonLink>
+          {vehicle.photo_url !== null && (
+            <>
+              <ButtonLink to={`/coches/${vehicle.id}/foto`}>Cambiar foto</ButtonLink>
+              <Button look="link" onClick={() => setOpen('remove-photo')}>
+                Quitar foto
+              </Button>
+            </>
+          )}
           <Button look="link" onClick={archive}>
             {vehicle.is_archived ? 'Recuperar' : 'Archivar'}
           </Button>
         </Dialog>
       )}
+      {open === 'remove-photo' && (
+        <RemovePhoto vehicleId={vehicle.id} onClose={close} onRemoved={onPhotoRemoved} />
+      )}
     </>
+  )
+}
+
+interface RemovePhotoProps {
+  vehicleId: string
+  onClose: () => void
+  onRemoved: () => void
+}
+
+/** Se pregunta porque no se puede deshacer (WEB-R009). */
+function RemovePhoto({ vehicleId, onClose, onRemoved }: RemovePhotoProps) {
+  const { isSending, error, send } = useSending()
+  const remove = async () => {
+    await vehiclesApi.removePhoto(vehicleId)
+    onRemoved()
+    onClose()
+  }
+  return (
+    <Dialog title="¿Quitar la foto?" onClose={onClose}>
+      <p>Se borra para siempre.</p>
+      {error && <ErrorNotice error={error} />}
+      <Button onClick={onClose}>Dejarla</Button>
+      <Button look="second" disabled={isSending} onClick={() => void send(remove)}>
+        Quitar foto
+      </Button>
+    </Dialog>
   )
 }
 

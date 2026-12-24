@@ -62,7 +62,9 @@ function GrowingGrid({ vehicles }: { vehicles: readonly Vehicle[] }) {
   const shown = useRef(vehicles.length)
   useEffect(() => {
     if (vehicles.length === shown.current) return
-    box.current?.querySelectorAll<HTMLElement>('a')[shown.current]?.focus()
+    // El último enlace de un coche es el de su ficha: antes puede ir el de poner la foto.
+    const firstNew = box.current?.querySelectorAll('li')[shown.current]
+    firstNew?.querySelector<HTMLElement>('a:last-child')?.focus()
     shown.current = vehicles.length
   }, [vehicles])
   return (

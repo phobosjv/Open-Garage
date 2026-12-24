@@ -19,6 +19,7 @@ const NEXT = 'GET /vehicles?archived=false&limit=24&offset=2'
 const GET = 'GET /vehicles/coche-1'
 const CHANGE = 'PATCH /vehicles/coche-1'
 
+const CAR = '/coches/coche-1'
 const button = (name: string) => screen.getByRole('button', { name })
 const two = [aVehicle(), aVehicle({ id: 'coche-2', alias: 'La Vespa' })]
 
@@ -28,7 +29,7 @@ test('AC-004: el inicio enseña los coches, y «Todos» si hay alguno', async ()
   renderApp()
   const first = await screen.findByRole('link', { name: /Ibiza rojo/ })
   expect(first.getAttribute('href')).toBe('/coches/coche-1')
-  expect(first.textContent).toContain('Sin foto')
+  expect(screen.getByRole('link', { name: 'Poner foto' }).getAttribute('href')).toBe(`${CAR}/foto`)
   const photo = screen.getByRole('link', { name: /La Vespa/ }).querySelector('img')
   expect(photo?.getAttribute('src')).toBe(photo_url)
   expect(photo?.getAttribute('loading')).toBe('lazy')
@@ -48,7 +49,9 @@ test('AC-101: «Ver más» añade los siguientes sin repetir, y el teclado va al
   fakeApi({ ...CURRENT, [LIST]: aPage(two, 3), [NEXT]: aPage([two[1], third], 3) })
   const { user } = renderApp('/coches')
   await user.click(await screen.findByRole('button', { name: 'Ver más' }))
-  await waitFor(() => expect(within(screen.getByRole('list')).getAllByRole('link')).toHaveLength(3))
+  await waitFor(() =>
+    expect(within(screen.getByRole('list')).getAllByRole('listitem')).toHaveLength(3),
+  )
   expect(document.activeElement).toBe(screen.getByRole('link', { name: /El 205/ }))
   expect(screen.queryByRole('button', { name: 'Ver más' })).toBeNull()
 })

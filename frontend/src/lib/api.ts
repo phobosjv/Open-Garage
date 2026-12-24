@@ -73,6 +73,7 @@ export type Query = Readonly<Record<string, string | number | boolean | undefine
 
 export interface RequestOptions {
   query?: Query
+  /** Un `Blob` se envía tal cual, con su tipo. Lo demás, en JSON. */
   body?: unknown
   signal?: AbortSignal
 }
@@ -107,8 +108,7 @@ async function send(
   try {
     return await fetch(`/api/v1${path}${toSearch(query)}`, {
       method,
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      ...toContent(body),
       signal: cancel.signal,
     })
   } catch (cause) {
@@ -118,6 +118,12 @@ async function send(
     clearTimeout(timeout)
     signal?.removeEventListener('abort', forward)
   }
+}
+
+function toContent(body: unknown): Pick<RequestInit, 'headers' | 'body'> {
+  if (body === undefined) return {}
+  if (body instanceof Blob) return { headers: { 'Content-Type': body.type }, body }
+  return { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }
 }
 
 function toSearch(query: Query = {}): string {

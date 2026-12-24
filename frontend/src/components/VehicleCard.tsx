@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
 import { vehicleSummary, type Vehicle } from '../lib/vehicles'
@@ -27,14 +27,19 @@ export function VehicleGrid({ vehicles, children }: VehicleGridProps) {
 }
 
 function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
+  const aliasId = useId()
+  const { id, alias, photo_url } = vehicle
   return (
-    <Link to={`/coches/${vehicle.id}`} className={styles.card}>
-      <VehiclePhoto url={vehicle.photo_url} />
-      <span className={styles.tag}>
-        <KeyTag>{vehicle.alias}</KeyTag>
-      </span>
-      <span className={styles.summary}>{vehicleSummary(vehicle)}</span>
-    </Link>
+    <>
+      {photo_url === null && <AddPhoto vehicleId={id} describedBy={aliasId} />}
+      <Link to={`/coches/${id}`} className={styles.card}>
+        {photo_url !== null && <VehiclePhoto url={photo_url} />}
+        <span id={aliasId} className={styles.tag}>
+          <KeyTag>{alias}</KeyTag>
+        </span>
+        <span className={styles.summary}>{vehicleSummary(vehicle)}</span>
+      </Link>
+    </>
   )
 }
 
@@ -42,16 +47,31 @@ function VehicleCard({ vehicle }: { vehicle: Vehicle }) {
 export function VehiclePhoto({ url }: { url: string | null }) {
   return (
     <span className={styles.photo}>
-      {url === null ? (
-        <span className={styles.missing}>
-          <Icon name="camera" />
-          Sin foto
-        </span>
-      ) : (
-        // `lazy`: no se piden las que no se van a ver (AC-602).
-        <img src={url} alt="" loading="lazy" decoding="async" width={1200} height={900} />
+      {/* `lazy`: no se piden las que no se van a ver (AC-602). Antes que `src`, o Safari las pide todas. */}
+      {url !== null && (
+        <img loading="lazy" src={url} alt="" decoding="async" width={1200} height={900} />
       )}
     </span>
+  )
+}
+
+interface AddPhotoProps {
+  vehicleId: string
+  /** Dónde está escrito el alias, si en la pantalla hay más de un coche. */
+  describedBy?: string
+}
+
+/** En el hueco de la foto, cuando no la hay. */
+export function AddPhoto({ vehicleId, describedBy }: AddPhotoProps) {
+  return (
+    <Link
+      to={`/coches/${vehicleId}/foto`}
+      className={styles.missing}
+      aria-describedby={describedBy}
+    >
+      <Icon name="camera" />
+      Poner foto
+    </Link>
   )
 }
 
