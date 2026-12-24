@@ -1,7 +1,15 @@
 import type { APIRequestContext, Locator, Page } from '@playwright/test'
 
 import { lookAt, makePhoto } from './photos'
-import { addVehicle, expect, expectAccessible, expectNoSideScroll, signIn, test } from './support'
+import {
+  addVehicle,
+  capture,
+  expect,
+  expectAccessible,
+  expectNoSideScroll,
+  signIn,
+  test,
+} from './support'
 
 /** Evita las líneas de los tercios y los bordes. */
 const POINTS = [
@@ -101,7 +109,7 @@ test('AC-009: la de un móvil en vertical se encuadra, y se guarda lo que había
   // Ya girada: lo que en el fichero va de izquierda a derecha se ve de arriba abajo.
   const stage = page.getByRole('application')
   const frame = stage.locator('div')
-  const start = await lookAt(page, await frame.screenshot(), POINTS)
+  const start = await lookAt(page, await capture(frame), POINTS)
   // Girada mide 1500 × 2000, y el marco coge 1500 × 1125 del centro.
   const centered = POINTS.map(([x, y]) => [((437.5 + y * 1125) / 2000) * 255, (1 - x) * 255, 0])
   expectAlike(start.colors, centered)
@@ -112,7 +120,7 @@ test('AC-009: la de un móvil en vertical se encuadra, y se guarda lo que había
   await page.mouse.down()
   await page.mouse.move(box.x + box.width / 2 - 40, box.y + box.height / 2 + 30, { steps: 5 })
   await page.mouse.up()
-  const framed = await lookAt(page, await frame.screenshot(), POINTS)
+  const framed = await lookAt(page, await capture(frame), POINTS)
   expect(framed.colors[2]).not.toEqual(start.colors[2])
   await button(page, 'Recortar').click()
   await expect(page.getByRole('heading', { name: 'Así queda' })).toBeVisible()
@@ -138,7 +146,7 @@ test('AC-009: con dos dedos se amplía sin mover lo que hay entre ellos', async 
   await page.getByLabel('Elegir una foto').setInputFiles(photo)
   const frame = page.getByRole('application').locator('div')
   await expect(frame).toBeVisible()
-  const [center] = (await lookAt(page, await frame.screenshot(), [[0.5, 0.5]])).colors
+  const [center] = (await lookAt(page, await capture(frame), [[0.5, 0.5]])).colors
 
   const box = (await frame.boundingBox())!
   const middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 }
@@ -154,7 +162,7 @@ test('AC-009: con dos dedos se amplía sin mover lo que hay entre ellos', async 
   await touch('touchEnd', [])
 
   await expect(page.getByLabel('Ampliar')).toHaveValue('2')
-  const after = await lookAt(page, await frame.screenshot(), [[0.5, 0.5]])
+  const after = await lookAt(page, await capture(frame), [[0.5, 0.5]])
   expectAlike(after.colors, [center!])
 })
 

@@ -6,6 +6,7 @@ import {
   expect,
   type APIRequestContext,
   type APIResponse,
+  type Locator,
   type Page,
 } from '@playwright/test'
 
@@ -65,7 +66,7 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
 
   // En cada prueba, también: no pide nada a otros sitios (AC-303) y no se queja la política de
   // contenido (AC-305).
-  page: async ({ page, baseURL }, use) => {
+  page: async ({ page, baseURL, browserName }, use) => {
     const foreign: string[] = []
     const blocked: string[] = []
     page.context().on('request', (request) => {
@@ -77,11 +78,24 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     })
     await use(page)
     expect(foreign, 'peticiones a otros sitios').toEqual([])
-    expect(blocked, 'contenido no permitido').toEqual([])
+    const own = browserName === 'webkit' ? (captures.get(page) ?? 0) : 0
+    expect(blocked.slice(own), 'contenido no permitido').toEqual([])
   },
 })
 
 export { expect }
+
+const captures = new WeakMap<Page, number>()
+
+/**
+ * Lo que se ve de un elemento. En el navegador del iPhone, Playwright mete un estilo suyo en cada
+ * captura y la política de contenido lo rechaza: ese aviso, uno por captura, no es de la web.
+ */
+export async function capture(target: Locator): Promise<Buffer> {
+  const page = target.page()
+  captures.set(page, (captures.get(page) ?? 0) + 1)
+  return target.screenshot()
+}
 
 export async function succeed(pending: Promise<APIResponse>): Promise<APIResponse> {
   const response = await pending
