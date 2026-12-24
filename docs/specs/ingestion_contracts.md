@@ -14,7 +14,7 @@ Lo común a toda la API (sesión, cuerpos y errores) está en
 | `GET /api/v1/documents/{document_id}/pdf` | Cualquier sesión, si lo ve |
 | `POST /api/v1/documents/{document_id}/retries` | Su taller |
 
-Ninguna ruta devuelve el texto: lo hará la búsqueda (E8).
+Ninguna ruta devuelve el texto entero. La [búsqueda](search_contracts.md) enseña un trozo.
 
 ### Campo nuevo del documento: `preparation`
 

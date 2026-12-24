@@ -82,10 +82,10 @@ la colección va vacía.
 | `document` | El documento, igual que en [`documents`](documents_contracts.md) |
 | `fit` | `vehicle`, `model`, `other_engine` o `general` (`SEA-R008`). `null` si no se ha elegido coche ni modelo |
 | `match_count` | En cuántas páginas y anotaciones están las palabras. 0 si no se busca dentro |
-| `matches` | Las tres mejores, o menos. Vacío si no se busca dentro o si solo coinciden los datos |
+| `matches` | Las tres mejores, o menos, con las anotaciones delante. Vacío si no se busca dentro o si solo coinciden los datos |
 | `matches[].source` | `page` o `annotation` |
 | `matches[].page` | La página. `null` en una foto, en un TXT y en una anotación que no la indica |
-| `matches[].fragments` | Un trozo del texto, partido para poder resaltar las palabras. Texto sin formato: nunca lleva HTML |
+| `matches[].fragments` | Un trozo del texto, de unos 200 caracteres, partido para poder resaltar las palabras. Texto sin formato: nunca lleva HTML |
 | `inside_total` | Cuántos documentos saldrían con `in_text`. Solo si se buscan palabras sin `in_text` y no hay ninguno. Si no, `null` |
 
 | Código | `error.code` | Cuándo | `details` |
@@ -118,26 +118,71 @@ De `shared/search.py`, que usan los tres contextos:
 
 ```python
 @dataclass(frozen=True)
+class WordForm:
+    """Una de las maneras en que puede estar escrita: «5w30», «5w 30»..."""
+
+    text: str
+    is_beginning: bool = False  # vale tambien lo que empieza asi
+
+
+@dataclass(frozen=True)
 class SearchWord:
-    """Una palabra buscada, con las formas en que puede aparecer (SEA-R005)."""
+    """Lo escrito, sin sus signos. Un texto la lleva si lleva alguna de sus formas (SEA-R005)."""
 
-    forms: tuple[WordForm, ...]
+    chunks: tuple[str, ...]
 
+    @property
+    def key(self) -> str: ...
+    @property
+    def forms(self) -> Sequence[WordForm]: ...
     def is_in(self, text: str) -> bool: ...
     def is_contained_in(self, text: str) -> bool: ...
 
 
 def search_words(text: str) -> tuple[SearchWord, ...]:
     """Las palabras que cuentan. ValidationError si no hay ninguna letra ni numero."""
+
+
+def pattern_of(words: Collection[SearchWord]) -> re.Pattern[str]:
+    """La expresion que las encuentra en un texto sin mayusculas ni tildes, para resaltarlas."""
 ```
 
 `is_in` aplica la tabla de palabras de la especificación, y es lo que usa todo lo que se busca en un
 documento fuera del índice: su tipo, su categoría y sus modelos. `is_contained_in` es para coches y
-clientes.
+clientes. Solo lo que se ha escrito vale también como principio de otra palabra; el singular o el
+plural que se deduce de ello, no: si no, «pares» encontraría «pared».
+
+En `forms` no se repite lo que ya se encuentra: «motor», como principio, incluye «motores».
 
 ## Puertos
 
 ```python
+@dataclass(frozen=True, kw_only=True)
+class KnownWord:
+    """Una palabra, y lo que nombra fuera de los textos del documento."""
+
+    word: SearchWord
+    kinds: Collection[DocumentKind]
+    category_ids: Collection[str]
+    model_ids: Collection[str]
+    vehicle_ids: Collection[str]  # solo del taller que busca
+
+
+@dataclass(frozen=True, kw_only=True)
+class ChosenVehicle:
+    vehicle_id: str | None  # None si solo se ha elegido un modelo
+    model_id: str
+    other_engine_ids: Collection[str]
+
+
+@dataclass(frozen=True, kw_only=True)
+class DocumentQuery:
+    words: Sequence[KnownWord] = ()
+    in_text: bool = False
+    chosen: ChosenVehicle | None = None
+    filters: DocumentFilters = DocumentFilters()
+
+
 class DocumentSearch(Protocol):
     """La busqueda de documentos. La cumple un adaptador sobre FTS5."""
 
@@ -160,8 +205,12 @@ class VehicleNames(Protocol):
     def units_named(self, workshop_id: str, word: SearchWord) -> Collection[str]: ...
     def models_made_in(self, year: int) -> Collection[str]: ...
     def model_of(self, workshop_id: str, unit_id: str) -> str | None: ...
-    def other_engines(self, model_id: str) -> Collection[str]: ...
+    def other_engines(self, model_id: str) -> Collection[str] | None: ...
 ```
+
+`DocumentFilters` es el de la lista de documentos, que gana `model_ids`: los vinculados a alguno de esos
+modelos. `DocumentRepository` gana `get_many(workshop_id, ids)`, y `DocumentsStore`, `search`,
+`category_names` y `vehicle_names`.
 
 `VehicleUnitRepository` gana `search(workshop_id, words, page)`, y `CustomerRepository`, lo mismo. Miran
 todos los del taller: son pocos, y así no hay otra copia de esos datos (`DATA-R014`).
@@ -169,11 +218,12 @@ todos los del taller: son pocos, y así no hay otra copia de esos datos (`DATA-R
 | Método | Qué garantiza |
 |---|---|
 | `find` | Aplica el filtro de `WKS-R006`, el mismo código que usa `DocumentRepository`. Exige el taller |
-| `rebuild_index` | Vacía y vuelve a crear los tres índices desde lo guardado (`DATA-R010`) |
+| `rebuild_index` | Vacía y vuelve a crear los tres índices desde lo guardado, aunque estén estropeados (`DATA-R010`) |
+| `get_many` | Solo devuelve los que ve ese taller |
 | `named` | Las categorías cuyo nombre lleva la palabra, y todas las que cuelgan de ellas |
 | `models_named` y `units_named` | Los identificadores de los que llevan la palabra. Los coches, solo de ese taller |
 | `model_of` | `None` si el coche no existe o es de otro taller |
-| `other_engines` | Los del mismo tipo, marca y nombre, comparados como en `VEH-R006`, con algún año en común |
+| `other_engines` | Los del mismo tipo, marca y nombre, comparados como en `VEH-R006`, con algún año en común. `None` si el modelo no existe |
 
 ## Esquema de datos
 
@@ -202,8 +252,8 @@ los mantienen.
 docker compose exec api python -m app.cli rebuild-search-index
 ```
 
-Vuelve a crear los tres índices. Mientras dura se puede consultar, pero no guardar nada. Dice cuándo ha
-terminado, y no muestra ningún dato.
+Vuelve a crear los tres índices. Mientras dura se puede consultar, pero no guardar nada: con 100.000
+páginas, algo más de un minuto. Dice cuándo ha terminado, y no muestra ningún dato.
 
 ## Registro de acciones
 

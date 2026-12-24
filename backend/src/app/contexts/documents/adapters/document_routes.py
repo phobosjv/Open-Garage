@@ -5,6 +5,7 @@ Cuelgan de `protected_router`, que exige la sesion. De ella sale el taller (WKS-
 
 from __future__ import annotations
 
+from collections.abc import Collection, Mapping
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from http import HTTPStatus
@@ -25,7 +26,7 @@ from app.contexts.documents.domain.document import (
     FileFormat,
 )
 from app.contexts.documents.domain.preparation import Preparation, PreparationState
-from app.contexts.documents.ports.repositories import DocumentFilters
+from app.contexts.documents.ports.search import DocumentFilters
 from app.platform.auth import current_principal, require_role
 from app.platform.http import (
     API_PREFIX,
@@ -101,7 +102,15 @@ class DocumentResponse(BaseModel):
 def describe_document(
     document: Document, actor: Principal, preparations: Preparations
 ) -> DocumentResponse:
-    return _describe(document, actor, preparations.of(actor, [document])[document.id])
+    return describe_documents([document], actor, preparations)[document.id]
+
+
+def describe_documents(
+    documents: Collection[Document], actor: Principal, preparations: Preparations
+) -> Mapping[str, DocumentResponse]:
+    """Todos de una vez, para no preguntar como va cada uno."""
+    going = preparations.of(actor, documents)
+    return {each.id: _describe(each, actor, going[each.id]) for each in documents}
 
 
 def _describe(document: Document, actor: Principal, preparation: Preparation) -> DocumentResponse:
@@ -170,8 +179,8 @@ def create_documents_router(documents: Documents, preparations: Preparations) ->
         actor: _Anyone, asked: Annotated[RequestedFilters, Depends()], page: RequestedPage
     ) -> CollectionResponse[DocumentResponse]:
         found = documents.list_page(actor, asked.category_id, asked.without_category(), page)
-        going = preparations.of(actor, found.items)
-        return collection(found, page, lambda each: _describe(each, actor, going[each.id]))
+        described = describe_documents(found.items, actor, preparations)
+        return collection(found, page, lambda each: described[each.id])
 
     @router.get("/{document_id}", summary="Consultar un documento")
     def get_document(actor: _Anyone, document_id: str) -> DocumentResponse:

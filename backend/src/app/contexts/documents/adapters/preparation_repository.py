@@ -13,6 +13,7 @@ from app.contexts.documents.adapters.tables import (
     DocumentPreparationRow,
     DocumentRow,
 )
+from app.contexts.documents.adapters.visibility import is_visible_to
 from app.contexts.documents.domain.document import Document
 from app.contexts.documents.domain.preparation import PageText, PreparationResult, PreparedText
 from app.contexts.documents.ports.repositories import DocumentRepository
@@ -60,8 +61,8 @@ class SqlPreparationRepository:
             row, _has_a_page(chunk.origin.is_(None)), _has_a_page(chunk.is_readable.is_(False))
         )
         query = query.join(document, document.id == row.document_id)
-        visible = sa.or_(document.workshop_id == workshop_id, document.is_shared)
-        found = self._db.execute(query.where(row.document_id.in_(document_ids), visible))
+        asked = row.document_id.in_(document_ids)
+        found = self._db.execute(query.where(asked, is_visible_to(workshop_id)))
         return {
             each.document_id: PreparationResult(
                 has_text=each.has_text,

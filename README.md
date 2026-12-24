@@ -60,6 +60,13 @@ Si olvidas la contraseña de administrador, ponle otra desde el propio equipo:
 docker compose exec api python -m app.cli reset-admin-password
 ```
 
+Si la búsqueda no encuentra algo que está guardado, vuelve a crear su índice. Mientras dura se puede
+consultar, pero no guardar nada:
+
+```bash
+docker compose exec api python -m app.cli rebuild-search-index
+```
+
 ### Con asistente de IA
 
 El modelo local pide un equipo potente, mejor con tarjeta gráfica. En uno modesto, usa un

@@ -44,6 +44,24 @@ class DocumentKind(StrEnum):
     PHOTO = "photo"
     OTHER = "other"
 
+    @property
+    def label(self) -> str:
+        """Como se muestra. Al buscar, un documento tambien se encuentra por el."""
+        return _KIND_LABELS[self]
+
+
+_KIND_LABELS = {
+    DocumentKind.MANUAL: "Manual",
+    DocumentKind.DIAGRAM: "Esquema",
+    DocumentKind.PARTS: "Despiece",
+    DocumentKind.GUIDE: "Guía",
+    DocumentKind.DATASHEET: "Ficha técnica",
+    DocumentKind.BULLETIN: "Boletín",
+    DocumentKind.INVOICE: "Factura",
+    DocumentKind.PHOTO: "Foto",
+    DocumentKind.OTHER: "Otro",
+}
+
 
 class FileFormat(StrEnum):
     PDF = "pdf"
@@ -62,6 +80,11 @@ class FileFormat(StrEnum):
     def is_office(self) -> bool:
         """Un navegador no los muestra: se ven en su version en PDF (ADR-0018)."""
         return self in (FileFormat.DOCX, FileFormat.XLSX)
+
+    @property
+    def has_pages(self) -> bool:
+        """Un TXT se guarda en trozos, pero nadie los ve."""
+        return not self.is_photo and self is not FileFormat.TXT
 
 
 class DocumentNotFoundError(NotFoundError):

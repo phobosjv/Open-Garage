@@ -6,9 +6,9 @@ Toda consulta lleva el filtro de lo que ve el taller: lo suyo y lo compartido (W
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from contextlib import AbstractContextManager
-from dataclasses import asdict, replace
+from dataclasses import asdict, dataclass, replace
 
 import sqlalchemy as sa
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session as DbSession
 
 from app.contexts.documents.adapters.annotation_repository import SqlAnnotationRepository
 from app.contexts.documents.adapters.preparation_repository import SqlPreparationRepository
+from app.contexts.documents.adapters.search_repository import SqlDocumentSearch
 from app.contexts.documents.adapters.tables import (
     DocumentModelRow,
     DocumentRow,
@@ -23,6 +24,7 @@ from app.contexts.documents.adapters.tables import (
     DocumentVehicleRow,
     StoredFileRow,
 )
+from app.contexts.documents.adapters.visibility import conditions, is_visible_to
 from app.contexts.documents.domain.document import (
     AlreadySharedError,
     ChosenCategoryNotFoundError,
@@ -42,10 +44,15 @@ from app.contexts.documents.ports.repositories import (
     AnnotationRepository,
     AuthorNames,
     CategoryBranch,
-    DocumentFilters,
     DocumentRepository,
     DocumentsTransaction,
     SettingsRepository,
+)
+from app.contexts.documents.ports.search import (
+    CategoryNames,
+    DocumentFilters,
+    DocumentSearch,
+    VehicleNames,
 )
 from app.platform.audit import SqlAuditLog
 from app.platform.db import fetch_page, rejection_as, store_transaction
@@ -71,43 +78,8 @@ def _category_exists() -> AbstractContextManager[None]:
     return rejection_as(ChosenCategoryNotFoundError(), _FOREIGN_KEY)
 
 
-def _is_visible_to(workshop_id: str) -> sa.ColumnElement[bool]:
-    return sa.or_(DocumentRow.workshop_id == workshop_id, DocumentRow.is_shared)
-
-
 def _is(workshop_id: str, document_id: str) -> sa.ColumnElement[bool]:
     return sa.and_(DocumentRow.workshop_id == workshop_id, DocumentRow.id == document_id)
-
-
-def _is_linked_to_model(model_id: str) -> sa.ColumnElement[bool]:
-    link = DocumentModelRow
-    return sa.exists().where(link.document_id == DocumentRow.id, link.model_id == model_id)
-
-
-def _is_linked_to_vehicle(workshop_id: str, vehicle_id: str) -> sa.ColumnElement[bool]:
-    link = DocumentVehicleRow
-    return sa.exists().where(
-        link.document_id == DocumentRow.id,
-        link.workshop_id == workshop_id,
-        link.vehicle_id == vehicle_id,
-    )
-
-
-def _conditions(workshop_id: str, filters: DocumentFilters) -> Iterable[sa.ColumnElement[bool]]:
-    yield _is_visible_to(workshop_id)
-    yield DocumentRow.is_trashed == filters.is_trashed
-    if filters.only_own:
-        yield DocumentRow.workshop_id == workshop_id
-    if filters.only_shared:
-        yield DocumentRow.is_shared.is_(True)
-    if filters.category_ids is not None:
-        yield DocumentRow.category_id.in_(filters.category_ids)
-    if filters.kind is not None:
-        yield DocumentRow.kind == filters.kind
-    if filters.model_id is not None:
-        yield _is_linked_to_model(filters.model_id)
-    if filters.vehicle_id is not None:
-        yield _is_linked_to_vehicle(workshop_id, filters.vehicle_id)
 
 
 def _to_file(row: StoredFileRow) -> StoredFile:
@@ -164,7 +136,7 @@ class SqlDocumentRepository:
     def list_page(
         self, workshop_id: str, filters: DocumentFilters, page: Page
     ) -> PagedResult[Document]:
-        query = sa.select(DocumentRow).where(*_conditions(workshop_id, filters))
+        query = sa.select(DocumentRow).where(*conditions(workshop_id, filters))
         # Dos documentos se pueden subir a la vez: sin el identificador habria empates.
         order = (DocumentRow.created_at.desc(), DocumentRow.id)
         found = fetch_page(self._db, query.order_by(*order), page, lambda row: row)
@@ -173,6 +145,11 @@ class SqlDocumentRepository:
     def get(self, workshop_id: str, document_id: str) -> Document | None:
         query = sa.select(DocumentRow).where(DocumentRow.id == document_id)
         return self._find(workshop_id, query)
+
+    def get_many(self, workshop_id: str, ids: Collection[str]) -> Mapping[str, Document]:
+        query = sa.select(DocumentRow).where(DocumentRow.id.in_(ids), is_visible_to(workshop_id))
+        found = self._to_documents(workshop_id, self._db.scalars(query).all())
+        return {document.id: document for document in found}
 
     def find_same_file(self, workshop_id: str, content_hash: str) -> Document | None:
         query = sa.select(DocumentRow).join(StoredFileRow, StoredFileRow.id == DocumentRow.file_id)
@@ -256,7 +233,7 @@ class SqlDocumentRepository:
         return file
 
     def _find(self, workshop_id: str, query: sa.Select[DocumentRow]) -> Document | None:
-        row = self._db.scalar(query.where(_is_visible_to(workshop_id)).limit(1))
+        row = self._db.scalar(query.where(is_visible_to(workshop_id)).limit(1))
         return None if row is None else self._to_documents(workshop_id, [row])[0]
 
     def _to_documents(self, workshop_id: str, rows: Sequence[DocumentRow]) -> list[Document]:
@@ -300,37 +277,37 @@ class SqlSettingsRepository:
         self._db.execute(row.on_conflict_do_update(index_elements=["id"], set_=values))
 
 
+@dataclass(frozen=True, kw_only=True)
+class OtherContexts:
+    """Lo que ponen otros contextos, en la misma transaccion. Los une `container.py`."""
+
+    branch: CategoryBranch
+    category_names: CategoryNames
+    vehicle_names: VehicleNames
+    authors: AuthorNames
+    queue: PreparationQueue
+    events: EventPublisher
+
+
 class SqlDocumentsStore:
-    def __init__(
-        self,
-        db: DbSession,
-        branch: CategoryBranch,
-        authors: AuthorNames,
-        queue: PreparationQueue,
-        events: EventPublisher,
-    ) -> None:
+    def __init__(self, db: DbSession, others: OtherContexts) -> None:
         self.documents: DocumentRepository = SqlDocumentRepository(db)
         self.preparations: PreparationRepository = SqlPreparationRepository(db, self.documents)
         self.annotations: AnnotationRepository = SqlAnnotationRepository(db)
         self.settings: SettingsRepository = SqlSettingsRepository(db)
-        self.branch = branch
-        self.authors = authors
-        self.queue = queue
+        self.search: DocumentSearch = SqlDocumentSearch(db, self.documents)
+        self.branch = others.branch
+        self.category_names = others.category_names
+        self.vehicle_names = others.vehicle_names
+        self.authors = others.authors
+        self.queue = others.queue
         self.audit: AuditLog = SqlAuditLog(db)
-        self.events = events
+        self.events = others.events
 
 
 def documents_transaction(
     open_session: Callable[[], AbstractContextManager[DbSession]],
-    branch_of: Callable[[DbSession], CategoryBranch],
-    authors_of: Callable[[DbSession], AuthorNames],
-    queue_of: Callable[[DbSession], PreparationQueue],
-    events_of: Callable[[DbSession], EventPublisher],
+    others_of: Callable[[DbSession], OtherContexts],
 ) -> DocumentsTransaction:
-    """Lo de otros contextos lo pone `container.py`: aqui no se puede importar (ARCH-R002)."""
-    return store_transaction(
-        open_session,
-        lambda db: SqlDocumentsStore(
-            db, branch_of(db), authors_of(db), queue_of(db), events_of(db)
-        ),
-    )
+    """Aqui no se puede importar nada de otro contexto (ARCH-R002)."""
+    return store_transaction(open_session, lambda db: SqlDocumentsStore(db, others_of(db)))

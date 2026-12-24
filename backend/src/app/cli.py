@@ -2,6 +2,7 @@
 
     docker compose exec api python -m app.cli create-admin
     docker compose exec api python -m app.cli reset-admin-password
+    docker compose exec api python -m app.cli rebuild-search-index
 
 Va junto a `main.py` porque tambien usa `container.py`, que conoce todos los contextos.
 Dentro de uno de ellos romperia su aislamiento (ARCH-R002).
@@ -49,6 +50,10 @@ def _parser() -> argparse.ArgumentParser:
         "reset-admin-password", help="cambia la contraseña olvidada de un administrador"
     )
     reset.set_defaults(run=_reset_admin_password)
+    rebuild = commands.add_parser(
+        "rebuild-search-index", help="vuelve a crear el índice de búsqueda con lo que hay guardado"
+    )
+    rebuild.set_defaults(run=_rebuild_search_index)
     return parser
 
 
@@ -63,6 +68,11 @@ def _reset_admin_password(container: Container) -> str:
     username = input("Usuario del administrador: ")
     container.admin_accounts.reset_password(username, _ask_new_password())
     return "Listo. La contraseña anterior ya no vale y se han cerrado sus sesiones."
+
+
+def _rebuild_search_index(container: Container) -> str:
+    container.searches.rebuild_index()
+    return "Listo. El índice de búsqueda está al día."
 
 
 def _ask_new_password() -> str:

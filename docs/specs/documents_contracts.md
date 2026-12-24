@@ -70,7 +70,7 @@ Se suman a los de `cimientos_contracts.md`.
 
 | Campo | Contenido |
 |---|---|
-| `kind` | `manual`, `diagram` (esquema), `parts` (despiece), `guide`, `datasheet` (ficha técnica), `bulletin`, `invoice`, `photo` u `other` |
+| `kind` | `manual`, `diagram` (esquema), `parts` (despiece), `guide` (guía), `datasheet` (ficha técnica), `bulletin` (boletín), `invoice` (factura), `photo` (foto) u `other` (otro). Al buscar cuenta el nombre en español |
 | `vehicle_ids` | Solo los coches de quien pregunta, también si el documento es de otro taller |
 | `file.format` | `pdf`, `jpg`, `png`, `webp`, `txt`, `docx` o `xlsx` |
 | `file.original_name` | El nombre que tenía al subirlo. `null` si el documento es de otro taller |
@@ -93,7 +93,7 @@ documentos.
 | `trashed=true` | La papelera del taller, en vez de lo demás |
 
 Se combinan entre sí. Con un identificador que no existe o es de otro taller, la colección va
-vacía. No hay búsqueda por texto hasta E8.
+vacía. Para buscar por texto está [`search`](search_contracts.md).
 
 ### `POST /api/v1/documents`
 
@@ -266,6 +266,7 @@ class DocumentRepository(Protocol):
         self, workshop_id: str, filters: DocumentFilters, page: Page
     ) -> PagedResult[Document]: ...
     def get(self, workshop_id: str, document_id: str) -> Document | None: ...
+    def get_many(self, workshop_id: str, ids: Collection[str]) -> Mapping[str, Document]: ...  # E8
     def find_same_file(self, workshop_id: str, content_hash: str) -> Document | None: ...
     def find_shared(self, file_id: str) -> str | None: ...
     def add(self, document: Document) -> Document: ...
@@ -321,6 +322,9 @@ class DocumentsStore(Protocol):
     documents: DocumentRepository
     annotations: AnnotationRepository
     settings: SettingsRepository
+    search: DocumentSearch  # E8, como los dos siguientes
+    category_names: CategoryNames
+    vehicle_names: VehicleNames
     branch: CategoryBranch
     authors: AuthorNames
     audit: AuditLog

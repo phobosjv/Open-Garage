@@ -2,15 +2,32 @@
 
 from __future__ import annotations
 
+import re
 import unicodedata
+from functools import lru_cache
 
 from app.shared.errors import ValidationError
+
+_NOT_ASCII = re.compile(r"[^\x00-\x7f]")
 
 
 def plain(text: str) -> str:
     """En minusculas y sin tildes, para comparar u ordenar. La «ñ» queda como «n»."""
+    if text.isascii():  # casi siempre, y asi no se mira letra a letra
+        return text.lower()
     decomposed = unicodedata.normalize("NFKD", text)
     return "".join(char for char in decomposed if not unicodedata.combining(char)).lower()
+
+
+@lru_cache(maxsize=1024)
+def _plain_letter(letter: str) -> str:
+    changed = plain(letter)
+    return changed if len(changed) == 1 else letter
+
+
+def plain_in_place(text: str) -> str:
+    """Lo mismo, letra a letra: lo que este en un sitio, en `text` esta en el mismo."""
+    return _NOT_ASCII.sub(lambda letter: _plain_letter(letter[0]), text).lower()
 
 
 def one_line(text: str, field: str, label: str, max_length: int) -> str:

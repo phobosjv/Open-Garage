@@ -16,7 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from app.config import Settings
 from app.container import Container
 from app.platform.db import Base, unit_of_work
-from app.platform.migrations import ALEMBIC_DIR
+from app.platform.migrations import ALEMBIC_DIR, can_have_model
 
 NEW_WORKSHOP = (
     "INSERT INTO workshop VALUES ('norte', 'Taller Norte', 1, '2026-12-22 10:00:00.000000')"
@@ -30,7 +30,10 @@ NEW_ACCOUNT = (
 def test_migrations_create_what_the_models_expect(container: Container) -> None:
     """PERS-R004: un modelo cambiado sin su migracion se descubre aqui."""
     with container.engine.connect() as connection:
-        differences = compare_metadata(MigrationContext.configure(connection), Base.metadata)
+        # Todo menos las tablas que SQLite crea para los indices de busqueda (ADR-0020).
+        ours = {"include_name": lambda name, kind, _: can_have_model(connection, name, kind)}
+        context = MigrationContext.configure(connection, opts=ours)
+        differences = compare_metadata(context, Base.metadata)
 
     assert differences == []
 

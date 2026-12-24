@@ -27,10 +27,11 @@ from app.contexts.documents.adapters.other_contexts import (
     SqlVehicleDocuments,
 )
 from app.contexts.documents.adapters.poppler import PopplerPdfReader
-from app.contexts.documents.adapters.repositories import documents_transaction
+from app.contexts.documents.adapters.repositories import OtherContexts, documents_transaction
 from app.contexts.documents.application.annotations import Annotations
 from app.contexts.documents.application.documents import Documents
 from app.contexts.documents.application.preparations import Preparations
+from app.contexts.documents.application.searches import Searches
 from app.contexts.documents.application.text_extraction import (
     FileReaders,
     ScannedPages,
@@ -59,9 +60,14 @@ from app.contexts.jobs.application.queue import Queue
 from app.contexts.jobs.domain.job import JobKind
 from app.contexts.jobs.ports.handlers import JobHandler, JobHandlers
 from app.contexts.jobs.ports.repositories import JobsTransaction
-from app.contexts.taxonomy.adapters.repositories import SqlCategoryBranch, taxonomy_transaction
+from app.contexts.taxonomy.adapters.repositories import (
+    SqlCategoryBranch,
+    SqlCategoryNames,
+    taxonomy_transaction,
+)
 from app.contexts.taxonomy.application.categories import Categories
 from app.contexts.taxonomy.ports.repositories import TaxonomyTransaction
+from app.contexts.vehicles.adapters.other_contexts import SqlVehicleNames
 from app.contexts.vehicles.adapters.photos import LocalVehiclePhotos
 from app.contexts.vehicles.adapters.repositories import SqlCustomerVehicles, vehicles_transaction
 from app.contexts.vehicles.application.models import Models
@@ -255,10 +261,14 @@ class Container:
             kinds.add(JobKind.READ_SCANNED_PAGES)
         return documents_transaction(
             open_session,
-            branch_of=SqlCategoryBranch,
-            authors_of=SqlAuthorNames,
-            queue_of=partial(SqlPreparationQueue, kinds=kinds),
-            events_of=_document_events,
+            others_of=lambda session: OtherContexts(
+                branch=SqlCategoryBranch(session),
+                category_names=SqlCategoryNames(session),
+                vehicle_names=SqlVehicleNames(session),
+                authors=SqlAuthorNames(session),
+                queue=SqlPreparationQueue(session, kinds=kinds),
+                events=_document_events(session),
+            ),
         )
 
     @cached_property
@@ -286,6 +296,12 @@ class Container:
             read=self.documents_reading,
             derived=self.derived_files,
             clock=self.clock,
+        )
+
+    @cached_property
+    def searches(self) -> Searches:
+        return Searches(
+            write=self.documents_transaction, read=self.documents_reading, clock=self.clock
         )
 
     @cached_property

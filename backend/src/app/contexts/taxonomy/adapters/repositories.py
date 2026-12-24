@@ -29,6 +29,7 @@ from app.platform.db import fetch_page, rejection_as, store_transaction
 from app.shared.audit import AuditLog
 from app.shared.errors import ConflictError
 from app.shared.pagination import Page, PagedResult
+from app.shared.search import SearchWord
 
 
 def _name_is_free() -> AbstractContextManager[None]:
@@ -121,6 +122,19 @@ class SqlCategoryBranch:
             return []
         branch = sa.or_(CategoryRow.id == category_id, _is_below(path))
         return self._db.scalars(sa.select(CategoryRow.id).where(branch)).all()
+
+
+class SqlCategoryNames:
+    """Cumple el puerto `CategoryNames` de `documents`. Son pocas: se miran todas."""
+
+    def __init__(self, db: DbSession) -> None:
+        self._db = db
+
+    def named(self, word: SearchWord) -> Sequence[str]:
+        row = CategoryRow
+        categories = self._db.execute(sa.select(row.id, row.name, row.path)).all()
+        named = [f"{each.path}/" for each in categories if word.is_in(each.name)]
+        return [each.id for each in categories if f"{each.path}/".startswith(tuple(named))]
 
 
 class SqlTaxonomyStore:

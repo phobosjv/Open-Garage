@@ -105,12 +105,16 @@ Pensadas para lo que se escribe en un taller:
 | Cuatro letras o números, o más | También lo que empieza así | «inyec» encuentra «inyección» |
 | Tres letras o números, o menos | Solo enteras | «par» no encuentra «para» |
 | Letras y números juntos | Igual juntos, separados o con un signo | «5W30» encuentra «5W-30» y «5W 30» |
+| Signos de imprenta: ª, º, ² y ³ | Como la letra o el número que se escribe en su lugar | «cm3» encuentra «cm³», y «3a», «3ª» |
 | Artículos, preposiciones y «y», «o» | No cuentan, salvo que no haya nada más | «par de la culata» busca «par» y «culata» |
 
 No cuentan: a, al, con, de, del, el, en, la, las, lo, los, o, para, por, que, se, un, una, y.
 
-**Límite conocido.** Una referencia se encuentra escrita como en el documento. Si allí pone
-«06A 905 161 B», no la encuentra «06A905161B».
+**Límites conocidos:**
+
+- Una referencia se encuentra escrita como en el documento. Si allí pone «06A 905 161 B», no la
+  encuentra «06A905161B».
+- Lo que se escribe con espacios cuenta como palabras distintas: «5W 30» no encuentra «5W30».
 
 **En los coches y los clientes** basta con que cada palabra esté contenida en alguno de sus datos,
 igual que al buscar un modelo: cuatro cifras encuentran la matrícula.
@@ -127,7 +131,9 @@ Las notas cuentan porque ahí se apunta el bastidor de los coches antiguos (`VEH
 - **Documentos por sus datos.** Primero los que tienen todas las palabras en el título. Después, del
   más reciente al más antiguo.
 - **Documentos buscando también dentro.** Primero los que ya salían por sus datos. Después, los que
-  más tratan de esas palabras.
+  tienen las palabras en una anotación del taller, porque alguien la escribió a propósito. Al final,
+  los que las tienen en una página. En los dos casos, delante los que más tratan de ellas.
+- **Dentro de un documento**, sus anotaciones también van antes que sus páginas.
 - **Con un coche o un modelo elegido**, manda la etiqueta, y dentro de cada una, lo anterior.
 - **Coches.** Primero los activos, y por alias. **Clientes**, por nombre.
 
@@ -187,8 +193,17 @@ No encontrar nada no es un error: la lista va vacía.
 
 ## Rendimiento
 
-Con 100.000 páginas indexadas, una búsqueda corriente tarda menos de 1 segundo en el servidor. Con
-31.000 se han medido 0,11 segundos en el peor caso.
+Con 100.000 páginas indexadas, una búsqueda tarda menos de 1 segundo en el servidor. Medido el
+2026-12-24 con el tope de memoria de la API, 320 MB, buscando también dentro:
+
+| Qué se busca | Segundos |
+|---|---|
+| Una palabra que solo está en una página | 0,1 |
+| Una que está en casi todas | 0,3 |
+| Cuatro que están en casi todas | 0,9 |
+
+La primera después de arrancar el servidor puede tardar 1,5 segundos: tiene que leer el índice del
+disco.
 
 El índice ocupa en el disco algo más que el propio texto, unos 3 KB por página.
 

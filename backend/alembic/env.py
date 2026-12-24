@@ -10,6 +10,7 @@ from sqlalchemy import engine_from_config, pool
 import app.container  # noqa: F401 - registra en Base las tablas de todos los contextos
 from app.config import get_settings
 from app.platform.db import Base
+from app.platform.migrations import can_have_model
 
 config = context.config
 
@@ -51,6 +52,7 @@ def run_migrations_online() -> None:
             connection=connection,
             target_metadata=target_metadata,
             render_as_batch=True,  # SQLite necesita batch mode para ALTER TABLE
+            include_name=lambda name, kind, _parents: can_have_model(connection, name, kind),
             # Todo o nada: una actualizacion cortada a la mitad se puede repetir.
             transactional_ddl=True,
         )

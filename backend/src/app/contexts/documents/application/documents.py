@@ -17,11 +17,8 @@ from app.contexts.documents.domain.document import (
 )
 from app.contexts.documents.ports.files import DocumentFiles
 from app.contexts.documents.ports.preparation import DerivedFiles
-from app.contexts.documents.ports.repositories import (
-    DocumentFilters,
-    DocumentsStore,
-    DocumentsTransaction,
-)
+from app.contexts.documents.ports.repositories import DocumentsStore, DocumentsTransaction
+from app.contexts.documents.ports.search import DocumentFilters
 from app.shared.audit import AuditEntry
 from app.shared.clock import Clock
 from app.shared.pagination import Page, PagedResult

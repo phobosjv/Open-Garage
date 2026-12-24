@@ -2678,6 +2678,78 @@
         }
       }
     },
+    "/api/v1/document-searches": {
+      "post": {
+        "tags": [
+          "documentos"
+        ],
+        "summary": "Buscar entre los documentos de tu taller y los compartidos",
+        "operationId": "search_documents_api_v1_document_searches_post",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentSearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentSearchResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/{document_id}/pdf": {
       "get": {
         "tags": [
@@ -3895,6 +3967,136 @@
         ],
         "title": "DocumentResponse"
       },
+      "DocumentSearchRequest": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "in_text": {
+            "type": "boolean",
+            "title": "In Text",
+            "default": false
+          },
+          "vehicle_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vehicle Id"
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Year"
+          },
+          "category_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category Id"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "own": {
+            "type": "boolean",
+            "title": "Own",
+            "default": false
+          },
+          "shared": {
+            "type": "boolean",
+            "title": "Shared",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DocumentSearchRequest"
+      },
+      "DocumentSearchResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FoundDocumentResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          },
+          "inside_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inside Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset",
+          "inside_total"
+        ],
+        "title": "DocumentSearchResponse"
+      },
       "ErrorBody": {
         "properties": {
           "code": {
@@ -3991,6 +4193,71 @@
         ],
         "title": "FileFormat"
       },
+      "Fit": {
+        "type": "string",
+        "enum": [
+          "vehicle",
+          "model",
+          "other_engine",
+          "general"
+        ],
+        "title": "Fit",
+        "description": "Por que sirve para el coche elegido. De lo mas suyo a lo mas general."
+      },
+      "FoundDocumentResponse": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/DocumentResponse"
+          },
+          "fit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Fit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "match_count": {
+            "type": "integer",
+            "title": "Match Count"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/MatchResponse"
+            },
+            "type": "array",
+            "title": "Matches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document",
+          "fit",
+          "match_count",
+          "matches"
+        ],
+        "title": "FoundDocumentResponse"
+      },
+      "FragmentResponse": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "is_match": {
+            "type": "boolean",
+            "title": "Is Match"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "is_match"
+        ],
+        "title": "FragmentResponse"
+      },
       "Fuel": {
         "type": "string",
         "enum": [
@@ -4022,6 +4289,46 @@
           "password"
         ],
         "title": "LoginRequest"
+      },
+      "MatchResponse": {
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/MatchSource"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "fragments": {
+            "items": {
+              "$ref": "#/components/schemas/FragmentResponse"
+            },
+            "type": "array",
+            "title": "Fragments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "page",
+          "fragments"
+        ],
+        "title": "MatchResponse"
+      },
+      "MatchSource": {
+        "type": "string",
+        "enum": [
+          "page",
+          "annotation"
+        ],
+        "title": "MatchSource"
       },
       "ModelChangeRequest": {
         "properties": {

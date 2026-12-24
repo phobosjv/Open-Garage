@@ -17,7 +17,7 @@ from alembic import command
 from alembic.config import Config
 from alembic.runtime.migration import MigrationContext
 from alembic.script import ScriptDirectory
-from sqlalchemy import Engine
+from sqlalchemy import Connection, Engine
 
 from app.config import Settings, get_settings
 from app.platform.db import create_db_engine
@@ -47,6 +47,14 @@ def head_revision(script_dir: Path = ALEMBIC_DIR) -> str | None:
 def current_revision(engine: Engine) -> str | None:
     with engine.connect() as connection:
         return MigrationContext.configure(connection).get_current_revision()
+
+
+def can_have_model(connection: Connection, name: str | None, kind: str) -> bool:
+    """SQLite crea varias tablas para cada indice de busqueda, y son solo suyas (ADR-0020)."""
+    if kind != "table":
+        return True
+    query = "SELECT type FROM pragma_table_list WHERE schema = 'main' AND name = ?"
+    return connection.exec_driver_sql(query, (name,)).scalar() not in ("virtual", "shadow")
 
 
 def _copy_database(settings: Settings, revision: str | None, now: datetime) -> Path:

@@ -1,0 +1,266 @@
+"""La busqueda de documentos sobre SQLite y FTS5 (ADR-0020).
+
+Primero se mira que palabras estan en los datos de cada documento que ve el taller. Las que falten
+tienen que estar juntas en una de sus paginas o en una anotacion (SEA-R002 y SEA-R003). En que
+paginas estan solo se mira en los que se van a mostrar: una palabra corriente sale en miles.
+"""
+
+from __future__ import annotations
+
+import json
+from collections import defaultdict
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import NamedTuple
+
+import sqlalchemy as sa
+from sqlalchemy.orm import Session as DbSession
+
+from app.contexts.documents.adapters import search_index as index
+from app.contexts.documents.adapters.tables import (
+    AnnotationRow,
+    DocumentChunkRow,
+    DocumentModelRow,
+    DocumentRow,
+)
+from app.contexts.documents.adapters.visibility import (
+    conditions,
+    has_vehicle_of,
+    is_linked_to_model,
+    is_linked_to_vehicle,
+)
+from app.contexts.documents.domain.search import (
+    MAX_MATCHES,
+    Fit,
+    FoundDocument,
+    Match,
+    MatchSource,
+    excerpt,
+)
+from app.contexts.documents.ports.repositories import DocumentRepository
+from app.contexts.documents.ports.search import ChosenVehicle, DocumentQuery, KnownWord
+from app.shared.pagination import Page, PagedResult
+
+# Una pagina enorme no puede alargar la busqueda: de cada una solo se ensena un trozo.
+_READ_CHARACTERS = 100_000
+_FITS = tuple(Fit)
+# Las anotaciones van delante: alguien las escribio a proposito.
+_BEST_SOURCES = (MatchSource.ANNOTATION, MatchSource.PAGE)
+
+
+class _Place(NamedTuple):
+    """Una pagina o una anotacion."""
+
+    source: MatchSource
+    id: object  # un numero o un texto, segun lo que sea
+
+
+@dataclass
+class _Inside:
+    """En cuantos sitios de un documento estan las palabras, y los mejores."""
+
+    count: int = 0
+    best: list[_Place] = field(default_factory=list)
+
+
+class _Candidate(NamedTuple):
+    document_id: str
+    fit: int | None
+    # Las palabras que no estan en sus datos: un bit por cada una.
+    missing: int
+    # Donde estan esas, y cuanto trata de lo que se busca. Menor cuanto mejor.
+    relevance: tuple[int, float] = (0, 0)
+
+    @property
+    def order(self) -> tuple[int, bool, tuple[int, float]]:
+        """Los que empatan se quedan en el orden en que llegan de la base de datos."""
+        return self.fit or 0, bool(self.missing), self.relevance
+
+
+class SqlDocumentSearch:
+    """Toda consulta lleva el filtro de lo que ve el taller (WKS-R006)."""
+
+    def __init__(self, db: DbSession, documents: DocumentRepository) -> None:
+        self._db = db
+        self._documents = documents
+
+    def find(
+        self, workshop_id: str, query: DocumentQuery, page: Page
+    ) -> PagedResult[FoundDocument]:
+        found = self._candidates(workshop_id, query)
+        looks_inside = query.in_text and bool(query.words)
+        if looks_inside:
+            found = self._with_the_rest_inside(workshop_id, query, found)
+        else:
+            found = [each for each in found if not each.missing]
+        shown = sorted(found, key=lambda each: each.order)[page.offset :][: page.limit]
+        inside = self._look_inside(workshop_id, query, shown) if looks_inside else {}
+        return PagedResult(self._describe(workshop_id, query, shown, inside), len(found))
+
+    def rebuild_index(self) -> None:
+        index.rebuild(self._db)
+
+    def _candidates(self, workshop_id: str, query: DocumentQuery) -> Sequence[_Candidate]:
+        """Los que ve el taller y cumplen los filtros, con las palabras que les faltan."""
+        fit = sa.null() if query.chosen is None else _fit(workshop_id, query.chosen)
+        known = [_is_known_by(workshop_id, word) for word in query.words]
+        rows = sa.select(DocumentRow.id, fit, *known)
+        rows = rows.where(*conditions(workshop_id, query.filters))
+        if query.chosen is not None:
+            rows = rows.where(fit.is_not(None))
+        if query.words:
+            all_of_them = index.every(each.word for each in query.words)
+            in_title = index.documents_with(all_of_them, "title")
+            rows = rows.order_by(DocumentRow.id.in_(in_title).desc())
+        rows = rows.order_by(DocumentRow.created_at.desc(), DocumentRow.id)
+        return [
+            _Candidate(document_id, fits, _missing_from(are_known))
+            for document_id, fits, *are_known in self._db.execute(rows)
+        ]
+
+    def _with_the_rest_inside(
+        self, workshop_id: str, query: DocumentQuery, candidates: Sequence[_Candidate]
+    ) -> Sequence[_Candidate]:
+        """Quita los que no tienen dentro las palabras que les faltan."""
+        incomplete = [each for each in candidates if each.missing]
+        relevance: dict[str, tuple[int, float]] = {}
+        for order, source in enumerate(_BEST_SOURCES):
+            hit = _hits(source, workshop_id, query, incomplete)
+            best = sa.select(hit.c.document_id, sa.func.min(hit.c.rank))
+            for document_id, rank in self._db.execute(best.group_by(hit.c.document_id)):
+                relevance.setdefault(document_id, (order, rank))
+        return [
+            each._replace(relevance=relevance[each.document_id]) if each.missing else each
+            for each in candidates
+            if not each.missing or each.document_id in relevance
+        ]
+
+    def _look_inside(
+        self, workshop_id: str, query: DocumentQuery, shown: Sequence[_Candidate]
+    ) -> Mapping[str, _Inside]:
+        inside: defaultdict[str, _Inside] = defaultdict(_Inside)
+        for source in _BEST_SOURCES:
+            hit = _numbered(_hits(source, workshop_id, query, shown))
+            best = sa.select(hit).where(hit.c.place <= MAX_MATCHES).order_by(hit.c.place)
+            for document_id, item_id, place, total in self._db.execute(best):
+                found = inside[document_id]
+                found.count += total if place == 1 else 0
+                if len(found.best) < MAX_MATCHES:
+                    found.best.append(_Place(source, item_id))
+        return inside
+
+    def _describe(
+        self,
+        workshop_id: str,
+        query: DocumentQuery,
+        shown: Sequence[_Candidate],
+        inside: Mapping[str, _Inside],
+    ) -> Sequence[FoundDocument]:
+        documents = self._documents.get_many(workshop_id, [each.document_id for each in shown])
+        texts = self._read([place for each in inside.values() for place in each.best])
+        words = [each.word for each in query.words]
+        described = []
+        for candidate in shown:
+            document = documents[candidate.document_id]
+            found = inside.get(candidate.document_id, _Inside())
+            has_pages = document.file.format.has_pages
+            matches = [
+                Match(
+                    source=place.source,
+                    page=number if has_pages or place.source is MatchSource.ANNOTATION else None,
+                    fragments=excerpt(text, words),
+                )
+                for place in found.best
+                for number, text in [texts[place]]
+            ]
+            fit = None if candidate.fit is None else _FITS[candidate.fit]
+            described.append(
+                FoundDocument(document=document, fit=fit, match_count=found.count, matches=matches)
+            )
+        return described
+
+    def _read(self, places: Sequence[_Place]) -> Mapping[_Place, tuple[int | None, str]]:
+        """La pagina y el texto. Los sitios ya vienen filtrados por lo que ve el taller."""
+        note, page = AnnotationRow, DocumentChunkRow
+        found: dict[_Place, tuple[int | None, str]] = {}
+        for source, row, number in (
+            (MatchSource.ANNOTATION, note, note.page),
+            (MatchSource.PAGE, page, page.position),
+        ):
+            ids = [place.id for place in places if place.source is source]
+            text = sa.func.substr(row.text, 1, _READ_CHARACTERS)
+            query = sa.select(row.id, number, text).where(row.id.in_(ids))
+            found |= {
+                _Place(source, each[0]): (each[1], each[2]) for each in self._db.execute(query)
+            }
+        return found
+
+
+def _missing_from(are_known: Sequence[object]) -> int:
+    return sum(1 << place for place, is_known in enumerate(are_known) if not is_known)
+
+
+def _is_known_by(workshop_id: str, known: KnownWord) -> sa.ColumnElement[bool]:
+    """Si la palabra esta en sus datos. De uno ajeno no cuenta como se llamaba el fichero."""
+    document = DocumentRow
+    wanted = index.every([known.word])
+    in_file_name = document.id.in_(index.documents_with(wanted, "original_name"))
+    return sa.or_(
+        document.id.in_(index.documents_with(wanted, "title", "description")),
+        sa.and_(document.workshop_id == workshop_id, in_file_name),
+        document.kind.in_(known.kinds),
+        document.category_id.in_(known.category_ids),
+        is_linked_to_model(known.model_ids),
+        is_linked_to_vehicle(workshop_id, known.vehicle_ids),
+    )
+
+
+def _fit(workshop_id: str, chosen: ChosenVehicle) -> sa.ColumnElement[int | None]:
+    """El lugar que ocupa en `Fit`, o nulo si no sirve para ese coche (SEA-R008)."""
+    has_model = sa.exists().where(DocumentModelRow.document_id == DocumentRow.id)
+    vehicle_ids = [] if chosen.vehicle_id is None else [chosen.vehicle_id]
+    reasons = {
+        Fit.VEHICLE: is_linked_to_vehicle(workshop_id, vehicle_ids),
+        Fit.MODEL: is_linked_to_model([chosen.model_id]),
+        Fit.OTHER_ENGINE: is_linked_to_model(chosen.other_engine_ids),
+        Fit.GENERAL: sa.not_(sa.or_(has_model, has_vehicle_of(workshop_id))),
+    }
+    return sa.case(*((reason, _FITS.index(fit)) for fit, reason in reasons.items()))
+
+
+def _hits(
+    source: MatchSource, workshop_id: str, query: DocumentQuery, among: Sequence[_Candidate]
+) -> sa.Subquery:
+    """Las paginas de esos documentos, o las anotaciones del taller, con lo que les falta.
+
+    Si no les falta nada, donde salga cualquiera de las palabras. Cada una se busca una sola vez,
+    y los sitios se leen de un indice: si se fuera a la tabla por cada uno, una palabra corriente
+    la leeria entera, con todos sus textos.
+    """
+    row: type[AnnotationRow] | type[DocumentChunkRow]
+    if source is MatchSource.ANNOTATION:
+        row, is_reachable = AnnotationRow, AnnotationRow.workshop_id == workshop_id
+    else:
+        row, is_reachable = DocumentChunkRow, sa.true()
+    # En un solo valor: SQLite limita cuantos admite una consulta.
+    missing = json.dumps({each.document_id: each.missing for each in among})
+    these = sa.func.json_each(missing).table_valued("key", sa.column("value", sa.Integer))
+    places = sa.select(row.id, row.document_id).where(is_reachable)
+    places = places.join_from(these, row, row.document_id == these.c.key)
+    words = [each.word for each in query.words]
+    for place, word in enumerate(words):
+        with_it = sa.select(index.places_with(source, index.every([word])).subquery().c.id)
+        is_known = these.c.value.bitwise_and(1 << place) == 0
+        places = places.where(sa.or_(is_known, row.id.in_(with_it)))
+    found = places.cte("place").prefix_with("MATERIALIZED")
+    hit = index.places_with(source, index.some(words)).subquery()
+    columns = (found.c.document_id, found.c.id, hit.c.rank)
+    return sa.select(*columns).join_from(hit, found, found.c.id == hit.c.id).subquery()
+
+
+def _numbered(hit: sa.Subquery) -> sa.Subquery:
+    """Dentro de cada documento, de la mejor a la peor, y cuantas son."""
+    of_document = hit.c.document_id
+    place = sa.func.row_number().over(partition_by=of_document, order_by=(hit.c.rank, hit.c.id))
+    total = sa.func.count().over(partition_by=of_document)
+    return sa.select(of_document, hit.c.id, place.label("place"), total.label("total")).subquery()

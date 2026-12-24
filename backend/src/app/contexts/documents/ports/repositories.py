@@ -4,27 +4,21 @@ from __future__ import annotations
 
 from collections.abc import Callable, Collection, Mapping, Sequence
 from contextlib import AbstractContextManager
-from dataclasses import dataclass
 from typing import Protocol
 
 from app.contexts.documents.domain.annotation import Annotation
-from app.contexts.documents.domain.document import Document, DocumentKind, StoredFile
+from app.contexts.documents.domain.document import Document, StoredFile
 from app.contexts.documents.domain.settings import DocumentSettings
 from app.contexts.documents.ports.preparation import PreparationQueue, PreparationRepository
+from app.contexts.documents.ports.search import (
+    CategoryNames,
+    DocumentFilters,
+    DocumentSearch,
+    VehicleNames,
+)
 from app.shared.audit import AuditLog
 from app.shared.events import EventPublisher
 from app.shared.pagination import Page, PagedResult
-
-
-@dataclass(frozen=True, kw_only=True)
-class DocumentFilters:
-    category_ids: Collection[str] | None = None  # None: cualquiera
-    kind: DocumentKind | None = None
-    model_id: str | None = None
-    vehicle_id: str | None = None
-    only_own: bool = False
-    only_shared: bool = False
-    is_trashed: bool = False
 
 
 class DocumentRepository(Protocol):
@@ -41,6 +35,9 @@ class DocumentRepository(Protocol):
         """Del mas reciente al mas antiguo."""
 
     def get(self, workshop_id: str, document_id: str) -> Document | None: ...
+    def get_many(self, workshop_id: str, ids: Collection[str]) -> Mapping[str, Document]:
+        """Solo los que ve el taller."""
+
     def find_same_file(self, workshop_id: str, content_hash: str) -> Document | None:
         """Solo entre lo que ve el taller, y primero lo suyo (DOC-R008)."""
 
@@ -104,7 +101,10 @@ class DocumentsStore(Protocol):
     documents: DocumentRepository
     annotations: AnnotationRepository
     settings: SettingsRepository
+    search: DocumentSearch
     branch: CategoryBranch
+    category_names: CategoryNames
+    vehicle_names: VehicleNames
     authors: AuthorNames
     preparations: PreparationRepository
     queue: PreparationQueue
