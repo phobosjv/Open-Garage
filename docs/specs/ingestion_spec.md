@@ -27,7 +27,7 @@ Word y Excel a PDF, para poder verlos sin descargarlos.
 - Leer letra manuscrita, y entender esquemas o tablas: solo se guardan las palabras.
 - Otros idiomas que español e inglés. Se cambian con `OCR_LANGS`.
 - Volver a preparar uno que salió bien, o todos a la vez, cuando mejore un programa.
-- Mostrar cuántas páginas faltan.
+- Mostrar cuántas páginas faltan, y cuáles.
 - Filtrar la lista por los que han fallado.
 
 ## Entidades y ciclo de vida
@@ -45,6 +45,8 @@ Pendiente ─────────────────────► Lis
     │  └─ no se ha podido ─────► Fallido
     └──────── reintentar ───────────┘
 ```
+
+Uno listo también se puede reintentar si le falta alguna página que no se pudo leer (`ING-R009`).
 
 Un documento pendiente o fallido se consulta y se descarga igual que cualquier otro (`DOC-R004`).
 
@@ -81,7 +83,7 @@ de qué documentos se trata (`JOB-R007`).
 | `ING-R006` | Una página que no se puede leer no impide leer las demás. El documento avisa de que le falta texto. |
 | `ING-R007` | Al preparar un documento no se abre ninguna conexión ni se ejecuta nada de lo que lleve dentro. |
 | `ING-R008` | Un documento que agota la memoria o el tiempo falla él solo: el worker sigue con el siguiente. |
-| `ING-R009` | Cualquier cuenta del taller puede volver a intentar un documento suyo que ha fallado. |
+| `ING-R009` | Cualquier cuenta del taller puede volver a intentar un documento suyo que ha fallado, o al que le faltan páginas que no se pudieron leer. |
 
 Aclaraciones:
 
@@ -96,7 +98,9 @@ Aclaraciones:
 - **`ING-R006`.** Pasa también con lo que supera los límites de más abajo.
 - **`ING-R007`.** Un Word puede enlazar una imagen de internet, y un Excel, pedir datos a una
   página. Esos huecos quedan vacíos en la versión en PDF.
-- **`ING-R009`.** Subirlo otra vez no serviría: se rechaza por repetido (`DOC-R003`).
+- **`ING-R009`.** Subirlo otra vez no serviría: se rechaza por repetido (`DOC-R003`). Si le faltan
+  páginas, solo se leen esas: el servidor podía estar ocupado o sin memoria en ese momento. Lo que
+  falta por superar un límite no cambia al reintentar.
 
 ## Límites
 
@@ -179,8 +183,8 @@ intentarlo».
 ## Retención
 
 - El texto y la versión en PDF se borran al eliminar el documento, no al enviarlo a la papelera.
-- Ocupan poco: unos 2,5 KB de texto por página, y menos de 10 MB de PDF en los documentos más
-  grandes que se han medido.
+- El texto ocupa unos 2,5 KB por página. El PDF depende de las fotos, casi 1 MB cada una: el de un
+  Word de 320 MB con 100 fotos de móvil ocupa 81 MB, y el de un Excel de 100.000 filas, 9 MB.
 
 ## Dependencias
 
@@ -199,7 +203,8 @@ intentarlo».
 ## Pendiente para otros módulos
 
 - **E8.** Buscar en el texto, e indexar lo que ya esté preparado. Decidirá cómo se entera de que un
-  documento está listo.
+  documento está listo. Con las pantallas, decidirá también cuándo se ofrece reintentar uno al que
+  le falta texto: si es por un límite, no sirve de nada.
 - **E9.** El visor, que usará la versión en PDF de Word y Excel.
 - **E11.** No incluir las versiones en PDF en las copias de seguridad, o sí: se pueden volver a
   crear. Comprobar que no sobra ninguna en el disco.

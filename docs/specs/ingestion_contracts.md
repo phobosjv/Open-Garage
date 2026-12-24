@@ -56,10 +56,11 @@ Excel: un PDF se ve con `GET …/file`.
 
 ### `POST /api/v1/documents/{document_id}/retries`
 
-Devuelve a la cola lo que haya fallado de ese documento, con sus cuatro intentos otra vez. No recibe
-nada.
+Devuelve a la cola lo que haya fallado de ese documento, con sus cuatro intentos otra vez, y las
+páginas que no se pudieron leer. No recibe nada.
 
-**200**: el documento, ya pendiente. Si no había fallado, no cambia nada.
+**200**: el documento, ya pendiente. No cambia nada si ya estaba pendiente, o si está listo y no le
+falta ninguna página por leer.
 
 | Código | `error.code` | Cuándo |
 |---|---|---|
@@ -100,6 +101,7 @@ class PreparationRepository(Protocol):
     def replace(self, workshop_id: str, document_id: str, result: PreparedText) -> bool: ...
     def next_unread(self, workshop_id: str, document_id: str) -> int | None: ...
     def save_page(self, workshop_id: str, document_id: str, page: PageText) -> bool: ...
+    def forget_unreadable(self, workshop_id: str, document_id: str) -> bool: ...
 
 
 class PreparationQueue(Protocol):
@@ -146,13 +148,14 @@ class OcrPort(Protocol):
 | `results` | Lo que hay guardado, solo de documentos que ve ese taller (`WKS-R006`) |
 | `replace` y `save_page` | `False`, sin guardar nada, si el documento ya no existe |
 | `next_unread` | La primera página que espera al OCR. `None` si no queda ninguna |
+| `forget_unreadable` | Las que no se pudieron leer vuelven a esperar al OCR. `False` si no había ninguna |
 | `progress` | Un estado y un motivo por documento, sin contar los tipos de trabajo que no están instalados |
 | `DerivedFiles.save` | Sustituye al que hubiera, de una vez: nadie ve uno a medias. Si quedarían menos de 2 GB libres, `storage_full` |
 | `DerivedFiles.delete` | No falla si no lo había |
 | `page_texts` | Las páginas en su orden, como mucho 5.000, si había más y con qué programa se han leído |
 | `draw_page` | Solo lo que se ve de esa página al abrir el PDF |
 | `straighten` | Una copia en gris, girada según anotó el móvil, con lo transparente en blanco y 5.000 píxeles por lado como mucho |
-| `to_pdf` | Deja un PDF completo o ninguno |
+| `to_pdf` | Deja un PDF completo o ninguno. No abre nada de lo que enlace el documento |
 | `engine` | Falla si Tesseract o alguno de sus idiomas no está. Se consulta antes de cada tanda, para que una mala instalación no dé páginas por leídas |
 | `extract_text` | Endereza la imagen y descarta las palabras leídas con una seguridad menor del 60 % |
 
@@ -183,6 +186,7 @@ llevar los idiomas en su configuración.
 | `pdftotext` y `pdfinfo` (poppler) | El texto que ya trae un PDF, y si está dañado o protegido | 1 minuto cada uno |
 | `pdftoppm` (poppler) | Dibujar una página: en gris, a 300 ppp y con 5.000 píxeles por lado como mucho | 20 segundos |
 | `photo_for_ocr.py`, con Pillow | Enderezar y reducir una foto | 20 segundos |
+| `office_for_pdf.py`, con Pillow | La copia de un Word o un Excel con la que se crea el PDF | Los 5 minutos de LibreOffice, entre los dos |
 | Tesseract | Leer una imagen | 40 segundos. Con los 20 de antes, un minuto por página |
 | LibreOffice | Convertir a PDF | 5 minutos |
 
@@ -199,9 +203,13 @@ Todo lo que abre el contenido de un fichero se ejecuta en un proceso aparte, que
 Un TXT lo lee el propio worker: solo tiene letras.
 
 **Word y Excel.** Antes de convertir se hace una copia en la que las fotos de más de 1.600 píxeles
-por lado se reducen a esa medida, y las hojas sin ajuste a página se ponen apaisadas y al ancho del
-papel. El PDF se crea sin etiquetas de accesibilidad: con ellas, el de un Excel de 20.000 filas
+por lado se reducen a esa medida, y las hojas sin ajuste a página se ponen apaisadas y al ancho de un
+A4. El PDF se crea sin etiquetas de accesibilidad: con ellas, el de un Excel de 20.000 filas
 ocupa 103 MB en vez de 2.
+
+LibreOffice se abre cada vez con un perfil nuevo que bloquea todo lo que el documento enlace
+(`BlockUntrustedRefererLinks`). La versión 26.8, la de la imagen, no abre esos enlaces ni sin el
+ajuste. La 24.2 sí incluía en el PDF una imagen del servidor.
 
 ## Esquema de datos
 
@@ -215,6 +223,7 @@ ocupa 103 MB en vez de 2.
 | | `origin` | TEXT | Sí | `native` u `ocr`. Nulo si espera al OCR |
 | | `engine`, `engine_version` | TEXT | Sí | `pdftotext`, `tesseract` o, en un TXT, `text`, con la versión de nuestra forma de partirlo. Nulos a la vez que `origin` |
 | | `extracted_at` | DATETIME | Sí | UTC. Nulo a la vez que `origin` |
+| | `is_readable` | BOOLEAN | No | Falso si el OCR no ha podido con ella. Entonces no hay texto, y el documento sale con `is_partial` |
 | `document_preparation` | `document_id` | TEXT | No | Clave primaria. Clave ajena a `document`, con borrado en cascada |
 | | `has_text`, `is_partial`, `has_pdf` | BOOLEAN | No | |
 
@@ -222,6 +231,8 @@ ocupa 103 MB en vez de 2.
   un texto no puede quedar en otro taller, aunque el código fallara.
 - El estado y el motivo no se guardan aquí: son los de los trabajos. Con dos copias podrían
   contradecirse.
+- `is_partial` de `document_preparation` solo dice si se superó un límite. Lo que falta por una página
+  ilegible sale de `document_chunk`: así deja de faltar cuando se consigue leer.
 - La versión en PDF está en `derived/ab/<document_id>.pdf`, respecto a `STORAGE_ROOT`. `ab` son las
   dos primeras letras del identificador. La ruta se deduce y no se guarda.
 
@@ -247,6 +258,8 @@ Igual que con los originales, un corte de luz deja como mucho un fichero de más
   de Word y Excel.
 - `worker` lleva `mem_limit` y `network_mode: none`. Solo necesita la base de datos y los ficheros,
   que son carpetas del equipo.
+- `worker` lleva `init: true`, que recoge los procesos que quedan sueltos al cerrar un programa.
+- Las dos imágenes salen del mismo `Dockerfile`: `target: api` y `target: worker`.
 
 ## Registro de acciones
 
@@ -268,4 +281,4 @@ sus mensajes de error (`DATA-R002`).
 
 | Evento | Cuándo | Datos | Quién lo atiende |
 |---|---|---|---|
-| `ScannedPagesFound` | Al guardar el texto de un documento con páginas que esperan al OCR, en la misma transacción | `document_id` | [`jobs`](jobs_contracts.md), que pone en la cola `document.ocr` |
+| `ScannedPagesFound` | Al guardar el texto de un documento con páginas que esperan al OCR, o al reintentar las que no se pudieron leer. En la misma transacción | `document_id` | [`jobs`](jobs_contracts.md), que pone en la cola `document.ocr` |

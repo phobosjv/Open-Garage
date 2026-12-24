@@ -58,6 +58,8 @@ def document(container: Container) -> Document:
         ("SET extracted_at = NULL WHERE position = 1", "ck_document_chunk_source"),
         ("SET origin = 'ocr' WHERE position = 2", "ck_document_chunk_source"),
         ("SET text = 'de nadie' WHERE position = 2", "ck_document_chunk_source"),
+        ("SET is_readable = 0 WHERE position = 1", "ck_document_chunk_is_readable"),
+        ("SET is_readable = 0 WHERE position = 2", "ck_document_chunk_is_readable"),
     ],
 )
 def test_database_rejects_the_impossible(

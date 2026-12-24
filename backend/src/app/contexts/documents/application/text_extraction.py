@@ -6,10 +6,11 @@ propio documento, y se usa en todo lo que se guarda.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import timedelta
+from pathlib import Path
 
-from app.contexts.documents.domain.document import Document, FileFormat, StoredFile
+from app.contexts.documents.domain.document import Document, FileFormat
 from app.contexts.documents.domain.events import ScannedPagesFound
 from app.contexts.documents.domain.preparation import (
     MAX_TEXT_BYTES,
@@ -19,7 +20,12 @@ from app.contexts.documents.domain.preparation import (
     TextSource,
 )
 from app.contexts.documents.ports.files import DocumentFiles
-from app.contexts.documents.ports.preparation import PdfReader, PhotoReader
+from app.contexts.documents.ports.preparation import (
+    DerivedFiles,
+    OfficeConverter,
+    PdfReader,
+    PhotoReader,
+)
 from app.contexts.documents.ports.repositories import DocumentsTransaction
 from app.platform.logging import get_logger
 from app.platform.ocr import OcrPort
@@ -34,11 +40,19 @@ _PLAIN_TEXT = Engine("text", "1")
 
 @dataclass(frozen=True, kw_only=True)
 class FileReaders:
-    """Lo que abre los ficheros."""
+    """Donde estan los ficheros, y lo que los abre."""
 
     files: DocumentFiles
+    derived: DerivedFiles
     pdf: PdfReader
     photos: PhotoReader
+    office: OfficeConverter
+
+    def locate_pdf(self, document: Document) -> Path:
+        """El que se subio o, en un Word o un Excel, el que se ha creado."""
+        if document.file.format.is_office:
+            return self.derived.locate(document.id)
+        return self.files.locate(document.file)
 
 
 class TextExtraction:
@@ -61,27 +75,43 @@ class TextExtraction:
         document = _find(self._read, document_id)
         if document is None:
             return True
-        result = self._extract(document.file, stop_requested)
+        result = self._extract(document, stop_requested)
         with self._write() as store:
             saved = store.preparations.replace(document.workshop_id, document_id, result)
             if saved and result.has_unread_pages:
                 found = ScannedPagesFound(document_id=document_id, occurred_at=self._clock())
                 store.events.publish(found)
+        if result.has_pdf and not saved:
+            # Lo han eliminado mientras se convertia: ya nadie mas borraria su PDF.
+            self._readers.derived.delete(document_id)
         return True
 
-    def _extract(self, file: StoredFile, stop_requested: StopRequested) -> PreparedText:
+    def _extract(self, document: Document, stop_requested: StopRequested) -> PreparedText:
+        file = document.file
         if file.format.is_photo:
             return PreparedText.of_photo()
         if file.format is FileFormat.TXT:
             text = self._readers.files.read_text(file, MAX_TEXT_BYTES)
             is_partial = file.size_bytes > MAX_TEXT_BYTES
             return PreparedText.of_text(text, self._native(_PLAIN_TEXT), is_partial=is_partial)
-        if file.format is FileFormat.PDF:
-            pdf = self._readers.files.locate(file)
-            found = self._readers.pdf.page_texts(pdf, stop_requested)
-            source = self._native(found.engine)
-            return PreparedText.of_pages(found.texts, source, is_partial=found.has_more)
-        raise NotImplementedError
+        if file.format.is_office:
+            return self._convert(document, stop_requested)
+        return self._read_pdf(self._readers.files.locate(file), stop_requested)
+
+    def _convert(self, document: Document, stop_requested: StopRequested) -> PreparedText:
+        """Su texto es el de su version en PDF, que se guarda para verlo."""
+        readers = self._readers
+        with readers.files.temporary_folder() as folder:
+            pdf = folder / "document.pdf"
+            readers.office.to_pdf(readers.files.locate(document.file), pdf, stop_requested)
+            result = self._read_pdf(pdf, stop_requested)
+            readers.derived.save(document.id, pdf)
+        return replace(result, has_pdf=True)
+
+    def _read_pdf(self, pdf: Path, stop_requested: StopRequested) -> PreparedText:
+        found = self._readers.pdf.page_texts(pdf, stop_requested)
+        source = self._native(found.engine)
+        return PreparedText.of_pages(found.texts, source, is_partial=found.has_more)
 
     def _native(self, engine: Engine) -> TextSource:
         return TextSource(TextOrigin.NATIVE, engine, self._clock())
@@ -117,7 +147,7 @@ class ScannedPages:
             position = None if document is None else self._next_unread(document)
             if document is None or position is None:
                 return True
-            page = self._read_page(document.file, position, engine, stop_requested)
+            page = self._read_page(document, position, engine, stop_requested)
             with self._write() as store:
                 store.preparations.save_page(document.workshop_id, document_id, page)
             if self._clock() >= ends_at:
@@ -128,12 +158,12 @@ class ScannedPages:
             return store.preparations.next_unread(document.workshop_id, document.id)
 
     def _read_page(
-        self, file: StoredFile, position: int, engine: Engine, stop_requested: StopRequested
+        self, document: Document, position: int, engine: Engine, stop_requested: StopRequested
     ) -> PageText:
         """Una imposible no impide leer las demas (ING-R006)."""
         text, is_readable = "", True
         try:
-            text = self._recognize(file, position, stop_requested)
+            text = self._recognize(document, position, stop_requested)
         except ProgramFailedError as error:
             # El worker le anade el trabajo. Nada del documento (DATA-R002).
             self._log.warning("document_page_unread", position=position, cause=error.cause)
@@ -141,14 +171,16 @@ class ScannedPages:
         source = TextSource(TextOrigin.OCR, engine, self._clock())
         return PageText(position=position, text=text, source=source, is_readable=is_readable)
 
-    def _recognize(self, file: StoredFile, position: int, stop_requested: StopRequested) -> str:
-        original = self._readers.files.locate(file)
-        with self._readers.files.temporary_folder() as folder:
+    def _recognize(self, document: Document, position: int, stop_requested: StopRequested) -> str:
+        readers = self._readers
+        with readers.files.temporary_folder() as folder:
             image = folder / "page.pgm"
-            if file.format.is_photo:
-                self._readers.photos.straighten(original, image, stop_requested)
+            if document.file.format.is_photo:
+                photo = readers.files.locate(document.file)
+                readers.photos.straighten(photo, image, stop_requested)
             else:
-                self._readers.pdf.draw_page(original, position, image, stop_requested)
+                pdf = readers.locate_pdf(document)
+                readers.pdf.draw_page(pdf, position, image, stop_requested)
             return self._ocr.extract_text(image, stop_requested)
 
 

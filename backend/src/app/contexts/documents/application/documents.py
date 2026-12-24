@@ -16,6 +16,7 @@ from app.contexts.documents.domain.document import (
     DocumentNotFoundError,
 )
 from app.contexts.documents.ports.files import DocumentFiles
+from app.contexts.documents.ports.preparation import DerivedFiles
 from app.contexts.documents.ports.repositories import (
     DocumentFilters,
     DocumentsStore,
@@ -39,11 +40,13 @@ class Documents:
         write: DocumentsTransaction,
         read: DocumentsTransaction,
         files: DocumentFiles,
+        derived: DerivedFiles,
         clock: Clock,
     ) -> None:
         self._write = write
         self._read = read
         self._files = files
+        self._derived = derived
         self._clock = clock
 
     def list_page(
@@ -106,7 +109,7 @@ class Documents:
     def delete(self, actor: Principal, document_id: str) -> None:
         """Para siempre, y solo desde la papelera (DOC-R012).
 
-        El fichero se borra al final, ya confirmado lo demas: si algo falla, sigue ahi.
+        Los ficheros se borran al final, ya confirmado lo demas: si algo falla, siguen ahi.
         """
         actor.require_role(Role.OWNER, Role.ADMIN)
         with self._write() as store:
@@ -114,6 +117,7 @@ class Documents:
             document.ensure_deletable()
             unused_file = store.documents.delete(actor.workshop_id, document_id)
             store.audit.record(self._entry("document.deleted", document, actor))
+        self._derived.delete(document_id)
         if unused_file is not None:
             self._files.delete(unused_file)
 

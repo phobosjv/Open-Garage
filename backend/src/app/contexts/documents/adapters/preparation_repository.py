@@ -23,6 +23,12 @@ def _is_from(workshop_id: str, document_id: str) -> sa.ColumnElement[bool]:
     return sa.and_(chunk.workshop_id == workshop_id, chunk.document_id == document_id)
 
 
+def _has_a_page(condition: sa.ColumnElement[bool]) -> sa.Exists:
+    """Dentro de una consulta sobre lo que se ha sacado de los documentos."""
+    its_page = DocumentChunkRow.document_id == DocumentPreparationRow.document_id
+    return sa.exists().where(its_page, condition)
+
+
 def _to_values(page: PageText) -> dict[str, object]:
     source = page.source
     return {
@@ -31,6 +37,7 @@ def _to_values(page: PageText) -> dict[str, object]:
         "engine": None if source is None else source.engine.name,
         "engine_version": None if source is None else source.engine.version,
         "extracted_at": None if source is None else source.extracted_at,
+        "is_readable": page.is_readable,
     }
 
 
@@ -49,20 +56,20 @@ class SqlPreparationRepository:
         self, workshop_id: str, document_ids: Collection[str]
     ) -> Mapping[str, PreparationResult]:
         row, chunk, document = DocumentPreparationRow, DocumentChunkRow, DocumentRow
-        waits_for_ocr = sa.exists().where(
-            chunk.document_id == row.document_id, chunk.origin.is_(None)
+        query = sa.select(
+            row, _has_a_page(chunk.origin.is_(None)), _has_a_page(chunk.is_readable.is_(False))
         )
-        query = sa.select(row, waits_for_ocr).join(document, document.id == row.document_id)
+        query = query.join(document, document.id == row.document_id)
         visible = sa.or_(document.workshop_id == workshop_id, document.is_shared)
         found = self._db.execute(query.where(row.document_id.in_(document_ids), visible))
         return {
             each.document_id: PreparationResult(
                 has_text=each.has_text,
-                is_partial=each.is_partial,
+                is_partial=each.is_partial or lacks_a_page,
                 has_pdf=each.has_pdf,
                 has_unread_pages=has_unread_pages,
             )
-            for each, has_unread_pages in found
+            for each, has_unread_pages, lacks_a_page in found
         }
 
     def replace(self, workshop_id: str, document_id: str, result: PreparedText) -> bool:
@@ -99,12 +106,16 @@ class SqlPreparationRepository:
         self._db.execute(
             sa.update(row)
             .where(row.document_id == document_id)
-            .values(
-                has_text=sa.or_(row.has_text, sa.literal(bool(page.text))),
-                is_partial=sa.or_(row.is_partial, sa.literal(not page.is_readable)),
-            )
+            .values(has_text=sa.or_(row.has_text, sa.literal(bool(page.text))))
         )
         return True
+
+    def forget_unreadable(self, workshop_id: str, document_id: str) -> bool:
+        chunk = DocumentChunkRow
+        unreadable = sa.and_(_is_from(workshop_id, document_id), chunk.is_readable.is_(False))
+        waiting = _to_values(PageText(position=1))
+        query = sa.update(chunk).where(unreadable).values(**waiting).returning(chunk.id)
+        return bool(self._db.scalars(query).all())
 
     def _exists(self, workshop_id: str, document_id: str) -> bool:
         document = DocumentRow

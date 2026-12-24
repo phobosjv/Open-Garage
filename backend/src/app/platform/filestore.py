@@ -52,6 +52,16 @@ class FileStore:
             path.unlink(missing_ok=True)
             raise
 
+    def replace(self, relative_path: str, content: BinaryIO) -> None:
+        """Como `write`, pero sustituye al que hubiera. Nadie llega a ver uno a medias."""
+        unfinished = f"{relative_path}.new"
+        # El que dejara un corte de luz.
+        self.delete(unfinished)
+        self.write(unfinished, content)
+        path = self.resolve(relative_path)
+        self.resolve(unfinished).replace(path)
+        self._save_names(path.parent)
+
     def delete(self, relative_path: str) -> None:
         self.resolve(relative_path).unlink(missing_ok=True)
 

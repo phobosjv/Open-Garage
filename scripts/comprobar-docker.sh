@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Comprueba con Docker los criterios de E1 que los tests no pueden cubrir:
 # AC-001, AC-002, AC-103, AC-104, AC-202, AC-205, AC-208, AC-301 y FND-R006.
-# De documents, AC-117.
+# De documents, AC-117. De ingestion, AC-006 y AC-301.
 #
 # Es para la CI o para una copia limpia del proyecto: crea y borra su propio .env y su
 # propia carpeta data/. No toca una instalación en marcha.
@@ -84,6 +84,23 @@ codigo=$(curl -s -o /dev/null -w '%{http_code}' -b "$sesion" -F "file=@$temporal
 crece=$(( $(memoria_maxima) - antes ))
 [[ $crece -lt 50000 ]] || fallo "AC-117: la memoria de la API crece $crece KB al subir 150 MB"
 echo "OK     AC-117 de documents: se suben 150 MB sin llenar la memoria"
+
+# Con la imagen del worker de verdad: que lleva LibreOffice y que no necesita la red.
+[[ $(docker inspect -f '{{.HostConfig.NetworkMode}} {{.HostConfig.Memory}}' taller-worker) \
+    == "none $((1024 ** 3))" ]] || fallo "ingestion: el worker tiene red, o memoria sin tope"
+{
+    cat backend/tests/integration/office_support.py
+    echo 'import sys; sys.stdout.buffer.write(a_word(paragraph("Culata")))'
+} | docker compose exec -T api python - > "$temporal/guia.docx"
+documento=$(curl -fsS -b "$sesion" -F "file=@$temporal/guia.docx" -F title=Guia -F kind=guide \
+    -F "category_id=$categoria" "$api/documents" | grep -oE '"id":"[^"]+"' | head -1 | cut -d'"' -f4)
+for _ in {1..60}; do
+    curl -fsS -b "$sesion" "$api/documents/$documento" | grep -q '"state":"pending"' || break
+    sleep 1
+done
+[[ $(curl -fsS -b "$sesion" "$api/documents/$documento/pdf" | head -c 5) == "%PDF-" ]] \
+    || fallo "AC-006 de ingestion: un Word no se convierte a PDF"
+echo "OK     AC-006 y AC-301 de ingestion: un Word se ve en PDF, con el worker sin red"
 
 # Un cambio en .env recrea la API. Hasta que la web la encuentra responde 502, y curl reintenta.
 sed -i 's/^LOG_LEVEL=.*/LOG_LEVEL=WARNING/' .env

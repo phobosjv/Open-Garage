@@ -18,8 +18,10 @@ from app.config import Settings
 from app.contexts.customers.adapters.repositories import customers_transaction
 from app.contexts.customers.application.customers import Customers
 from app.contexts.customers.ports.repositories import CustomersTransaction
+from app.contexts.documents.adapters.derived_files import LocalDerivedFiles
 from app.contexts.documents.adapters.files import LocalDocumentFiles
 from app.contexts.documents.adapters.ocr_photos import PillowPhotoReader
+from app.contexts.documents.adapters.office import LibreOfficeConverter
 from app.contexts.documents.adapters.other_contexts import (
     SqlCategoryDocuments,
     SqlVehicleDocuments,
@@ -38,6 +40,7 @@ from app.contexts.documents.application.uploads import Uploads
 from app.contexts.documents.domain.events import DocumentIngested, ScannedPagesFound
 from app.contexts.documents.domain.settings import DocumentSettings
 from app.contexts.documents.ports.files import DocumentFiles
+from app.contexts.documents.ports.preparation import DerivedFiles
 from app.contexts.documents.ports.repositories import DocumentsTransaction
 from app.contexts.identity.adapters.repositories import SqlAuthorNames, identity_transaction
 from app.contexts.identity.adapters.security import Argon2PasswordHasher, hmac_fingerprint
@@ -263,18 +266,26 @@ class Container:
         return LocalDocumentFiles(self.file_store)
 
     @cached_property
+    def derived_files(self) -> DerivedFiles:
+        return LocalDerivedFiles(self.file_store)
+
+    @cached_property
     def documents(self) -> Documents:
         return Documents(
             write=self.documents_transaction,
             read=self.documents_reading,
             files=self.document_files,
+            derived=self.derived_files,
             clock=self.clock,
         )
 
     @cached_property
     def preparations(self) -> Preparations:
         return Preparations(
-            write=self.documents_transaction, read=self.documents_reading, clock=self.clock
+            write=self.documents_transaction,
+            read=self.documents_reading,
+            derived=self.derived_files,
+            clock=self.clock,
         )
 
     @cached_property
@@ -308,7 +319,11 @@ class Container:
     @cached_property
     def file_readers(self) -> FileReaders:
         return FileReaders(
-            files=self.document_files, pdf=PopplerPdfReader(), photos=PillowPhotoReader()
+            files=self.document_files,
+            derived=self.derived_files,
+            pdf=PopplerPdfReader(),
+            photos=PillowPhotoReader(),
+            office=LibreOfficeConverter(),
         )
 
     @cached_property

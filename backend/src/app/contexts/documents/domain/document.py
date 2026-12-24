@@ -58,12 +58,24 @@ class FileFormat(StrEnum):
     def is_photo(self) -> bool:
         return self in (FileFormat.JPG, FileFormat.PNG, FileFormat.WEBP)
 
+    @property
+    def is_office(self) -> bool:
+        """Un navegador no los muestra: se ven en su version en PDF (ADR-0018)."""
+        return self in (FileFormat.DOCX, FileFormat.XLSX)
+
 
 class DocumentNotFoundError(NotFoundError):
     """El mismo aviso si no existe, si es de otro taller o si ya no se comparte (WKS-R004)."""
 
     def __init__(self) -> None:
         super().__init__("No se encontró el documento")
+
+
+class PdfVersionNotFoundError(NotFoundError):
+    """No es un Word ni un Excel, o todavia no se ha convertido."""
+
+    def __init__(self) -> None:
+        super().__init__("Este documento no tiene versión en PDF")
 
 
 class InvalidFileError(ValidationError):
@@ -213,8 +225,11 @@ class Document:
     @property
     def file_name(self) -> str:
         """Para descargarlo. Sin los signos que algun sistema no admite en un nombre."""
-        name = " ".join(_NOT_IN_A_FILE_NAME.sub(" ", self.title).split())
-        return f"{name}.{self.file.format}"
+        return self._name_as(self.file.format)
+
+    @property
+    def pdf_name(self) -> str:
+        return self._name_as(FileFormat.PDF)
 
     def belongs_to(self, workshop_id: str) -> bool:
         return self.workshop_id == workshop_id
@@ -252,6 +267,10 @@ class Document:
         """Dos pasos para perder un documento: borrarlo y eliminarlo (DOC-R012)."""
         if not self.is_trashed:
             raise ConflictError("Envía el documento a la papelera antes de eliminarlo")
+
+    def _name_as(self, file_format: FileFormat) -> str:
+        name = " ".join(_NOT_IN_A_FILE_NAME.sub(" ", self.title).split())
+        return f"{name}.{file_format}"
 
     def _checked(self) -> Document:
         return replace(

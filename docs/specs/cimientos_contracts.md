@@ -107,7 +107,7 @@ SQLite necesita restricciones con nombre para poder modificarlas en migraciones 
 |---|---|---|
 | `migrate` | Siempre el primero; termina al acabar | Ninguno |
 | `api` | `migrate` ha terminado bien | Ninguno |
-| `worker` | `migrate` ha terminado bien | Ninguno |
+| `worker` | `migrate` ha terminado bien | Ninguno, y sin red ([`ingestion`](ingestion_contracts.md)) |
 | `web` | `api` está lista | `127.0.0.1:8080` |
 | `ollama` | Solo con `--profile ia` | Ninguno |
 

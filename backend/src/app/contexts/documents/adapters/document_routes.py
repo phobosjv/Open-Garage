@@ -8,6 +8,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from datetime import datetime
 from http import HTTPStatus
+from pathlib import Path
 from typing import Annotated, Any, cast
 from urllib.parse import quote
 
@@ -15,7 +16,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
-from app.contexts.documents.application.documents import Documents, OpenedFile
+from app.contexts.documents.application.documents import Documents
 from app.contexts.documents.application.preparations import Preparations
 from app.contexts.documents.domain.document import (
     Document,
@@ -43,15 +44,13 @@ TAG = "documentos"
 _Anyone = Annotated[Principal, Depends(current_principal)]
 _Manager = Annotated[Principal, Depends(require_role(Role.OWNER, Role.ADMIN))]
 
-# Un navegador no sabe mostrarlos: los descargaria igual, pero con peor nombre.
-_ONLY_DOWNLOADED = {FileFormat.DOCX, FileFormat.XLSX}
 # Nada de lo subido se ejecuta, ni aunque el navegador se empene (SEC-R010).
 _NEVER_EXECUTED = {
     "Content-Security-Policy": "default-src 'none'",
     "X-Content-Type-Options": "nosniff",
 }
 _BINARY = {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}
-_FILE_RESPONSES: dict[int | str, dict[str, Any]] = {
+FILE_RESPONSES: dict[int | str, dict[str, Any]] = {
     200: {"description": "El fichero", "content": _BINARY},
     206: {"description": "La parte que pide `Range`", "content": _BINARY},
 }
@@ -152,14 +151,15 @@ class RequestedFilters:
         )
 
 
-def _send(opened: OpenedFile, download: bool) -> Response:
-    file = opened.document.file
-    way = "attachment" if download or file.format in _ONLY_DOWNLOADED else "inline"
-    name = quote(opened.document.file_name, safe="")
-    headers = {**_NEVER_EXECUTED, "Content-Disposition": f"{way}; filename*=utf-8''{name}"}
-    if isinstance(opened.source, bytes):
-        return Response(opened.source, headers=headers, media_type=file.media_type)
-    return FileResponse(opened.source, headers=headers, media_type=file.media_type)
+def send_file(
+    source: Path | bytes, name: str, media_type: str, *, download: bool = False
+) -> Response:
+    way = "attachment" if download else "inline"
+    disposition = f"{way}; filename*=utf-8''{quote(name, safe='')}"
+    headers = {**_NEVER_EXECUTED, "Content-Disposition": disposition}
+    if isinstance(source, bytes):
+        return Response(source, headers=headers, media_type=media_type)
+    return FileResponse(source, headers=headers, media_type=media_type)
 
 
 def create_documents_router(documents: Documents, preparations: Preparations) -> APIRouter:
@@ -204,10 +204,13 @@ def _add_file(router: APIRouter, documents: Documents) -> None:
         "/{document_id}/file",
         summary="Ver o descargar el fichero",
         response_class=Response,
-        responses=_FILE_RESPONSES,
+        responses=FILE_RESPONSES,
     )
     def get_file(actor: _Anyone, document_id: str, download: bool = False) -> Response:
-        return _send(documents.open_file(actor, document_id), download)
+        document, source = documents.open_file(actor, document_id)
+        # Un navegador no sabe mostrar un Word: lo descargaria igual, pero con peor nombre.
+        download = download or document.file.format.is_office
+        return send_file(source, document.file_name, document.file.media_type, download=download)
 
 
 def _add_links(router: APIRouter, documents: Documents) -> None:

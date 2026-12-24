@@ -29,12 +29,14 @@ jobs:
       - name: Instalar dependencias
         run: uv sync --all-extras
 
-      # Los mismos que lleva la imagen. Sin ellos, sus pruebas se omiten.
-      - name: Instalar poppler y Tesseract
+      # Los mismos que lleva la imagen del worker. Sin ellos, sus pruebas se omiten.
+      - name: Instalar poppler, Tesseract y LibreOffice
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            poppler-utils tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng
+            poppler-utils tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng \
+            libreoffice-writer-nogui libreoffice-calc-nogui \
+            fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea
 
       - name: Linter
         run: uv run ruff check .

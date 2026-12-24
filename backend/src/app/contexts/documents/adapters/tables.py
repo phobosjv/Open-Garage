@@ -133,6 +133,10 @@ class DocumentChunkRow(Base):
         CheckConstraint("position >= 1", name="position"),
         CheckConstraint("origin IN ('native', 'ocr')", name="origin"),
         CheckConstraint(_ALL_OR_NOTHING, name="source"),
+        Index("ix_document_chunk_unreadable", "document_id", sqlite_where=text("is_readable = 0")),
+        CheckConstraint(
+            "is_readable = 1 OR (origin IS NOT NULL AND text = '')", name="is_readable"
+        ),
     )
 
     # Un numero, y no un UUID: lo necesita el indice de busqueda (E8).
@@ -145,6 +149,8 @@ class DocumentChunkRow(Base):
     engine: Mapped[str | None]
     engine_version: Mapped[str | None]
     extracted_at: Mapped[datetime | None]
+    # Falso si el OCR no ha podido con ella. Se puede volver a intentar (ING-R009).
+    is_readable: Mapped[bool]
 
 
 class DocumentPreparationRow(Base):
@@ -156,6 +162,7 @@ class DocumentPreparationRow(Base):
         ForeignKey("document.id", ondelete="CASCADE"), primary_key=True
     )
     has_text: Mapped[bool]
+    # Solo por un limite. Si falta una pagina ilegible, lo dice ella.
     is_partial: Mapped[bool]
     has_pdf: Mapped[bool]
 

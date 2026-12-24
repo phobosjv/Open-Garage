@@ -7,7 +7,7 @@ from collections.abc import Callable, Mapping
 from pathlib import Path
 
 import sqlalchemy as sa
-from documents_support import Json, url
+from documents_support import Json, a_pdf, url
 from fastapi.testclient import TestClient
 from identity_support import FakeClock
 from pypdf import PdfWriter
@@ -60,11 +60,26 @@ class FakePhotos:
         image.write_text("foto", "utf-8")
 
 
+class FakeOffice:
+    """De cualquier Word sale el mismo PDF, que `FakePdf` reconoce por `converted`."""
+
+    def __init__(self) -> None:
+        self.converted = a_pdf("convertido")
+        self.sources: list[bytes] = []
+        self.meanwhile: Hook = nothing
+
+    def to_pdf(self, source: Path, pdf: Path, stop_requested: StopRequested) -> None:
+        self.sources.append(source.read_bytes())
+        self.meanwhile()
+        pdf.write_bytes(self.converted)
+
+
 class FakeOcr:
     """Lee lo que ha dibujado `FakePdf`. Cada pagina puede hacer algo distinto."""
 
     def __init__(self) -> None:
         self.read: list[str] = []
+        self.blank: set[str] = set()
         self.on_page: dict[str, Hook] = {}
         self.on_every_page: Hook = nothing
         self.on_start: Hook = nothing
@@ -79,16 +94,21 @@ class FakeOcr:
         self.on_every_page()
         self.on_page.get(page, nothing)()
         self.read.append(page)
-        return f"Leído: {page}"
+        return "" if page in self.blank else f"Leído: {page}"
 
 
 class Programs:
-    """Los tres, puestos en la aplicacion en lugar de los de verdad."""
+    """Puestos en la aplicacion en lugar de los de verdad."""
 
     def __init__(self, container: Container) -> None:
         self.pdf, self.photos, self.ocr = FakePdf(), FakePhotos(), FakeOcr()
+        self.office = FakeOffice()
         container.file_readers = FileReaders(
-            files=container.document_files, pdf=self.pdf, photos=self.photos
+            files=container.document_files,
+            derived=container.derived_files,
+            pdf=self.pdf,
+            photos=self.photos,
+            office=self.office,
         )
         container.ocr = self.ocr
 

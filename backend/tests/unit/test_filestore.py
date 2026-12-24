@@ -63,15 +63,15 @@ def test_existing_file_is_never_replaced(tmp_path: Path) -> None:
     assert store.resolve("ab/uno.txt").read_bytes() == b"primero"
 
 
+class Broken(io.BytesIO):
+    def read(self, size: int | None = -1) -> bytes:
+        if self.tell():
+            raise OSError("fallo simulado")
+        return super().read(size)
+
+
 def test_failed_write_leaves_nothing(tmp_path: Path) -> None:
     """AC-214: el disco se llena o lo subido se corta a medias."""
-
-    class Broken(io.BytesIO):
-        def read(self, size: int | None = -1) -> bytes:
-            if self.tell():
-                raise OSError("fallo simulado")
-            return super().read(size)
-
     with pytest.raises(OSError, match="fallo simulado"):
         FileStore(tmp_path).write("ab/uno.txt", Broken(bytes(3_000_000)))
 
@@ -86,6 +86,25 @@ def test_written_file_survives_a_power_cut(tmp_path: Path, monkeypatch: pytest.M
     FileStore(tmp_path).write("ab/cd/uno.txt", io.BytesIO(b"inventado"))
 
     assert len(synced) == (4 if os.name == "posix" else 1)
+
+
+def test_replacing_keeps_the_old_file_until_the_new_one_is_whole(tmp_path: Path) -> None:
+    store = FileStore(tmp_path)
+    store.replace("ab/uno.txt", io.BytesIO(b"primero"))
+    assert store.resolve("ab/uno.txt").read_bytes() == b"primero"
+    # Lo que dejaria un corte de luz.
+    store.write("ab/uno.txt.new", io.BytesIO(b"a medi"))
+
+    with pytest.raises(OSError, match="fallo simulado"):
+        store.replace("ab/uno.txt", Broken(bytes(3_000_000)))
+
+    assert store.resolve("ab/uno.txt").read_bytes() == b"primero"
+    assert len(_files(tmp_path)) == 1
+
+    store.replace("ab/uno.txt", io.BytesIO(b"segundo"))
+
+    assert store.resolve("ab/uno.txt").read_bytes() == b"segundo"
+    assert len(_files(tmp_path)) == 1
 
 
 def test_nothing_outside_the_store_is_written_or_deleted(tmp_path: Path) -> None:

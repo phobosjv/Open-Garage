@@ -9,6 +9,7 @@ x-registros: &registros
 x-backend: &backend
   build:
     context: ./backend
+    target: api
   env_file: .env
   environment:
     APP_ENV: production
@@ -44,11 +45,18 @@ services:
       start_period: 30s
       start_interval: 2s
 
+  # Abre los ficheros que se suben. Por eso no tiene red, y su memoria tiene un tope (ADR-0019).
   worker:
     <<: *backend
+    build:
+      context: ./backend
+      target: worker
     container_name: taller-worker
-    command: ["python", "-m", "app.worker.main"]
     restart: unless-stopped
+    network_mode: none
+    mem_limit: ${WORKER_MEMORY:-1g}
+    # Recoge los procesos que quedan sueltos al cerrar un programa que no termina.
+    init: true
     depends_on:
       migrate:
         condition: service_completed_successfully

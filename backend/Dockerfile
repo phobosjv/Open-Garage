@@ -1,6 +1,8 @@
-FROM python:3.12-slim
+# Las dos imágenes del backend: `api` y `worker`. El código es el mismo; cambian los programas.
 
-# Tesseract y poppler son necesarios para el OCR de PDFs escaneados (ADR-0005).
+FROM python:3.12-slim AS system
+
+# Para leer los PDF y las páginas escaneadas (ADR-0005).
 RUN apt-get update && apt-get install -y --no-install-recommends \
         tesseract-ocr \
         tesseract-ocr-spa \
@@ -16,16 +18,41 @@ WORKDIR /app
 COPY pyproject.toml uv.lock .python-version ./
 RUN uv sync --frozen --no-dev --no-install-project --no-cache
 
-COPY alembic.ini ./
-COPY alembic/ ./alembic/
-COPY src/ ./src/
-
 ENV PATH=/app/.venv/bin:$PATH \
     PYTHONPATH=/app/src \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
 RUN useradd --create-home --uid 1000 taller && mkdir -p /data && chown -R taller /data
+
+
+FROM system AS system-with-office
+
+# Para ver los Word y Excel en PDF (ADR-0018). Las letras miden lo mismo que Arial, Times New
+# Roman, Courier New, Calibri y Cambria: con otras cambiarían las líneas y las páginas.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        libreoffice-writer-nogui \
+        libreoffice-calc-nogui \
+        fonts-liberation \
+        fonts-crosextra-carlito \
+        fonts-crosextra-caladea \
+    && rm -rf /var/lib/apt/lists/*
+
+
+FROM system-with-office AS worker
+
+COPY src/ ./src/
+USER taller
+
+CMD ["python", "-m", "app.worker.main"]
+
+
+# La última, para que sea la que se construye si no se dice cuál.
+FROM system AS api
+
+COPY alembic.ini ./
+COPY alembic/ ./alembic/
+COPY src/ ./src/
 USER taller
 
 EXPOSE 8000

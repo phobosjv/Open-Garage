@@ -157,6 +157,13 @@ Todos los documentos de prueba son inventados y los crea la propia prueba.
 - **Entonces** ve `preparation` y la versión en PDF.
 - **Y** cuando se deja de compartir, ambas rutas responden 404.
 
+### AC-117 — Leer lo que faltó
+- **Dado** un documento listo al que le falta una página que no se pudo leer, y que tiene otra en
+  blanco
+- **Cuando** cualquier cuenta de su taller lo reintenta
+- **Entonces** responde 200 con el documento `pending`, y el OCR lee solo la que faltaba.
+- **Y** si ahora puede, deja de estar `is_partial`. Si además se superó un límite, lo sigue estando.
+
 ## Casos de error
 
 ### AC-201 — PDF dañado
@@ -214,7 +221,7 @@ Todos los documentos de prueba son inventados y los crea la propia prueba.
 - **Y** si es `admin`, tampoco puede.
 
 ### AC-211 — Reintentar uno que no ha fallado
-- **Dado** un documento pendiente y otro listo
+- **Dado** un documento pendiente y otro listo, sin páginas por leer
 - **Cuando** su taller los reintenta
 - **Entonces** responde 200 y no cambia nada.
 
@@ -276,7 +283,7 @@ Todos los documentos de prueba son inventados y los crea la propia prueba.
 | `ING-R006` | AC-107, AC-108 |
 | `ING-R007` | AC-208, AC-301 |
 | `ING-R008` | AC-203, AC-204, AC-401 |
-| `ING-R009` | AC-010, AC-210, AC-211 |
+| `ING-R009` | AC-010, AC-117, AC-210, AC-211 |
 | `ARCH-R008` | AC-206, AC-301, AC-302 |
 | `DATA-R002` | AC-213 |
 | `DATA-R004` | AC-002 |

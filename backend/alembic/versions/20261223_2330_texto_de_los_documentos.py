@@ -24,6 +24,7 @@ def upgrade() -> None:
     # Un indice, y no una restriccion: asi no hay que rehacer la tabla de los documentos.
     op.create_index(_DOCUMENT_OF_WORKSHOP, "document", ["workshop_id", "id"], unique=True)
     _create_document_chunk()
+    _index_what_is_left_to_read()
     op.create_table(
         "document_preparation",
         sa.Column("document_id", sa.Text(), nullable=False),
@@ -52,6 +53,7 @@ def _create_document_chunk() -> None:
         sa.Column("engine", sa.Text(), nullable=True),
         sa.Column("engine_version", sa.Text(), nullable=True),
         sa.Column("extracted_at", sa.DateTime(), nullable=True),
+        sa.Column("is_readable", sa.Boolean(), nullable=False),
         sa.CheckConstraint("position >= 1", name=op.f("ck_document_chunk_position")),
         sa.CheckConstraint("origin IN ('native', 'ocr')", name=op.f("ck_document_chunk_origin")),
         sa.CheckConstraint(
@@ -59,6 +61,10 @@ def _create_document_chunk() -> None:
             "AND extracted_at IS NULL AND text = '') OR (origin IS NOT NULL "
             "AND engine IS NOT NULL AND engine_version IS NOT NULL AND extracted_at IS NOT NULL)",
             name=op.f("ck_document_chunk_source"),
+        ),
+        sa.CheckConstraint(
+            "is_readable = 1 OR (origin IS NOT NULL AND text = '')",
+            name=op.f("ck_document_chunk_is_readable"),
         ),
         sa.ForeignKeyConstraint(
             ["workshop_id", "document_id"],
@@ -69,11 +75,20 @@ def _create_document_chunk() -> None:
         sa.PrimaryKeyConstraint("id", name=op.f("pk_document_chunk")),
         sa.UniqueConstraint("document_id", "position", name=op.f("uq_document_chunk_document_id")),
     )
+
+
+def _index_what_is_left_to_read() -> None:
     op.create_index(
         "ix_document_chunk_unread",
         "document_chunk",
         ["document_id", "position"],
         sqlite_where=sa.text("origin IS NULL"),
+    )
+    op.create_index(
+        "ix_document_chunk_unreadable",
+        "document_chunk",
+        ["document_id"],
+        sqlite_where=sa.text("is_readable = 0"),
     )
 
 

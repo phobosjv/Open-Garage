@@ -33,6 +33,9 @@ class PreparationRepository(Protocol):
     def save_page(self, workshop_id: str, document_id: str, page: PageText) -> bool:
         """Falso si el documento ya no existe."""
 
+    def forget_unreadable(self, workshop_id: str, document_id: str) -> bool:
+        """Vuelven a esperar al OCR. Falso si no habia ninguna."""
+
 
 class Progress(Protocol):
     @property
@@ -51,6 +54,18 @@ class PreparationQueue(Protocol):
         """Uno por documento, tambien si no tiene ningun trabajo."""
 
     def retry_failed(self, document_id: str, now: datetime) -> None: ...
+
+
+class DerivedFiles(Protocol):
+    """Las versiones en PDF. Se pueden volver a crear (ING-R001)."""
+
+    def save(self, document_id: str, pdf: Path) -> None:
+        """Sustituye al que hubiera, de una vez. Lanza StorageFullError si queda poco sitio."""
+
+    def locate(self, document_id: str) -> Path: ...
+
+    def delete(self, document_id: str) -> None:
+        """No falla si no lo habia."""
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -73,3 +88,8 @@ class PdfReader(Protocol):
 class PhotoReader(Protocol):
     def straighten(self, photo: Path, image: Path, stop_requested: StopRequested) -> None:
         """Una copia en gris y derecha, para el OCR. Lanza PreparationFailedError si esta danada."""
+
+
+class OfficeConverter(Protocol):
+    def to_pdf(self, source: Path, pdf: Path, stop_requested: StopRequested) -> None:
+        """Un PDF completo o ninguno. Lanza PreparationFailedError si no puede con el documento."""

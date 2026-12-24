@@ -16,7 +16,7 @@ el móvil como PWA. El asistente de IA es **opcional**: la aplicación funciona
 |---|---|
 | Backend | Python 3.12 · FastAPI · SQLAlchemy 2 · Alembic |
 | Datos | SQLite (WAL) + FTS5 · sqlite-vec (Fase 2) |
-| Procesamiento | Worker propio · Tesseract OCR |
+| Procesamiento | Worker propio · Tesseract OCR · LibreOffice (Word y Excel a PDF) |
 | Frontend | React 18 · Vite · TypeScript · PWA |
 | IA (opcional) | Ollama + Qwen en local, o proveedor externo con clave propia |
 | Despliegue | Docker Compose |
@@ -50,6 +50,9 @@ docker compose exec api python -m app.cli create-admin
 
 La aplicación queda en `http://localhost:8080`, solo desde ese equipo. La base de datos se
 actualiza sola al arrancar, con una copia previa si hay cambios.
+
+Preparar los documentos en segundo plano puede gastar hasta 1 GB de memoria. El tope se cambia con
+`WORKER_MEMORY` en `.env`.
 
 Si olvidas la contraseña de administrador, ponle otra desde el propio equipo:
 
