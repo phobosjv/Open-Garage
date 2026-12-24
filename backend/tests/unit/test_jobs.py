@@ -14,6 +14,8 @@ from app.contexts.jobs.domain.job import (
     JobKind,
     JobPriority,
     JobState,
+    Progress,
+    ProgressState,
 )
 
 NOW = datetime(2026, 12, 23, 10, 0, tzinfo=UTC)
@@ -103,3 +105,41 @@ def test_orderly_stop_does_not_count() -> None:
     assert stopped == replace(
         job, state=JobState.PENDING, attempts=MAX_ATTEMPTS - 1, finished_at=LATER
     )
+
+
+def test_pause_does_not_count_and_forgets_the_last_failure() -> None:
+    """AC-102 de `ingestion`. Conserva su turno: `due_at` no cambia."""
+    job = a_running_job(attempts=2, reason=FailureReason.INTERRUPTED)
+
+    paused = job.paused(LATER)
+
+    assert paused == replace(
+        job, state=JobState.PENDING, attempts=1, reason=None, finished_at=LATER
+    )
+
+
+def _in(state: JobState, reason: FailureReason | None = None) -> Job:
+    return replace(a_running_job(), state=state, reason=reason)
+
+
+_LOST, _BROKEN = FailureReason.INTERRUPTED, FailureReason.UNEXPECTED_ERROR
+
+
+@pytest.mark.parametrize(
+    ("jobs", "expected"),
+    [
+        ([], Progress(ProgressState.READY)),
+        ([_in(JobState.DONE)], Progress(ProgressState.READY)),
+        ([_in(JobState.RUNNING)], Progress(ProgressState.PENDING)),
+        ([_in(JobState.DONE), _in(JobState.PENDING)], Progress(ProgressState.PENDING)),
+        ([_in(JobState.PENDING, _LOST)], Progress(ProgressState.PENDING, _LOST)),
+        (
+            [_in(JobState.DONE), _in(JobState.FAILED, _BROKEN)],
+            Progress(ProgressState.FAILED, _BROKEN),
+        ),
+        ([_in(JobState.FAILED, _BROKEN), _in(JobState.PENDING)], Progress(ProgressState.PENDING)),
+    ],
+)
+def test_progress_of_a_document_gathers_all_its_jobs(jobs: list[Job], expected: Progress) -> None:
+    """AC-009 de `ingestion`."""
+    assert Progress.of(jobs) == expected

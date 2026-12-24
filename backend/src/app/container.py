@@ -7,6 +7,8 @@ y se pasan explicitamente a los casos de uso.
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from contextlib import AbstractContextManager
 from functools import cached_property, partial
 
 from sqlalchemy import Engine
@@ -24,6 +26,7 @@ from app.contexts.documents.adapters.other_contexts import (
 from app.contexts.documents.adapters.repositories import documents_transaction
 from app.contexts.documents.application.annotations import Annotations
 from app.contexts.documents.application.documents import Documents
+from app.contexts.documents.application.preparations import Preparations
 from app.contexts.documents.application.uploads import Uploads
 from app.contexts.documents.domain.events import DocumentIngested
 from app.contexts.documents.domain.settings import DocumentSettings
@@ -36,9 +39,11 @@ from app.contexts.identity.application.admin_accounts import AdminAccounts
 from app.contexts.identity.application.management import Accounts, Workshops
 from app.contexts.identity.ports.repositories import IdentityTransaction
 from app.contexts.identity.ports.security import Fingerprint, PasswordHasher
+from app.contexts.jobs.adapters.other_contexts import SqlPreparationQueue
 from app.contexts.jobs.adapters.repositories import SqlJobRepository, jobs_transaction
 from app.contexts.jobs.application.new_documents import enqueue_new_document
 from app.contexts.jobs.application.queue import Queue
+from app.contexts.jobs.domain.job import JobKind
 from app.contexts.jobs.ports.handlers import JobHandlers
 from app.contexts.jobs.ports.repositories import JobsTransaction
 from app.contexts.taxonomy.adapters.repositories import SqlCategoryBranch, taxonomy_transaction
@@ -215,19 +220,24 @@ class Container:
 
     @cached_property
     def documents_transaction(self) -> DocumentsTransaction:
-        return documents_transaction(
-            partial(unit_of_work, self.session_factory),
-            branch_of=SqlCategoryBranch,
-            authors_of=SqlAuthorNames,
-            events_of=_document_events,
-        )
+        return self._documents_with(partial(unit_of_work, self.session_factory))
 
     @cached_property
     def documents_reading(self) -> DocumentsTransaction:
+        return self._documents_with(self.session_factory)
+
+    def _documents_with(
+        self, open_session: Callable[[], AbstractContextManager[Session]]
+    ) -> DocumentsTransaction:
+        # Sin OCR, lo escaneado espera en la cola, pero el documento ya esta listo (ARCH-R008).
+        kinds = {JobKind.PREPARE_DOCUMENT}
+        if self.settings.ocr_enabled:
+            kinds.add(JobKind.READ_SCANNED_PAGES)
         return documents_transaction(
-            self.session_factory,
+            open_session,
             branch_of=SqlCategoryBranch,
             authors_of=SqlAuthorNames,
+            queue_of=partial(SqlPreparationQueue, kinds=kinds),
             events_of=_document_events,
         )
 
@@ -242,6 +252,12 @@ class Container:
             read=self.documents_reading,
             files=self.document_files,
             clock=self.clock,
+        )
+
+    @cached_property
+    def preparations(self) -> Preparations:
+        return Preparations(
+            write=self.documents_transaction, read=self.documents_reading, clock=self.clock
         )
 
     @cached_property

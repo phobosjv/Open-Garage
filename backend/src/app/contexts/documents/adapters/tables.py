@@ -20,6 +20,11 @@ _KINDS = (
     "kind IN ('manual', 'diagram', 'parts', 'guide', 'datasheet', 'bulletin', 'invoice', "
     "'photo', 'other')"
 )
+_ALL_OR_NOTHING = (
+    "(origin IS NULL AND engine IS NULL AND engine_version IS NULL "
+    "AND extracted_at IS NULL AND text = '') OR (origin IS NOT NULL "
+    "AND engine IS NOT NULL AND engine_version IS NOT NULL AND extracted_at IS NOT NULL)"
+)
 
 
 class StoredFileRow(Base):
@@ -46,6 +51,8 @@ class DocumentRow(Base):
         UniqueConstraint("workshop_id", "file_id"),
         # Entre los compartidos tampoco se repite ningun fichero.
         Index("uq_document_shared_file", "file_id", unique=True, sqlite_where=text("is_shared")),
+        # Lo que necesita la clave ajena de su texto.
+        Index("uq_document_workshop_id_id", "workshop_id", "id", unique=True),
         CheckConstraint("NOT (is_shared AND is_trashed)", name="shared_or_trashed"),
         CheckConstraint(_KINDS, name="kind"),
     )
@@ -103,6 +110,54 @@ class AnnotationRow(Base):
     text: Mapped[str]
     created_at: Mapped[datetime]
     updated_at: Mapped[datetime | None]
+
+
+class DocumentChunkRow(Base):
+    """El texto de una pagina. Sin origen, espera al OCR."""
+
+    __tablename__ = "document_chunk"
+    # Con el taller: la base de datos no admite un texto de otro (WKS-R001).
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["workshop_id", "document_id"],
+            ["document.workshop_id", "document.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("document_id", "position"),
+        Index(
+            "ix_document_chunk_unread",
+            "document_id",
+            "position",
+            sqlite_where=text("origin IS NULL"),
+        ),
+        CheckConstraint("position >= 1", name="position"),
+        CheckConstraint("origin IN ('native', 'ocr')", name="origin"),
+        CheckConstraint(_ALL_OR_NOTHING, name="source"),
+    )
+
+    # Un numero, y no un UUID: lo necesita el indice de busqueda (E8).
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[str]
+    workshop_id: Mapped[str]
+    position: Mapped[int]
+    text: Mapped[str]
+    origin: Mapped[str | None]
+    engine: Mapped[str | None]
+    engine_version: Mapped[str | None]
+    extracted_at: Mapped[datetime | None]
+
+
+class DocumentPreparationRow(Base):
+    """Lo que se ha sacado de un documento. Como va lo dicen sus trabajos."""
+
+    __tablename__ = "document_preparation"
+
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("document.id", ondelete="CASCADE"), primary_key=True
+    )
+    has_text: Mapped[bool]
+    is_partial: Mapped[bool]
+    has_pdf: Mapped[bool]
 
 
 class DocumentSettingsRow(Base):

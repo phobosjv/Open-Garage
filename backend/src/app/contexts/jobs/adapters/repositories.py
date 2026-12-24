@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import asdict
 from datetime import datetime
@@ -105,6 +105,14 @@ class SqlJobRepository:
         failed = sa.update(JobRow).where(JobRow.state == JobState.FAILED)
         retried = failed.values(**_from_the_start(now)).returning(JobRow.id)
         return len(self._db.scalars(retried).all())
+
+    def retry_failed_of(self, document_id: str, now: datetime) -> None:
+        failed = sa.and_(JobRow.document_id == document_id, JobRow.state == JobState.FAILED)
+        self._db.execute(sa.update(JobRow).where(failed).values(**_from_the_start(now)))
+
+    def list_of(self, document_ids: Collection[str]) -> Sequence[Job]:
+        rows = self._db.scalars(sa.select(JobRow).where(JobRow.document_id.in_(document_ids)))
+        return [_to_job(row) for row in rows]
 
     def summary(self) -> QueueSummary:
         row = JobRow

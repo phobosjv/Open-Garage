@@ -2534,6 +2534,53 @@
         }
       }
     },
+    "/api/v1/documents/{document_id}/retries": {
+      "post": {
+        "tags": [
+          "documentos"
+        ],
+        "summary": "Volver a preparar uno que ha fallado",
+        "operationId": "retry_document_api_v1_documents__document_id__retries_post",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/documents/{document_id}/annotations": {
       "get": {
         "tags": [
@@ -3604,6 +3651,9 @@
             "type": "boolean",
             "title": "Is Trashed"
           },
+          "preparation": {
+            "$ref": "#/components/schemas/PreparationResponse"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -3623,6 +3673,7 @@
           "is_own",
           "is_shared",
           "is_trashed",
+          "preparation",
           "created_at"
         ],
         "title": "DocumentResponse"
@@ -4278,6 +4329,54 @@
           "new_password"
         ],
         "title": "PasswordChangeRequest"
+      },
+      "PreparationResponse": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/PreparationState"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "has_text": {
+            "type": "boolean",
+            "title": "Has Text"
+          },
+          "is_partial": {
+            "type": "boolean",
+            "title": "Is Partial"
+          },
+          "has_pdf": {
+            "type": "boolean",
+            "title": "Has Pdf"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "reason",
+          "has_text",
+          "is_partial",
+          "has_pdf"
+        ],
+        "title": "PreparationResponse"
+      },
+      "PreparationState": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "ready",
+          "failed"
+        ],
+        "title": "PreparationState"
       },
       "QueueResponse": {
         "properties": {

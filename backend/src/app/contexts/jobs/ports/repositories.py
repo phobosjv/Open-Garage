@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from contextlib import AbstractContextManager
 from datetime import datetime
 from typing import Protocol
@@ -29,6 +29,11 @@ class JobRepository(Protocol):
 
     def retry_failed(self, now: datetime) -> int:
         """Todos los fallidos vuelven a empezar. Devuelve cuantos eran."""
+
+    def retry_failed_of(self, document_id: str, now: datetime) -> None:
+        """Lo mismo, solo con los de un documento."""
+
+    def list_of(self, document_ids: Collection[str]) -> Sequence[Job]: ...
 
     def summary(self) -> QueueSummary: ...
 

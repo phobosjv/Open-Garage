@@ -23,6 +23,10 @@ class JobStoppedError(Exception):
     """Lo ha dejado porque se pide parar: el intento no cuenta (JOB-R005)."""
 
 
+class JobPausedError(Exception):
+    """Ha hecho una parte y le queda mas: deja pasar a los demas y sigue despues (ING-R003)."""
+
+
 class JobHandler(Protocol):
     def run(self, document_id: str, stop_requested: StopRequested) -> None:
         """Sin ninguna transaccion abierta. Hacerlo dos veces deja lo mismo que hacerlo una.

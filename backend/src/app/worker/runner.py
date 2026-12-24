@@ -15,6 +15,7 @@ from app.contexts.jobs.domain.job import FailureReason, Job, JobState
 from app.contexts.jobs.ports.handlers import (
     JobFailedError,
     JobHandlers,
+    JobPausedError,
     JobStoppedError,
     StopRequested,
 )
@@ -88,6 +89,8 @@ class JobRunner:
             self._handlers[job.kind].run(job.document_id, self._stop_requested)
         except JobStoppedError:
             return "job_stopped", job.stopped(self._clock()), {}
+        except JobPausedError:
+            return "job_paused", job.paused(self._clock()), {}
         except JobFailedError as error:
             failed = job.failed(error.reason, self._clock(), can_retry=error.can_retry)
             return "job_failed", failed, _describe_failure(failed)

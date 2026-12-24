@@ -10,6 +10,7 @@ from typing import Protocol
 from app.contexts.documents.domain.annotation import Annotation
 from app.contexts.documents.domain.document import Document, DocumentKind, StoredFile
 from app.contexts.documents.domain.settings import DocumentSettings
+from app.contexts.documents.ports.preparation import PreparationQueue, PreparationRepository
 from app.shared.audit import AuditLog
 from app.shared.events import EventPublisher
 from app.shared.pagination import Page, PagedResult
@@ -105,6 +106,8 @@ class DocumentsStore(Protocol):
     settings: SettingsRepository
     branch: CategoryBranch
     authors: AuthorNames
+    preparations: PreparationRepository
+    queue: PreparationQueue
     audit: AuditLog
     events: EventPublisher
 

@@ -91,9 +91,12 @@ class TextOrigin(StrEnum):
 
 
 class PreparationRepository(Protocol):
-    """Lo que se guarda de cada documento. Solo lo usa el worker."""
+    """Lo que se guarda de cada documento."""
 
     def find(self, document_id: str) -> Document | None: ...
+    def results(
+        self, workshop_id: str, document_ids: Collection[str]
+    ) -> Mapping[str, PreparationResult]: ...
     def replace(self, workshop_id: str, document_id: str, result: PreparedText) -> bool: ...
     def next_unread(self, workshop_id: str, document_id: str) -> int | None: ...
     def save_page(self, workshop_id: str, document_id: str, page: PageText) -> bool: ...
@@ -136,6 +139,7 @@ class OcrPort(Protocol):
 | Método | Qué garantiza |
 |---|---|
 | `find` | El único que no pide el taller: el worker no tiene sesión. Ninguna ruta lo usa |
+| `results` | Lo que hay guardado, solo de documentos que ve ese taller (`WKS-R006`) |
 | `replace` y `save_page` | `False`, sin guardar nada, si el documento ya no existe |
 | `next_unread` | La primera página que espera al OCR. `None` si no queda ninguna |
 | `progress` | Un estado y un motivo por documento, sin contar los tipos de trabajo que no están instalados |

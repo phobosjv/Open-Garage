@@ -5,7 +5,7 @@ Cuelgan de `protected_router`, que exige la sesion. De ella sale el taller (WKS-
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from http import HTTPStatus
 from typing import Annotated, Any, cast
@@ -16,12 +16,14 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 from app.contexts.documents.application.documents import Documents, OpenedFile
+from app.contexts.documents.application.preparations import Preparations
 from app.contexts.documents.domain.document import (
     Document,
     DocumentChanges,
     DocumentKind,
     FileFormat,
 )
+from app.contexts.documents.domain.preparation import Preparation, PreparationState
 from app.contexts.documents.ports.repositories import DocumentFilters
 from app.platform.auth import current_principal, require_role
 from app.platform.http import (
@@ -72,6 +74,15 @@ class FileDescription(BaseModel):
     original_name: str | None
 
 
+class PreparationResponse(BaseModel):
+    state: PreparationState
+    # Texto libre en el contrato: apareceran motivos nuevos.
+    reason: str | None
+    has_text: bool
+    is_partial: bool
+    has_pdf: bool
+
+
 class DocumentResponse(BaseModel):
     id: str
     title: str
@@ -84,10 +95,17 @@ class DocumentResponse(BaseModel):
     is_own: bool
     is_shared: bool
     is_trashed: bool
+    preparation: PreparationResponse
     created_at: datetime
 
 
-def describe_document(document: Document, actor: Principal) -> DocumentResponse:
+def describe_document(
+    document: Document, actor: Principal, preparations: Preparations
+) -> DocumentResponse:
+    return _describe(document, actor, preparations.of(actor, [document])[document.id])
+
+
+def _describe(document: Document, actor: Principal, preparation: Preparation) -> DocumentResponse:
     """De uno ajeno no se dice como se llamaba el fichero, ni de que taller es (DOC-R010)."""
     is_own, file = document.belongs_to(actor.workshop_id), document.file
     return DocumentResponse(
@@ -106,6 +124,7 @@ def describe_document(document: Document, actor: Principal) -> DocumentResponse:
         is_own=is_own,
         is_shared=document.is_shared,
         is_trashed=document.is_trashed,
+        preparation=PreparationResponse(**asdict(preparation)),
         created_at=document.created_at,
     )
 
@@ -143,7 +162,7 @@ def _send(opened: OpenedFile, download: bool) -> Response:
     return FileResponse(opened.source, headers=headers, media_type=file.media_type)
 
 
-def create_documents_router(documents: Documents) -> APIRouter:
+def create_documents_router(documents: Documents, preparations: Preparations) -> APIRouter:
     router = APIRouter(prefix=DOCUMENTS_PATH, tags=[TAG])
 
     @router.get("", summary="Documentos de tu taller y compartidos")
@@ -151,11 +170,12 @@ def create_documents_router(documents: Documents) -> APIRouter:
         actor: _Anyone, asked: Annotated[RequestedFilters, Depends()], page: RequestedPage
     ) -> CollectionResponse[DocumentResponse]:
         found = documents.list_page(actor, asked.category_id, asked.without_category(), page)
-        return collection(found, page, lambda document: describe_document(document, actor))
+        going = preparations.of(actor, found.items)
+        return collection(found, page, lambda each: _describe(each, actor, going[each.id]))
 
     @router.get("/{document_id}", summary="Consultar un documento")
     def get_document(actor: _Anyone, document_id: str) -> DocumentResponse:
-        return describe_document(documents.get(actor, document_id), actor)
+        return describe_document(documents.get(actor, document_id), actor, preparations)
 
     @router.patch("/{document_id}", summary="Corregir, enviar a la papelera o recuperar")
     def change_document(
@@ -163,7 +183,8 @@ def create_documents_router(documents: Documents) -> APIRouter:
     ) -> DocumentResponse:
         changes = cast(DocumentChanges, body.model_dump(exclude_unset=True))
         with fields_in_body({}):
-            return describe_document(documents.change(actor, document_id, changes), actor)
+            changed = documents.change(actor, document_id, changes)
+        return describe_document(changed, actor, preparations)
 
     @router.delete(
         "/{document_id}",

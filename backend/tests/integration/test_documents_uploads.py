@@ -97,6 +97,13 @@ def test_any_account_uploads_a_private_document(
         "is_own": True,
         "is_shared": False,
         "is_trashed": False,
+        "preparation": {
+            "state": "pending",
+            "reason": None,
+            "has_text": False,
+            "is_partial": False,
+            "has_pdf": False,
+        },
         "created_at": "2026-12-22T10:01:00Z",
     }
     assert listed(browser) == [document["id"], first["id"]]

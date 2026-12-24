@@ -15,6 +15,7 @@ from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session as DbSession
 
 from app.contexts.documents.adapters.annotation_repository import SqlAnnotationRepository
+from app.contexts.documents.adapters.preparation_repository import SqlPreparationRepository
 from app.contexts.documents.adapters.tables import (
     DocumentModelRow,
     DocumentRow,
@@ -36,6 +37,7 @@ from app.contexts.documents.domain.document import (
     VehicleToLinkNotFoundError,
 )
 from app.contexts.documents.domain.settings import DocumentSettings
+from app.contexts.documents.ports.preparation import PreparationQueue, PreparationRepository
 from app.contexts.documents.ports.repositories import (
     AnnotationRepository,
     AuthorNames,
@@ -304,13 +306,16 @@ class SqlDocumentsStore:
         db: DbSession,
         branch: CategoryBranch,
         authors: AuthorNames,
+        queue: PreparationQueue,
         events: EventPublisher,
     ) -> None:
         self.documents: DocumentRepository = SqlDocumentRepository(db)
+        self.preparations: PreparationRepository = SqlPreparationRepository(db, self.documents)
         self.annotations: AnnotationRepository = SqlAnnotationRepository(db)
         self.settings: SettingsRepository = SqlSettingsRepository(db)
         self.branch = branch
         self.authors = authors
+        self.queue = queue
         self.audit: AuditLog = SqlAuditLog(db)
         self.events = events
 
@@ -319,10 +324,13 @@ def documents_transaction(
     open_session: Callable[[], AbstractContextManager[DbSession]],
     branch_of: Callable[[DbSession], CategoryBranch],
     authors_of: Callable[[DbSession], AuthorNames],
+    queue_of: Callable[[DbSession], PreparationQueue],
     events_of: Callable[[DbSession], EventPublisher],
 ) -> DocumentsTransaction:
     """Lo de otros contextos lo pone `container.py`: aqui no se puede importar (ARCH-R002)."""
     return store_transaction(
         open_session,
-        lambda db: SqlDocumentsStore(db, branch_of(db), authors_of(db), events_of(db)),
+        lambda db: SqlDocumentsStore(
+            db, branch_of(db), authors_of(db), queue_of(db), events_of(db)
+        ),
     )

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import IntEnum, StrEnum
@@ -14,6 +14,7 @@ MAX_ATTEMPTS = len(_WAITS) + 1
 
 class JobKind(StrEnum):
     PREPARE_DOCUMENT = "document.prepare"
+    READ_SCANNED_PAGES = "document.ocr"
 
 
 class JobState(StrEnum):
@@ -28,6 +29,7 @@ class JobPriority(IntEnum):
 
     NEW = 0
     BULK = 1  # lo que se rehace en bloque y lo que ya estaba
+    SLOW = 2  # el OCR: un manual puede tardar media hora (ING-R003)
 
 
 class FailureReason(StrEnum):
@@ -71,6 +73,35 @@ class Job:
     def stopped(self, now: datetime) -> Job:
         """El worker se para de forma ordenada: el intento no cuenta (JOB-R005)."""
         return replace(self, state=JobState.PENDING, attempts=self.attempts - 1, finished_at=now)
+
+    def paused(self, now: datetime) -> Job:
+        """Ha hecho una parte y le queda mas. Conserva su turno, y el intento no cuenta."""
+        return replace(self.stopped(now), reason=None)
+
+
+class ProgressState(StrEnum):
+    PENDING = "pending"
+    READY = "ready"
+    FAILED = "failed"
+
+
+@dataclass(frozen=True)
+class Progress:
+    """Como va un documento, con todos sus trabajos a la vez."""
+
+    state: ProgressState
+    reason: FailureReason | None = None
+
+    @classmethod
+    def of(cls, jobs: Collection[Job]) -> Progress:
+        waiting = [job for job in jobs if job.state in (JobState.PENDING, JobState.RUNNING)]
+        failed = [job for job in jobs if job.state is JobState.FAILED]
+        if waiting:
+            reasons = (job.reason for job in waiting if job.reason is not None)
+            return cls(ProgressState.PENDING, next(reasons, None))
+        if failed:
+            return cls(ProgressState.FAILED, failed[0].reason)
+        return cls(ProgressState.READY)
 
 
 @dataclass(frozen=True)

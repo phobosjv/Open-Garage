@@ -24,6 +24,7 @@ from app.contexts.documents.adapters.document_routes import (
     DocumentResponse,
     describe_document,
 )
+from app.contexts.documents.application.preparations import Preparations
 from app.contexts.documents.application.uploads import Uploads
 from app.contexts.documents.domain.document import Document, DocumentKind
 from app.contexts.documents.domain.settings import DocumentSettings
@@ -118,7 +119,7 @@ def _upload(uploads: Uploads, actor: Principal, new: NewDocumentForm) -> Documen
         )
 
 
-def create_uploads_router(uploads: Uploads) -> APIRouter:
+def create_uploads_router(uploads: Uploads, preparations: Preparations) -> APIRouter:
     router = APIRouter(prefix=DOCUMENTS_PATH, tags=[TAG])
 
     @router.post(
@@ -134,7 +135,7 @@ def create_uploads_router(uploads: Uploads) -> APIRouter:
             document = await run_in_threadpool(_upload, uploads, actor, _validated(form))
         finally:
             await form.close()
-        return describe_document(document, actor)
+        return await run_in_threadpool(describe_document, document, actor, preparations)
 
     return router
 
