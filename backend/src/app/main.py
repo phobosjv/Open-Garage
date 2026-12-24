@@ -56,7 +56,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     # en desarrollo.
     docs = settings.is_development
     app = FastAPI(
-        title="Taller Docs",
+        title="Open Garage",
         description="Repositorio local de documentacion tecnica de automocion",
         version="0.1.0",
         docs_url="/api/docs" if docs else None,

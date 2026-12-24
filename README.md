@@ -1,4 +1,4 @@
-# Taller Docs
+# Open Garage
 
 Repositorio local de documentación técnica de automoción para talleres de aficionados.
 Centraliza manuales, esquemas y notas; los organiza por vehículo y categoría; los

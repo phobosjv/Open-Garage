@@ -4,5 +4,5 @@ import { expect, test } from 'vitest'
 import { App } from './App'
 
 test('la aplicación se dibuja con su nombre', () => {
-  expect(renderToString(<App />)).toContain('Taller Docs')
+  expect(renderToString(<App />)).toContain('Open Garage')
 })

@@ -253,7 +253,11 @@ se perdería lo que se esté escribiendo (`WEB-R006`).
 
 - **E9.** Abrir el documento por la página encontrada, dentro de la aplicación.
 - **E11.** Crear talleres y cuentas desde la web. Hasta entonces no hay pantalla para hacerlo.
-- **E12.** Que se pueda instalar y avise de que hay una versión nueva.
+- **E11.** Que el `admin` cambie el nombre de la aplicación y le ponga un logo. Lo pidió el propietario
+  el 2026-12-24. Son de toda la instalación, no de cada taller, porque se ven antes de entrar. Mientras
+  tanto, el nombre está en `frontend/src/lib/app-name.ts`.
+- **E12.** Que se pueda instalar y avise de que hay una versión nueva. Al instalarla, su icono y su
+  nombre serán los que haya puesto el `admin`.
 
 ## Preguntas abiertas
 

@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 
 import { KeyTag } from '../../components/KeyTag'
+import { APP_NAME, tabTitleOf } from '../../lib/app-name'
 import { useSession } from '../../lib/session'
 import { SignInForm } from './SignInForm'
 import styles from './SignInPage.module.css'
@@ -11,7 +12,7 @@ export function SignInPage() {
   const from = usePageBefore()
 
   useEffect(() => {
-    document.title = 'Entrar - Taller Docs'
+    document.title = tabTitleOf('Entrar')
   }, [])
 
   if (state.status === 'open') return <Navigate to={from} replace />
@@ -21,7 +22,7 @@ export function SignInPage() {
   return (
     <main className={styles.page}>
       <h1>
-        <KeyTag size="big">Taller Docs</KeyTag>
+        <KeyTag size="big">{APP_NAME}</KeyTag>
       </h1>
       <SignInForm />
       <p className={styles.help}>

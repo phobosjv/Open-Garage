@@ -6,7 +6,7 @@
 
 | Parámetro | Valor |
 |---|---|
-| Nombre | Taller Docs |
+| Nombre | Open Garage |
 | Slug / carpeta | `taller-docs` |
 | Versión actual | `v0.1.0` |
 | Descripción | Repositorio local de documentación técnica de automoción para talleres de aficionados, con búsqueda, indexación y organización offline. |

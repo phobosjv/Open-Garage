@@ -10,7 +10,7 @@
 
 | Parámetro | Valor |
 |---|---|
-| Nombre | Taller Docs |
+| Nombre | Open Garage |
 | Descripción | Repositorio local de documentación técnica de automoción, con búsqueda, indexación y disponibilidad offline |
 | Tipo de proyecto | Aplicación web privada autoalojada (PWA + API) |
 | Dominio | Automoción / gestión documental técnica |

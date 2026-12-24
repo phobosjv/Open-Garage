@@ -46,7 +46,7 @@ $SUDO chown -R 1000:1000 data
 docker compose up -d --build
 en_api "import urllib.request as u; u.urlopen('http://localhost:8000/health/ready')" \
     || fallo "AC-001 y AC-301: la aplicación no está lista"
-curl -fsS http://127.0.0.1:8080/ | grep -q "Taller Docs" || fallo "AC-001: la web no responde"
+curl -fsS http://127.0.0.1:8080/ | grep -q "Open Garage" || fallo "AC-001: la web no responde"
 echo "OK     AC-001 y AC-301: arranca desde cero, sin IA"
 
 if docker ps --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME" \

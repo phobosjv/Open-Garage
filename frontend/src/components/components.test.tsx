@@ -138,7 +138,7 @@ test('volver lleva a la pantalla anterior, o a la de arriba si se llegó por la 
   const router = createMemoryRouter(pages, { initialEntries: ['/buscar'] })
   const { unmount } = render(<RouterProvider router={router} />)
   await userEvent.click(screen.getByRole('link', { name: 'Abrir' }))
-  expect(document.title).toBe('Coche - Taller Docs')
+  expect(document.title).toBe('Coche - Open Garage')
   await userEvent.click(screen.getByRole('button', { name: 'Volver' }))
   expect(router.state.location.pathname).toBe('/buscar')
   unmount()

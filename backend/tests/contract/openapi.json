@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Taller Docs",
+    "title": "Open Garage",
     "description": "Repositorio local de documentacion tecnica de automocion",
     "version": "0.1.0"
   },

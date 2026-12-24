@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
+import { tabTitleOf } from '../lib/app-name'
 import { IconButton } from './Button'
 import styles from './Page.module.css'
 
@@ -39,7 +40,7 @@ function useHeading(tabTitle: string) {
   const isFirstPage = useLocation().key === 'default'
 
   useEffect(() => {
-    document.title = tabTitle === 'Taller Docs' ? tabTitle : `${tabTitle} - Taller Docs`
+    document.title = tabTitleOf(tabTitle)
   }, [tabTitle])
 
   useEffect(() => {
