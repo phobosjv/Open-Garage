@@ -88,7 +88,7 @@ Patrones aplicados y su justificación aquí:
 | Hexagonal (Ports & Adapters) | Es lo que hace que la IA, el OCR y las fuentes externas sean genuinamente opcionales y sustituibles |
 | Clean Architecture | El dominio (vehículo, documento, taxonomía) sobrevive a cambios de FastAPI o SQLite |
 | DDD táctico ligero | Entidades y reglas con nombre del negocio; sin agregados ceremoniales |
-| Eventos de dominio in-process | Desacopla ingesta de indexación sin introducir un broker |
+| Eventos de dominio in-process | Desacopla la subida de un documento de su preparación sin introducir un broker |
 | Twelve-Factor | Configuración por entorno; build/release/run separados |
 
 Patrones **deliberadamente excluidos**: microservicios, message broker externo,
@@ -157,8 +157,7 @@ tabla de cola.
 | `taxonomy` | Árbol de categorías: semilla del sistema + ampliación por admin |
 | `vehicles` | `VehicleModel` (genérico) y `VehicleUnit` (unidad concreta) |
 | `customers` | Clientes de cada taller, con datos mínimos (ADR-0013) |
-| `documents` | Documento privado o compartido, fichero, texto extraído, versión en PDF, vínculos, deduplicación por hash, anotaciones |
-| `search` | Índice FTS5, búsqueda estricta y de texto completo |
+| `documents` | Documento privado o compartido, fichero, texto extraído, versión en PDF, vínculos, deduplicación por hash, anotaciones, índice FTS5 y búsqueda (ADR-0020) |
 | `obd` | Catálogo de códigos de diagnosis genéricos |
 | `sources` | Plugins de fuentes externas (NHTSA, semilla OBD2, heurística en F2) |
 | `jobs` | Cola de trabajos, estados, reintentos |
@@ -276,6 +275,7 @@ tabla de cola.
 | `SEC-R015` | Las claves de API viven solo en `.env`. Nunca en la base de datos, los logs, las copias de seguridad, las respuestas de la API ni el navegador. El panel muestra si hay clave, no su valor. |
 | `FND-R004` | Todo error sale con el formato de `API-R003`. Un error inesperado devuelve un identificador de petición, nunca el detalle interno. |
 | `FND-R005` | Los registros no incluyen los parámetros de la dirección, el cuerpo, las cookies ni las cabeceras de autenticación. |
+| `SEA-R006` | Lo que se busca no se guarda, no aparece en los registros y no va en la dirección de la página. |
 | `FND-R006` | Solo se publica la web, y solo en el propio equipo. La API, el worker y Ollama no son accesibles desde la red. |
 | `DATA-R002` | El VIN, la matrícula y los datos de clientes son sensibles: no aparecen en logs ni en nombres de fichero. |
 | `DATA-R003` | Los ficheros se referencian con **ruta relativa** a `STORAGE_ROOT`, para poder mover el almacén a un disco externo sin migrar datos. |

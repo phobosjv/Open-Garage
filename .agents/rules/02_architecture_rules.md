@@ -32,7 +32,7 @@ contexts/<contexto>/
 
 ## Contextos
 
-`identity` · `taxonomy` · `vehicles` · `customers` · `documents` · `search` · `obd` · `sources`
+`identity` · `taxonomy` · `vehicles` · `customers` · `documents` · `obd` · `sources`
 · `jobs` · `ops` · `assistant` (Fase 2)
 
 Crear un contexto nuevo **exige un ADR**.
@@ -55,7 +55,8 @@ modelos de vehículo, categorías y códigos OBD2.
 ## Eventos de dominio
 
 In-process, síncronos, sin broker. `documents` emite `DocumentIngested`; `jobs`
-lo escucha y encola la extracción; al terminar, `search` indexa. Un evento no
+lo escucha y encola la extracción. El índice de búsqueda no va por eventos: lo mantiene
+la base de datos al guardar el texto (ADR-0020). Un evento no
 devuelve valor: si necesitas la respuesta, es una llamada, no un evento.
 
 | ID | Regla |

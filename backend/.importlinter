@@ -11,7 +11,6 @@ source_modules =
     app.contexts.vehicles.domain
     app.contexts.customers.domain
     app.contexts.documents.domain
-    app.contexts.search.domain
     app.contexts.obd.domain
     app.contexts.sources.domain
     app.contexts.jobs.domain
@@ -37,7 +36,6 @@ containers =
     app.contexts.vehicles
     app.contexts.customers
     app.contexts.documents
-    app.contexts.search
     app.contexts.obd
     app.contexts.sources
     app.contexts.jobs
@@ -53,7 +51,6 @@ modules =
     app.contexts.vehicles
     app.contexts.customers
     app.contexts.documents
-    app.contexts.search
     app.contexts.obd
     app.contexts.sources
     app.contexts.jobs

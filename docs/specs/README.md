@@ -24,7 +24,7 @@ bloque de respuesta obligatorio previo. Ver `CLAUDE.md`, sección 10.
 | E5 | [documents](documents_spec.md) (privados y compartidos, anotaciones) | implementado |
 | E6 | [jobs](jobs_spec.md) (cola de trabajos) | implementado |
 | E7 | [ingestion](ingestion_spec.md) (texto, OCR, y Word y Excel en PDF) | implementado |
-| E8 | search | pendiente |
+| E8 | [search](search_spec.md) (búsqueda), y las primeras pantallas | búsqueda, especificada; pantallas, pendiente |
 | E9 | exploración y visor | pendiente |
 | E10 | obd | pendiente |
 | E11 | ops (copias, estado) | pendiente |
