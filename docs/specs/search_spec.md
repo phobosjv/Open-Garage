@@ -168,6 +168,7 @@ Todo lo que no se cumpla responde `validation_error`.
 | Código | Cuándo | Qué ve el usuario |
 |---|---|---|
 | `validation_error` | El texto no tiene ninguna letra ni número | «Escribe alguna letra o número» |
+| `validation_error` | Más de 200 caracteres | «La búsqueda no puede pasar de 200 caracteres» |
 | `validation_error` | Más de 10 palabras | «Usa 10 palabras como mucho» |
 | `validation_error` | Un coche y un modelo a la vez | «Elige un coche o un modelo, no los dos» |
 

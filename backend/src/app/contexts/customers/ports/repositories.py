@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from contextlib import AbstractContextManager
 from typing import Protocol
 
 from app.contexts.customers.domain.customer import Customer
 from app.shared.audit import AuditLog
 from app.shared.pagination import Page, PagedResult
+from app.shared.search import SearchWord
 
 
 class CustomerRepository(Protocol):
@@ -16,6 +17,11 @@ class CustomerRepository(Protocol):
 
     def list_page(self, workshop_id: str, page: Page) -> PagedResult[Customer]:
         """Por nombre, sin distinguir mayusculas ni tildes."""
+
+    def search(
+        self, workshop_id: str, words: Collection[SearchWord], page: Page
+    ) -> PagedResult[Customer]:
+        """En el mismo orden."""
 
     def get(self, workshop_id: str, customer_id: str) -> Customer | None: ...
     def add(self, customer: Customer) -> None: ...

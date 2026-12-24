@@ -25,6 +25,8 @@ from app.platform.http import (
 )
 from app.shared.principal import Principal, Role
 
+_TAG = "clientes"
+
 _Anyone = Annotated[Principal, Depends(current_principal)]
 _Manager = Annotated[Principal, Depends(require_role(Role.OWNER, Role.ADMIN))]
 
@@ -43,6 +45,12 @@ class CustomerChangeRequest(ChangeRequest):
     # Aqui null si vale: vacia el dato.
     phone: str | None = None
     notes: str | None = None
+
+
+class CustomerSearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str
 
 
 class CustomerResponse(BaseModel):
@@ -64,7 +72,7 @@ def _describe(customer: Customer) -> CustomerResponse:
 
 
 def create_customers_router(customers: Customers) -> APIRouter:
-    router = APIRouter(prefix=f"{API_PREFIX}/customers", tags=["clientes"])
+    router = APIRouter(prefix=f"{API_PREFIX}/customers", tags=[_TAG])
 
     @router.get("", summary="Clientes de tu taller")
     def list_customers(actor: _Anyone, page: RequestedPage) -> CollectionResponse[CustomerResponse]:
@@ -94,5 +102,19 @@ def create_customers_router(customers: Customers) -> APIRouter:
     )
     def delete_customer(actor: _Manager, customer_id: str) -> None:
         customers.delete(actor, customer_id)
+
+    return router
+
+
+def create_customer_searches_router(customers: Customers) -> APIRouter:
+    """Es POST porque un nombre en la direccion quedaria en el historial (SEA-R006)."""
+    router = APIRouter(prefix=f"{API_PREFIX}/customer-searches", tags=[_TAG])
+
+    @router.post("", summary="Buscar entre los clientes de tu taller")
+    def search_customers(
+        actor: _Anyone, body: CustomerSearchRequest, page: RequestedPage
+    ) -> CollectionResponse[CustomerResponse]:
+        with fields_in_body({}):
+            return collection(customers.search(actor, body.text, page), page, _describe)
 
     return router

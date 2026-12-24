@@ -66,6 +66,12 @@ class VehicleChangeRequest(ChangeRequest):
     customer_id: str | None = None
 
 
+class VehicleSearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str
+
+
 class VehicleResponse(BaseModel):
     id: str
     alias: str
@@ -150,5 +156,19 @@ def create_vehicles_router(units: Units) -> APIRouter:
     )
     def delete_vehicle(actor: _Manager, vehicle_id: str) -> None:
         units.delete(actor, vehicle_id)
+
+    return router
+
+
+def create_vehicle_searches_router(units: Units) -> APIRouter:
+    """Es POST porque una matricula en la direccion quedaria en el historial (SEA-R006)."""
+    router = APIRouter(prefix=f"{API_PREFIX}/vehicle-searches", tags=[TAG])
+
+    @router.post("", summary="Buscar entre los coches de tu taller")
+    def search_vehicles(
+        actor: _Anyone, body: VehicleSearchRequest, page: RequestedPage
+    ) -> CollectionResponse[VehicleResponse]:
+        with fields_in_body({}):
+            return collection(units.search(actor, body.text, page), page, describe_vehicle)
 
     return router

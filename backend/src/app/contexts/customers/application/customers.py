@@ -15,6 +15,7 @@ from app.shared.audit import AuditEntry
 from app.shared.clock import Clock
 from app.shared.pagination import Page, PagedResult
 from app.shared.principal import Principal, Role
+from app.shared.search import search_words
 
 
 class Customers:
@@ -28,6 +29,11 @@ class Customers:
     def list_page(self, actor: Principal, page: Page) -> PagedResult[Customer]:
         with self._read() as store:
             return store.customers.list_page(actor.workshop_id, page)
+
+    def search(self, actor: Principal, text: str, page: Page) -> PagedResult[Customer]:
+        words = search_words(text)
+        with self._read() as store:
+            return store.customers.search(actor.workshop_id, words, page)
 
     def get(self, actor: Principal, customer_id: str) -> Customer:
         with self._read() as store:

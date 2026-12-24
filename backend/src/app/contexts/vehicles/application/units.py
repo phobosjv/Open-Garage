@@ -22,6 +22,7 @@ from app.shared.audit import AuditEntry
 from app.shared.clock import Clock
 from app.shared.pagination import Page, PagedResult
 from app.shared.principal import Principal, Role
+from app.shared.search import search_words
 
 
 class UnitWithModel(NamedTuple):
@@ -47,6 +48,13 @@ class Units:
     ) -> PagedResult[UnitWithModel]:
         with self._read() as store:
             found = store.units.list_page(actor.workshop_id, filters, page)
+            items = [with_model(store, unit) for unit in found.items]
+        return PagedResult(items, found.total)
+
+    def search(self, actor: Principal, text: str, page: Page) -> PagedResult[UnitWithModel]:
+        words = search_words(text)
+        with self._read() as store:
+            found = store.units.search(actor.workshop_id, words, page)
             items = [with_model(store, unit) for unit in found.items]
         return PagedResult(items, found.total)
 

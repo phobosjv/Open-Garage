@@ -12,7 +12,10 @@ from fastapi import APIRouter, FastAPI
 
 from app.config import Settings, get_settings
 from app.container import Container
-from app.contexts.customers.adapters.routes import create_customers_router
+from app.contexts.customers.adapters.routes import (
+    create_customer_searches_router,
+    create_customers_router,
+)
 from app.contexts.documents.adapters.annotation_routes import create_annotations_router
 from app.contexts.documents.adapters.document_routes import create_documents_router
 from app.contexts.documents.adapters.preparation_routes import create_preparation_router
@@ -33,7 +36,10 @@ from app.contexts.jobs.adapters.routes import create_jobs_router
 from app.contexts.taxonomy.adapters.routes import create_categories_router
 from app.contexts.vehicles.adapters.model_routes import create_brands_router, create_models_router
 from app.contexts.vehicles.adapters.photo_routes import create_photos_router
-from app.contexts.vehicles.adapters.unit_routes import create_vehicles_router
+from app.contexts.vehicles.adapters.unit_routes import (
+    create_vehicle_searches_router,
+    create_vehicles_router,
+)
 from app.platform.auth import SessionCookieMiddleware
 from app.platform.health import check_database, check_storage, create_health_router
 from app.platform.http import install_http_conventions
@@ -85,8 +91,10 @@ def _protected_routes(container: Container) -> APIRouter:
     router.include_router(create_brands_router(container.vehicle_models))
     router.include_router(create_models_router(container.vehicle_models))
     router.include_router(create_vehicles_router(container.vehicle_units))
+    router.include_router(create_vehicle_searches_router(container.vehicle_units))
     router.include_router(create_photos_router(container.vehicle_photos))
     router.include_router(create_customers_router(container.customers))
+    router.include_router(create_customer_searches_router(container.customers))
     preparations = container.preparations
     router.include_router(create_documents_router(container.documents, preparations))
     router.include_router(create_uploads_router(container.uploads, preparations))

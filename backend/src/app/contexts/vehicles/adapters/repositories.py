@@ -6,7 +6,7 @@ sirven para comparar, buscar y ordenar (VEH-R006).
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Collection, Iterator
 from contextlib import AbstractContextManager, contextmanager
 from dataclasses import asdict
 
@@ -43,6 +43,7 @@ from app.platform.db import fetch_page, rejection_as, store_transaction
 from app.shared.audit import AuditLog
 from app.shared.errors import ConflictError
 from app.shared.pagination import Page, PagedResult
+from app.shared.search import SearchWord, mention_all
 
 _FOREIGN_KEY = "FOREIGN KEY constraint failed"
 
@@ -110,6 +111,12 @@ def _mentions(word: str) -> sa.ColumnElement[bool]:
     key = comparable(word)
     names = (VehicleModelRow.brand_key, VehicleModelRow.name_key, VehicleModelRow.engine_code_key)
     return sa.or_(*(name.contains(key, autoescape=True) for name in names))
+
+
+def _known_by(unit: VehicleUnitRow, model: VehicleModelRow) -> tuple[str | None, ...]:
+    """En las notas se apunta el bastidor de los coches antiguos (VEH-R002)."""
+    own = (unit.alias, unit.plate, unit.vin, unit.notes)
+    return (*own, model.brand, model.name, model.engine_code)
 
 
 class SqlVehicleModelRepository:
@@ -198,6 +205,18 @@ class SqlVehicleUnitRepository:
             query = query.where(row.customer_id == filters.customer_id)
         order = (sa.collate(row.alias, "NOCASE"), row.alias, row.id)
         return fetch_page(self._db, query.order_by(*order), page, _to_unit)
+
+    def search(
+        self, workshop_id: str, words: Collection[SearchWord], page: Page
+    ) -> PagedResult[VehicleUnit]:
+        """Se miran todos los del taller: son pocos, y no hay que guardar otra copia."""
+        unit, model = VehicleUnitRow, VehicleModelRow
+        query = sa.select(unit, model).join(model, model.id == unit.model_id)
+        order = (unit.is_archived, sa.collate(unit.alias, "NOCASE"), unit.alias, unit.id)
+        rows = self._db.execute(query.where(unit.workshop_id == workshop_id).order_by(*order))
+        found = [car for car, its_model in rows if mention_all(_known_by(car, its_model), words)]
+        shown = found[page.offset : page.offset + page.limit]
+        return PagedResult([_to_unit(row) for row in shown], len(found))
 
     def get(self, workshop_id: str, unit_id: str) -> VehicleUnit | None:
         return self._find(workshop_id, VehicleUnitRow.id == unit_id)

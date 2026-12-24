@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from typing import Protocol
@@ -11,6 +11,7 @@ from app.contexts.vehicles.domain.vehicle_model import VehicleKind, VehicleModel
 from app.contexts.vehicles.domain.vehicle_unit import VehicleUnit
 from app.shared.audit import AuditLog
 from app.shared.pagination import Page, PagedResult
+from app.shared.search import SearchWord
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -62,6 +63,11 @@ class VehicleUnitRepository(Protocol):
         self, workshop_id: str, filters: UnitFilters, page: Page
     ) -> PagedResult[VehicleUnit]:
         """Por alias."""
+
+    def search(
+        self, workshop_id: str, words: Collection[SearchWord], page: Page
+    ) -> PagedResult[VehicleUnit]:
+        """Tambien los archivados, detras de los demas (SEA-R009)."""
 
     def get(self, workshop_id: str, unit_id: str) -> VehicleUnit | None: ...
     def find_by_vin(self, workshop_id: str, vin: str) -> VehicleUnit | None: ...

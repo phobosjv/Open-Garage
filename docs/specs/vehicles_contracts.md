@@ -24,6 +24,7 @@ Lo común a toda la API (sesión, cuerpos, errores y paginación) está en
 | `GET /api/v1/vehicles/{vehicle_id}/photo` | Cualquier sesión, solo su taller |
 | `PUT /api/v1/vehicles/{vehicle_id}/photo` | Cualquier sesión, solo su taller |
 | `DELETE /api/v1/vehicles/{vehicle_id}/photo` | Cualquier sesión, solo su taller |
+| `POST /api/v1/vehicle-searches` | Cualquier sesión, solo su taller. En [`search`](search_contracts.md) |
 
 - Con un rol que no figura en la tabla se responde 403 `permission_denied`.
 - El taller sale siempre de la sesión (`WKS-R002`). Un coche de otro taller responde 404, igual
@@ -166,7 +167,8 @@ Los coches del taller, por alias. **200**, colección de coches.
 | `model_id` | Solo los de ese modelo |
 | `customer_id` | Solo los de ese cliente. Si es de otro taller, ninguno |
 
-No se busca por matrícula ni por VIN en la dirección: quedaría en el historial del navegador.
+No se busca por matrícula ni por VIN en la dirección: quedaría en el historial del navegador. Para eso
+está `POST /api/v1/vehicle-searches`.
 
 ### `POST /api/v1/vehicles`
 
@@ -276,6 +278,9 @@ class VehicleUnitRepository(Protocol):
     def list_page(
         self, workshop_id: str, filters: UnitFilters, page: Page
     ) -> PagedResult[VehicleUnit]: ...
+    def search(
+        self, workshop_id: str, words: Collection[SearchWord], page: Page
+    ) -> PagedResult[VehicleUnit]: ...  # E8
     def get(self, workshop_id: str, unit_id: str) -> VehicleUnit | None: ...
     def find_by_vin(self, workshop_id: str, vin: str) -> VehicleUnit | None: ...
     def add(self, unit: VehicleUnit) -> None: ...

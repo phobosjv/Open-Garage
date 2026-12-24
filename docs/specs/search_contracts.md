@@ -163,7 +163,8 @@ class VehicleNames(Protocol):
     def other_engines(self, model_id: str) -> Collection[str]: ...
 ```
 
-`VehicleUnitRepository` gana `search(workshop_id, words, page)`, y `CustomerRepository`, lo mismo.
+`VehicleUnitRepository` gana `search(workshop_id, words, page)`, y `CustomerRepository`, lo mismo. Miran
+todos los del taller: son pocos, y así no hay otra copia de esos datos (`DATA-R014`).
 
 | Método | Qué garantiza |
 |---|---|

@@ -16,6 +16,7 @@ Lo común a toda la API (sesión, cuerpos, errores y paginación) está en
 | `GET /api/v1/customers/{customer_id}` | Cualquier sesión, solo su taller |
 | `PATCH /api/v1/customers/{customer_id}` | Cualquier sesión, solo su taller |
 | `DELETE /api/v1/customers/{customer_id}` | `owner` y `admin`, solo su taller |
+| `POST /api/v1/customer-searches` | Cualquier sesión, solo su taller. En [`search`](search_contracts.md) |
 
 - Con un rol que no figura en la tabla se responde 403 `permission_denied`, exista o no el
   cliente.
@@ -89,6 +90,9 @@ Borra la ficha para siempre. Sus coches, también los archivados, se quedan sin 
 ```python
 class CustomerRepository(Protocol):
     def list_page(self, workshop_id: str, page: Page) -> PagedResult[Customer]: ...
+    def search(
+        self, workshop_id: str, words: Collection[SearchWord], page: Page
+    ) -> PagedResult[Customer]: ...  # E8
     def get(self, workshop_id: str, customer_id: str) -> Customer | None: ...
     def add(self, customer: Customer) -> None: ...
     def update(self, customer: Customer) -> None: ...
