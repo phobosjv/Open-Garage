@@ -53,6 +53,8 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/test/setup.ts'],
+    // Con margen: un equipo ocupado va a tirones, y aquí se comprueba qué hace, no cuánto tarda.
+    testTimeout: 15_000,
     restoreMocks: true,
   },
 })
