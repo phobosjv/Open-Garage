@@ -1,0 +1,194 @@
+# Contratos — `web`
+
+> **Fuente de verdad** (`API-R001`). Añadir es posible; cambiar o quitar, no.
+
+La web no define ninguna ruta de la API. Aquí están sus propias direcciones, qué rutas usa cada
+pantalla y qué guarda en el dispositivo. Qué muestra cada una, en [`web_spec.md`](web_spec.md).
+
+## Direcciones
+
+| Dirección | Pantalla |
+|---|---|
+| `/entrar` | Entrar |
+| `/cuenta/contrasena` | Cambiar la contraseña |
+| `/` | Inicio |
+| `/buscar` | Buscar |
+| `/coches` | Todos los coches |
+| `/coches/archivados` | Los archivados |
+| `/coches/nuevo` | Añadir un coche |
+| `/coches/:id` | La ficha de un coche |
+| `/coches/:id/editar` | Corregir sus datos |
+| `/coches/:id/foto` | Poner o cambiar su foto |
+| `/documentos/subir` | Subir un documento |
+| `/documentos/:id` | La ficha de un documento |
+| `/documentos/:id/editar` | Corregir sus datos |
+
+- Todas menos `/entrar` exigen sesión. Sin ella se va a `/entrar`, y al entrar, a la que se pedía.
+- Con la contraseña temporal sin cambiar, todas llevan a `/cuenta/contrasena`.
+- `:id` es el identificador de la API. Es lo único que va en la dirección: ni lo que se busca, ni el
+  coche elegido para buscar o para subir (`WEB-R002`).
+- El título de la pestaña es el de la pantalla, sin el alias ni el título del documento: quedaría en
+  el historial.
+
+## Qué usa cada pantalla
+
+Todas bajo `/api/v1`.
+
+| Pantalla | Rutas |
+|---|---|
+| Al abrir la web | `GET /sessions/current` |
+| Entrar y salir | `POST /sessions`, `DELETE /sessions/current` |
+| Cambiar la contraseña | `PUT /accounts/me/password` |
+| Inicio y coches | `GET /vehicles` |
+| Buscar | `POST /document-searches`, `POST /vehicle-searches`, `POST /customer-searches`, `GET /vehicles`, `GET /categories` |
+| Ficha de un coche | `GET` y `PATCH /vehicles/{id}`, `DELETE /vehicles/{id}/photo`, `POST /document-searches` con `vehicle_id` y sin palabras |
+| Formulario de un coche | `POST /vehicles`, `PATCH /vehicles/{id}`, `GET /vehicle-models`, `POST /vehicle-models`, `GET /vehicle-brands` |
+| Foto | `PUT /vehicles/{id}/photo` |
+| Subir | `GET /document-settings`, `GET /categories`, `GET /vehicles`, `GET /vehicle-models`, `POST /documents`; y ante un repetido, `GET` y `PATCH /documents/{id}` y `PUT /documents/{id}/vehicles/{id}` |
+| Ficha de un documento | `GET /documents/{id}`, `GET /vehicles/{id}`, `GET /vehicle-models/{id}`, `POST /documents/{id}/retries`, y enlaces a `/file` y `/pdf` |
+| Corregir un documento | `PATCH /documents/{id}`, `PUT` y `DELETE /documents/{id}/vehicles/{id}` |
+
+- Al buscar se piden los tres grupos a la vez. Con un coche elegido, solo los documentos.
+- Una búsqueda nueva cancela la anterior: nunca se muestran resultados de otras palabras.
+- La ficha de un documento pendiente vuelve a preguntar cada 5 segundos durante el primer minuto y
+  después cada 30, y solo mientras se está viendo.
+- Las listas largas se piden por páginas, con «Ver más».
+
+## Tipos de la API
+
+Se generan con `npm run api-types` a partir de `backend/tests/contract/openapi.json`, el esquema
+congelado (`API-R001`), y se guardan en `src/lib/api-types.ts`. No se escriben a mano. La CI los
+vuelve a generar y falla si no coinciden: así no se puede cambiar la API sin que la web se entere.
+
+## Errores
+
+`src/lib/api.ts` es el único sitio que habla con la API.
+
+```ts
+export type ErrorCode =
+  | ApiErrorCode // los de los contratos de la API
+  | 'no_connection' // no se ha llegado al servidor
+  | 'unreadable_response' // ha respondido algo que no es de la API
+
+export class ApiError extends Error {
+  readonly code: ErrorCode
+  readonly status: number | null
+  readonly fields: readonly string[] // «alias», no «body.alias»
+  readonly details: Readonly<Record<string, unknown>>
+  readonly requestId: string | null
+}
+```
+
+| Respuesta | Qué hace la web |
+|---|---|
+| 401 `unauthenticated` | Pide entrar encima de lo que haya (`WEB-R006`) |
+| 403 `password_change_required` | Va a `/cuenta/contrasena` |
+| 413 sin el formato de la API | Lo ha rechazado nginx. Se muestra como `file_too_large`, con el máximo vigente |
+| 422 con `fields` | El mensaje va junto al campo, y el teclado se sitúa en él |
+| 500 `internal_error` | El mensaje de error inesperado, con `request_id` |
+| Un `code` que no se conoce | El mensaje que traiga |
+| Cualquier otra | El mensaje del servidor |
+
+Nada se reintenta solo, salvo las consultas de la ficha de un documento pendiente.
+
+## Sesión
+
+```ts
+export type SessionState =
+  | { status: 'loading' }
+  | { status: 'closed' }
+  | { status: 'temporary_password'; session: Session }
+  | { status: 'open'; session: Session }
+  | { status: 'expired'; session: Session } // se pide entrar sin perder la pantalla
+```
+
+- La sesión es la cookie, que el navegador no deja leer a la web (`SEC-R002`). La web solo recuerda el
+  nombre, el rol y el taller mientras está abierta.
+- Salir recarga la página en `/entrar`, para vaciar la memoria. Si el navegador recupera una página
+  anterior con el botón de volver, se comprueba la sesión antes de mostrarla (`WEB-R007`).
+
+## Lo que se guarda en el dispositivo
+
+| Dónde | Qué | Quién lo pone |
+|---|---|---|
+| Cookie `session` | La sesión | La API |
+| Copia de la aplicación (*service worker*) | Los ficheros de la web y su letra. Ninguna respuesta de la API | La web |
+| Copia del navegador | Las fotos de portada ya mostradas | El navegador, porque lo indica la API |
+
+Nada más: no se usa `localStorage`, `sessionStorage` ni `IndexedDB`.
+
+La copia de la aplicación no atiende ninguna dirección que empiece por `/api/`. Si lo hiciera, al abrir
+un PDF en otra pestaña aparecería la web en su lugar.
+
+## La foto de portada
+
+`src/lib/cover-photo.ts` prepara lo que se envía:
+
+```ts
+export interface Crop {
+  // En píxeles de la foto, ya girada
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+/** Si ya es 4:3 en horizontal, con el 1 % de margen que admite el servidor (VEH-R010). */
+export function needsCrop(width: number, height: number): boolean
+/** El mayor recorte 4:3, centrado. */
+export function centeredCrop(width: number, height: number): Crop
+/** Un JPG de 1.200 × 900 como mucho. No amplía una más pequeña. */
+export function toCoverPhoto(photo: ImageBitmap, crop: Crop): Promise<Blob>
+```
+
+Es una imagen dibujada de nuevo, así que no lleva ningún dato de la original.
+
+## nginx
+
+| Dirección | `Cache-Control` | Por qué |
+|---|---|---|
+| `/assets/…` | `public, max-age=31536000, immutable` | Su nombre cambia con su contenido |
+| Lo demás de la web | `no-cache` | Para que una versión nueva se use al abrirla otra vez |
+
+Las páginas de la web llevan además `Content-Security-Policy`:
+
+```
+default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self';
+img-src 'self' blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self';
+form-action 'self'; base-uri 'none'; frame-ancestors 'none'
+```
+
+- El navegador impide así cargar algo de otro sitio o ejecutar código que se haya colado en un texto,
+  aunque fallara lo demás (`WEB-R003`, `WEB-R004`).
+- `blob:` es para enseñar la foto que se está encuadrando.
+- No se aplica a `/api/`, que ya pone la suya a cada fichero.
+- Siguen también las cabeceras que ya había. En nginx, añadir una en un apartado quita las heredadas:
+  hay que repetirlas, y una prueba lo comprueba.
+
+## Organización del código
+
+```
+frontend/
+├── e2e/                    # recorridos completos con Playwright
+└── src/
+    ├── app/                # direcciones, sesión y marco común
+    ├── features/           # session, vehicles, search, documents
+    ├── components/         # botones, campos, etiqueta de llavero, avisos
+    └── lib/                # API, tipos, foto y formatos
+```
+
+Una carpeta de `features/` no usa nada de otra. Lo que necesitan dos va a `components/` o a `lib/`.
+Lo comprueba ESLint, como `import-linter` en el servidor.
+
+## Órdenes
+
+| Orden | Qué hace |
+|---|---|
+| `npm run api-types` | Genera los tipos de la API |
+| `npm run test` | Pruebas de funciones y componentes |
+| `npm run e2e` | Recorridos completos, contra una instalación en marcha con datos inventados |
+| `npm run lint`, `typecheck` y `build` | Lo que ya hacían |
+
+## Eventos
+
+Ninguno.

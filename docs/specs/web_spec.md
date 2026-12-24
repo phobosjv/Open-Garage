@@ -1,0 +1,260 @@
+# Spec — `web`
+
+- **Contexto:** ninguno. Es la parte del navegador, `frontend/`, y usa la API de todos.
+- **Épica:** `E8`
+- **Estado:** aprobada
+- **ADRs relacionados:** 0009, 0012, 0015, 0021
+
+## Propósito
+
+Que quien está en el taller, con el móvil en la mano, encuentre el documento de un coche o guarde uno
+nuevo sin que nadie tenga que explicarle cómo.
+
+## Alcance
+
+Es la primera de tres entregas. Lo decidió el propietario el 2026-12-24: lo justo para empezar a
+usar la aplicación.
+
+- Entrar, salir y cambiar la contraseña.
+- Buscar documentos, coches y clientes.
+- Los coches: verlos, añadirlos, corregirlos, archivarlos y ponerles su foto de portada.
+- Elegir el modelo de un coche, o crearlo si no está.
+- Subir documentos, ver su ficha, corregir sus datos, abrirlos y descargarlos.
+
+## Fuera de alcance
+
+- **Segunda entrega (E9).** El visor dentro de la aplicación, explorar por categorías, las
+  anotaciones, compartir, la papelera, la ficha de los clientes y eliminar un coche para siempre.
+- **Tercera entrega (E11).** La administración: talleres, cuentas, categorías, modelos, tamaño máximo
+  y estado del sistema.
+- Usarla sin conexión con el servidor, e instalarla como una aplicación (E12).
+- Subir varios ficheros a la vez.
+- Otros idiomas.
+
+## Reglas
+
+| ID | Regla |
+|---|---|
+| `WEB-R001` | Quien decide si algo se puede hacer es el servidor. La web solo evita ofrecer lo que se va a rechazar. |
+| `WEB-R002` | Lo que se busca se queda en la memoria de la pantalla. No va en la dirección, ni en el historial, ni se guarda en el dispositivo (`SEA-R006`). |
+| `WEB-R003` | La web no pide nada a otros sitios: tampoco letras, iconos ni estadísticas. |
+| `WEB-R004` | Lo que escribe una persona o contiene un documento se muestra siempre como texto, nunca como código de la página. |
+| `WEB-R005` | Todo error se muestra donde ha ocurrido y dice qué hacer. Si es inesperado, lleva el identificador de la petición. |
+| `WEB-R006` | Lo escrito en un formulario no se pierde porque algo falle, ni porque caduque la sesión. |
+| `WEB-R007` | Al salir no queda a la vista ningún dato del taller, tampoco con el botón de volver atrás. |
+| `WEB-R008` | Todo se puede usar con el dedo, con el teclado y con un lector de pantalla. |
+| `WEB-R009` | Lo que no se puede deshacer se pregunta antes, y la pregunta dice qué se pierde. |
+
+Aclaraciones:
+
+- **`WEB-R002`.** Al volver de un documento, los resultados siguen ahí. Si se recarga la página, no.
+  La dirección sí lleva el identificador del coche o del documento que se está viendo: no dice nada
+  de él, y quien no tenga permiso no lo ve.
+- **`WEB-R003`.** Sin internet, la red del taller basta (`CLAUDE.md`, objetivo 3). Y nadie de fuera se
+  entera de cuándo se usa.
+- **`WEB-R006`.** Si la sesión caduca a mitad de un formulario, se pide entrar encima, sin cerrarlo.
+  Si entra la misma cuenta, sigue donde estaba. Si entra otra, empieza desde el inicio y no ve nada
+  de lo anterior.
+- **`WEB-R007`.** Límite conocido: el navegador conserva una copia de las fotos de portada que ya ha
+  mostrado, como dice [`vehicles`](vehicles_spec.md).
+
+## Pantallas
+
+Pensadas para el móvil, y después para el ordenador. Lo decidió el propietario el 2026-12-24, igual
+que la pantalla de inicio y los colores.
+
+### Entrar
+
+- Usuario y contraseña, con un botón para ver lo que se escribe.
+- Si la contraseña es temporal, lo siguiente es elegir una nueva, y no se puede ir a otro sitio. No
+  se vuelve a pedir la temporal si se acaba de escribir.
+- Después se va a la página que se quería abrir, o al inicio.
+
+### Inicio
+
+- Arriba, el nombre del taller, el menú y la caja de búsqueda.
+- **Tus coches**, con su foto, su alias y su modelo. Salen los 11 primeros por alias, y a continuación
+  «Añadir coche». «Todos» lleva a la lista completa.
+- Un coche sin foto muestra «Poner foto» en su lugar.
+- Abajo, siempre a mano, «Subir documento».
+- En el menú: tus coches, cambiar la contraseña y salir, con el nombre de la cuenta.
+
+### Buscar
+
+- Una sola caja. Busca al pulsar la lupa o la tecla de buscar del teclado, no con cada letra.
+- **«Buscar para un coche»** muestra los del taller para elegir uno. Desde la ficha de un coche ya
+  viene elegido.
+- **«Buscar dentro de los documentos»** es un interruptor, apagado al empezar.
+- **Sin coche elegido** salen, en este orden, los coches, los clientes y los documentos. Los dos
+  primeros grupos enseñan tres y «Ver todos», para que los documentos no queden lejos.
+- **Con un coche elegido** solo salen documentos, con los títulos de `SEA-R008`: «De este coche», «De
+  su modelo», «Mismo modelo, otro motor» y «General».
+- Cada documento muestra su título, su tipo y su categoría. Si las palabras están dentro, también
+  hasta tres trozos del texto, con el número de página al lado y las palabras resaltadas. Si vienen de
+  una anotación, lo dice.
+- De un cliente salen su nombre y su teléfono, con un botón para llamar.
+- **«Filtrar»** permite elegir el tipo y la categoría.
+- Sin palabras, busca solo si hay un coche o un filtro elegido, y solo documentos. Si no hay nada
+  elegido, no hace nada.
+- Si no hay nada en los datos, pero sí dentro, dice cuántos son y los muestra con un toque
+  (`SEA-R004`).
+- Los tres grupos llegan por separado. Si uno falla, los demás se ven, y ese dice que ha fallado.
+
+### Coches
+
+- La lista completa, por alias, con «Ver más» al final. Los archivados, aparte.
+- **La ficha** muestra la foto, el alias, el modelo, los datos que tenga, una caja para buscar para ese
+  coche y los documentos que le sirven, con los mismos títulos que la búsqueda. Salen los 10 primeros.
+- Desde ella se corrige, se cambia o se quita la foto, se archiva y se sube un documento, que ya trae
+  el coche elegido.
+- Quitar la foto se pregunta antes, porque se borra para siempre (`WEB-R009`).
+- Archivar no se pregunta: se hace y se ofrece «Deshacer». Uno archivado lo dice en su ficha, y se
+  puede recuperar.
+- **El formulario** pide el alias y el modelo. Lo demás es opcional y va debajo.
+- **El modelo** se busca escribiendo marca, nombre o motor. Si no está, se crea ahí mismo, con las
+  marcas que ya existen como sugerencia, y se recuerda que lo verán todos los talleres
+  (`DATA-R013`). Si resulta que ya existía, se ofrece usarlo.
+
+### Foto de portada
+
+Es lo que se acordó en [`vehicles`](vehicles_spec.md):
+
+- Se elige una foto o se hace con la cámara.
+- Si no tiene la proporción 4:3, se encuadra con un marco fijo: se mueve con el dedo y se amplía con
+  dos dedos o con la barra. También con las flechas del teclado.
+- Antes de guardar se ve cómo queda.
+- Se reduce en el propio dispositivo a 1.200 × 900 píxeles como mucho. Lo que se envía es una imagen
+  nueva, sin la ubicación.
+
+### Subir un documento
+
+- Lo primero es elegir el fichero. El título sale de su nombre, sin guiones ni extensión. Si es el que
+  pone la cámara, como «IMG_2041», se deja vacío.
+- **Qué es** y **de qué trata** son obligatorios. En una foto, lo primero ya viene como «Foto».
+- **Para qué coche** admite varios coches y modelos, o ninguno.
+- Avisa antes de enviar si el fichero es demasiado grande o de un tipo que no se admite.
+- Mientras se envía muestra cuánto lleva, y se puede cancelar. Hay que dejar la página abierta: si se
+  intenta cerrar, avisa.
+- Si el taller ya lo tenía, o está compartido, ofrece verlo y, si se había elegido un coche o un
+  modelo, vincularlo. Si está en la papelera, recuperarlo.
+
+### La ficha de un documento
+
+- Título, tipo, categoría, descripción, para qué sirve, tamaño, fecha y quién lo ve.
+- **Abrir** lo muestra el navegador, en otra pestaña. **Descargar** baja el original. Word y Excel se
+  abren en su versión en PDF, y mientras no exista solo se pueden descargar.
+- Dice cómo va la preparación, y se actualiza sola hasta que termina. Los textos están más abajo.
+- Se corrigen el título, el tipo, la categoría, la descripción, los coches y los modelos. En uno
+  compartido por otro taller, solo los coches propios.
+
+Hasta que llegue el visor (E9), hay dos límites:
+
+- Algunos móviles descargan los PDF en vez de mostrarlos, y los abre otra aplicación.
+- En un ordenador, casi todos los navegadores abren directamente la página que se ha encontrado. En
+  un móvil, lo normal es que se abra por la primera y haya que ir a ella.
+
+## Cuándo se ofrece volver a intentarlo
+
+Lo dejaron pendiente [`ingestion`](ingestion_spec.md) y [`search`](search_spec.md). Solo en
+documentos del propio taller:
+
+| Preparación | Qué ve el usuario | ¿Reintentar? |
+|---|---|---|
+| Pendiente | «Preparándolo. Ya puedes abrirlo; la búsqueda por dentro llegará al terminar» | No |
+| Lista, con texto | Nada | No |
+| Lista, sin texto ni páginas por leer | «No tiene texto que se pueda buscar» | No |
+| Lista, le falta texto | «Hay páginas que no se han podido leer. Puedes abrirlo, pero la búsqueda no encontrará lo que dicen» | Sí |
+| Fallida, dañado o con contraseña | El texto de [`ingestion`](ingestion_spec.md) | No |
+| Fallida, por otro motivo | El texto de [`ingestion`](ingestion_spec.md). Si el motivo no se conoce, «No se ha podido preparar. Vuelve a intentarlo» | Sí |
+
+Si al reintentar no queda ninguna página por leer, el servidor lo devuelve igual que estaba. Entonces
+dice «No se puede leer nada más de este documento» y deja de ofrecerlo.
+
+## Aspecto
+
+- **Colores.** Claros u oscuros, según tenga puesto el dispositivo. Salen del taller: gris de chapa,
+  azul de mono de trabajo y amarillo de rotulador. El amarillo solo se usa para lo encontrado.
+- **La etiqueta de llavero.** El alias de cada coche va en una etiqueta como las que cuelgan de sus
+  llaves. Es lo único decorativo, y siempre significa «un coche del taller».
+- **Letra.** Barlow, incluida en la aplicación (ADR-0021).
+- **Textos.** En español, tuteando, sin nombres internos. Un botón se llama igual que lo que hace.
+
+## Accesibilidad
+
+Norma WCAG 2.1, nivel AA. En concreto:
+
+- Lo que se toca mide al menos 44 × 44 píxeles.
+- El contraste del texto es de 4,5 a 1 o más, en claro y en oscuro.
+- Se ve siempre dónde está el teclado, y el orden es el de lectura.
+- Ningún dato depende solo del color.
+- La letra crece si se amplía en el dispositivo, hasta el doble, sin que se corte nada.
+- Si el dispositivo pide menos movimiento, no hay animaciones.
+
+## Validaciones
+
+Las del servidor, que están en la especificación de cada módulo. La web solo comprueba antes de
+enviar lo que ahorra una espera:
+
+| Campo | Regla |
+|---|---|
+| Los obligatorios | No están vacíos |
+| Fichero | Su tamaño y su extensión. El contenido lo mira el servidor |
+| Contraseña nueva | 12 caracteres o más |
+
+## Errores esperados
+
+El mensaje del servidor se muestra tal cual, junto a su campo si se refiere a uno. Los que pone la
+web:
+
+| Cuándo | Qué ve el usuario |
+|---|---|
+| No hay conexión con el servidor | «No hay conexión con el servidor. Comprueba que estás en la red del taller o que Tailscale está activado» |
+| Error inesperado | «Algo ha fallado. Si se repite, avisa a quien lleva la instalación y dale este número:» y el identificador |
+| Respuesta que no viene de la aplicación | Lo mismo, sin número |
+| El fichero no cabe, antes de enviarlo | «El documento supera el máximo de 200 MB», con el valor vigente |
+| La foto no se puede abrir | «Este navegador no puede abrir esa foto. Prueba con una JPG» |
+| La sesión termina a mitad de algo | «Tu sesión ha terminado. Vuelve a entrar para seguir» |
+| La dirección no existe | «Esta página no existe», con un enlace al inicio |
+| Se sale de un formulario con cambios | «¿Salir sin guardar?» |
+
+## Rendimiento
+
+- La primera vez se descargan 300 KB como mucho, con la letra incluida. Después, solo los datos.
+- Desde la red del taller, el inicio se ve en menos de 2 segundos en un móvil corriente.
+- No se piden fotos ni documentos que no se vayan a ver.
+
+## Navegadores
+
+Chrome, Edge, Firefox y Safari de los dos últimos años, en móvil y en ordenador.
+
+## Actualizaciones
+
+Cuando se instala una versión nueva, la web la usa la próxima vez que se abre. Nunca se recarga sola:
+se perdería lo que se esté escribiendo (`WEB-R006`).
+
+## Dependencias
+
+- Usa la API de `identity`, `taxonomy`, `vehicles`, `customers`, `documents`, `ingestion` y `search`,
+  sin cambiar ninguna.
+- Cambia `nginx.conf`: qué puede cargar la página y cuánto se guarda cada fichero. Está en
+  [`web_contracts.md`](web_contracts.md).
+- Hace falta Node 24 para construirla (ADR-0021). No cambia nada en el servidor: Node no llega a la
+  imagen final.
+
+## Orden de construcción
+
+1. La base: colores, letra, sesión, contraseña, errores y pruebas.
+2. Inicio y coches, con el modelo.
+3. Foto de portada.
+4. Buscar.
+5. Subir documentos y su ficha.
+
+## Pendiente para otros módulos
+
+- **E9.** Abrir el documento por la página encontrada, dentro de la aplicación.
+- **E11.** Crear talleres y cuentas desde la web. Hasta entonces no hay pantalla para hacerlo.
+- **E12.** Que se pueda instalar y avise de que hay una versión nueva.
+
+## Preguntas abiertas
+
+- Ninguna.
