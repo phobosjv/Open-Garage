@@ -2,6 +2,8 @@
 # Comprueba con Docker los criterios de E1 que los tests no pueden cubrir:
 # AC-001, AC-002, AC-103, AC-104, AC-202, AC-205, AC-208, AC-301 y FND-R006.
 # De documents, AC-117. De ingestion, AC-006 y AC-301.
+# Con CON_NAVEGADOR=1, también los recorridos de la web. Piden Node 24, las dependencias de
+# frontend/ y un navegador: npx playwright install chromium.
 #
 # Es para la CI o para una copia limpia del proyecto: crea y borra su propio .env y su
 # propia carpeta data/. No toca una instalación en marcha.
@@ -101,6 +103,14 @@ done
 [[ $(curl -fsS -b "$sesion" "$api/documents/$documento/pdf" | head -c 5) == "%PDF-" ]] \
     || fallo "AC-006 de ingestion: un Word no se convierte a PDF"
 echo "OK     AC-006 y AC-301 de ingestion: un Word se ve en PDF, con el worker sin red"
+
+if [[ ${CON_NAVEGADOR:-} == 1 ]]; then
+    (
+        cd frontend
+        E2E_BASE_URL=http://127.0.0.1:8080 E2E_USERNAME=prueba E2E_PASSWORD="$contrasena" npm run e2e
+    ) || fallo "web: falla algún recorrido con el navegador"
+    echo "OK     web: los recorridos con el navegador"
+fi
 
 # Un cambio en .env recrea la API. Hasta que la web la encuentra responde 502, y curl reintenta.
 sed -i 's/^LOG_LEVEL=.*/LOG_LEVEL=WARNING/' .env

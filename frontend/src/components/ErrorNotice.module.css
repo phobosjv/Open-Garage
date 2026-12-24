@@ -1,0 +1,17 @@
+.notice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 2px solid var(--piloto);
+  border-radius: 0.75rem;
+}
+
+.notice p {
+  color: var(--piloto);
+  font-weight: 500;
+}
+
+.request {
+  overflow-wrap: anywhere;
+}

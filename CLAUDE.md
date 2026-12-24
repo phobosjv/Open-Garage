@@ -20,7 +20,7 @@
 | Base de datos | SQLite (WAL) + FTS5 · sqlite-vec en Fase 2 |
 | Patrón arquitectónico | Monolito modular hexagonal + Clean Architecture + worker asíncrono |
 | Gestor de paquetes | `uv` (backend) · `npm` (frontend) |
-| Runtime / versión | Python 3.12 · Node 20 |
+| Runtime / versión | Python 3.12 · Node 24 |
 | Framework de tests | pytest · Vitest · Playwright |
 | Linter / formateador | ruff · ESLint + Prettier |
 | Type checker | mypy · tsc |
@@ -119,6 +119,7 @@ taller-docs/
 │   │   └── worker/         # poller de cola + handlers
 │   └── tests/{unit,integration,contract,e2e}
 └── frontend/
+    ├── e2e/                    # recorridos completos con Playwright
     ├── public/manifest.webmanifest
     └── src/{app,features,components,lib}
 ```
@@ -276,6 +277,8 @@ tabla de cola.
 | `FND-R004` | Todo error sale con el formato de `API-R003`. Un error inesperado devuelve un identificador de petición, nunca el detalle interno. |
 | `FND-R005` | Los registros no incluyen los parámetros de la dirección, el cuerpo, las cookies ni las cabeceras de autenticación. |
 | `SEA-R006` | Lo que se busca no se guarda, no aparece en los registros y no va en la dirección de la página. |
+| `WEB-R003` | La web no pide nada a otros sitios: tampoco letras, iconos ni estadísticas. |
+| `WEB-R004` | Lo que escribe una persona o contiene un documento se muestra siempre como texto, nunca como código de la página. |
 | `FND-R006` | Solo se publica la web, y solo en el propio equipo. La API, el worker y Ollama no son accesibles desde la red. |
 | `DATA-R002` | El VIN, la matrícula y los datos de clientes son sensibles: no aparecen en logs ni en nombres de fichero. |
 | `DATA-R003` | Los ficheros se referencian con **ruta relativa** a `STORAGE_ROOT`, para poder mover el almacén a un disco externo sin migrar datos. |

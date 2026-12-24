@@ -1,0 +1,6 @@
+/* minmax: sin él, un campo ensancha la columna más allá de la pantalla. Igual en las demás rejillas. */
+.form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}

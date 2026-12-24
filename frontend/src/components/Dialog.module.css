@@ -1,0 +1,28 @@
+.dialog {
+  width: min(28rem, 100% - 1.5rem);
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--chapa);
+  color: var(--tinta);
+}
+
+.dialog::backdrop {
+  background: rgb(10 18 24 / 60%);
+}
+
+.content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.75rem 1rem 1.25rem;
+}
+
+.header {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3rem;
+}

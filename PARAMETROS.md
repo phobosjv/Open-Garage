@@ -20,8 +20,8 @@
 | ORM / migraciones | SQLAlchemy 2 + Alembic |
 | Patrón arquitectónico | Monolito modular hexagonal (Ports & Adapters) + Clean Architecture + worker asíncrono |
 | Gestor de paquetes | `uv` (backend), `npm` (frontend) |
-| Runtime / versión | Python 3.12, Node 20 |
-| Framework de tests | pytest (backend), Vitest + Playwright (frontend/E2E) |
+| Runtime / versión | Python 3.12, Node 24 |
+| Framework de tests | pytest (backend), Vitest + Testing Library + Playwright (frontend/E2E) |
 | Linter / formateador | ruff (backend), ESLint + Prettier (frontend) |
 | Type checker | mypy (backend), tsc (frontend) |
 | Verificación de capas | import-linter |

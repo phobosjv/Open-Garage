@@ -1,13 +1,13 @@
 {
   "name": "Taller Docs",
   "short_name": "Taller",
-  "description": "Documentacion tecnica del taller, disponible sin conexion",
+  "description": "Documentación técnica del taller",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f5f2ec",
-  "theme_color": "#1b3a4b",
+  "background_color": "#e4eaec",
+  "theme_color": "#e4eaec",
   "lang": "es",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

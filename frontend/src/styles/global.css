@@ -1,0 +1,122 @@
+/*
+ * Lo que vale para toda la web: letra, colores y ajustes de partida. Lo de cada pieza va en su
+ * propio fichero (ADR-0021).
+ */
+
+@import '@fontsource/barlow/latin-400.css';
+@import '@fontsource/barlow/latin-500.css';
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow-semi-condensed/latin-600.css';
+@import '@fontsource/barlow-semi-condensed/latin-700.css';
+
+/* Colores del taller. El contraste de cada texto con su fondo es de 4,5 a 1 o más (WEB-R008). */
+:root {
+  --chapa: #e4eaec; /* fondo */
+  --papel: #fff; /* fondo de campos y documentos */
+  --hundido: #d5dde1; /* donde falta una foto */
+  --linea: #c3ced4;
+  --tinta: #16232d; /* texto */
+  --gris: #4d5d68; /* texto secundario y bordes de los campos */
+  --mono: #1d4e89; /* lo que se puede pulsar */
+  --mono-suave: #d6e3f1; /* fondo de los avisos */
+  --sobre-mono: #fff;
+  --rotulador: #ffe14d; /* solo para lo encontrado */
+  --sobre-rotulador: #16232d;
+  --piloto: #ab1f17; /* fallos */
+  --etiqueta: #fff;
+  --sobre-etiqueta: #16232d;
+
+  --letra: 'Barlow', system-ui, sans-serif;
+  --letra-titulos: 'Barlow Semi Condensed', 'Barlow', system-ui, sans-serif;
+
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --chapa: #13212c;
+    --papel: #1d2f3d;
+    --hundido: #0e1922;
+    --linea: #34495a;
+    --tinta: #e7eef1;
+    --gris: #a3b4bf;
+    --mono: #8fbcee;
+    --mono-suave: #263f58;
+    --sobre-mono: #0f2233;
+    --piloto: #ffa197;
+    --etiqueta: #e7eef1;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  /* Safari amplía la letra por su cuenta al girar el móvil. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--chapa);
+  color: var(--tinta);
+  font: 400 1.0625rem/1.45 var(--letra);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--letra-titulos);
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: 1.375rem;
+  font-weight: 700;
+}
+
+h2 {
+  font-size: 1.3125rem;
+  font-weight: 700;
+}
+
+h3 {
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--mono);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

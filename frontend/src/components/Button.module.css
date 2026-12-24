@@ -1,0 +1,57 @@
+.main,
+.second {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.5rem 1.25rem;
+  border: 2px solid var(--mono);
+  border-radius: 0.75rem;
+  font: 600 1.1875rem/1.2 var(--letra-titulos);
+  text-decoration: none;
+}
+
+.main {
+  background: var(--mono);
+  color: var(--sobre-mono);
+}
+
+.second {
+  background: none;
+  color: var(--mono);
+}
+
+.main:disabled,
+.second:disabled {
+  opacity: 0.6;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mono);
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0.75rem;
+  background: none;
+  color: inherit;
+}

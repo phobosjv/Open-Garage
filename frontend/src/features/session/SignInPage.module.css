@@ -1,0 +1,15 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem;
+  align-content: center;
+  max-width: 26rem;
+  min-height: 90dvh;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.help {
+  color: var(--gris);
+  font-size: 0.9375rem;
+}

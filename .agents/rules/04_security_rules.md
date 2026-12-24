@@ -17,6 +17,8 @@
 | `SEC-R013` | *Derogada por ADR-0011.* Prohibía cualquier envío a servicios externos. La sustituyen `SEC-R014`, `SEC-R015`, `DATA-R011` y `DATA-R012`. |
 | `SEC-R014` | La IA externa está desactivada por defecto. Solo la activa el administrador, la interfaz avisa cuando se usa y **nunca** se pasa de local a externa de forma automática (ADR-0011). |
 | `SEC-R015` | Las claves de API viven solo en `.env`. Nunca en la base de datos, los logs, las copias de seguridad, las respuestas de la API ni el navegador. El panel muestra si hay clave, no su valor. |
+| `WEB-R003` | La web no pide nada a otros sitios: tampoco letras, iconos ni estadísticas. Lo impiden la CSP y una prueba. |
+| `WEB-R004` | Lo que escribe una persona o contiene un documento se muestra siempre como texto, nunca como código de la página. |
 
 ## Modelo de amenazas asumido
 

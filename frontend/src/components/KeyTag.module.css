@@ -1,0 +1,33 @@
+.tag {
+  display: inline-flex;
+  gap: 0.55em;
+  align-items: center;
+  max-width: 100%;
+  padding: 0.4em 0.75em 0.45em 0.6em;
+  border-radius: 0.5em;
+  background: var(--etiqueta);
+  color: var(--sobre-etiqueta);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  font: 700 1.125rem/1.15 var(--letra-titulos);
+}
+
+/* El agujero, con su aro. */
+.tag::before {
+  flex: none;
+  width: 0.8125rem;
+  height: 0.8125rem;
+  border-radius: 50%;
+  background: var(--chapa);
+  box-shadow: 0 0 0 0.15625rem #8c9aa3;
+  content: '';
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.big {
+  font-size: 1.9375rem;
+}

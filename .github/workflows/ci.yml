@@ -66,11 +66,16 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
       - run: npm ci
+
+      # Si la API cambia, la web se entera aquí.
+      - name: Tipos de la API al día
+        run: npm run api-types && git diff --exit-code src/lib/api-types.ts
+
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test
@@ -82,5 +87,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Instalar el navegador de los recorridos
+        working-directory: frontend
+        run: npm ci && npx playwright install --with-deps chromium
+
       - name: Construir las imagenes, arrancar y comprobar
-        run: bash scripts/comprobar-docker.sh
+        run: CON_NAVEGADOR=1 bash scripts/comprobar-docker.sh

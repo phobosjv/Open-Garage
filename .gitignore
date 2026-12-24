@@ -18,6 +18,8 @@ coverage.xml
 node_modules/
 dist/
 .vite/
+test-results/
+playwright-report/
 
 # Datos de la aplicación (nunca se versionan)
 data/

@@ -1,0 +1,134 @@
+import { randomUUID } from 'node:crypto'
+
+import AxeBuilder from '@axe-core/playwright'
+import {
+  test as base,
+  expect,
+  type APIRequestContext,
+  type APIResponse,
+  type Page,
+} from '@playwright/test'
+
+export interface Account {
+  username: string
+  password: string
+  workshop: string
+}
+
+interface TestFixtures {
+  /** Una cuenta recién creada, con su propio taller y su contraseña definitiva. */
+  account: Account
+  /** Otra igual, con la temporal sin cambiar. */
+  newAccount: Account
+}
+
+interface WorkerFixtures {
+  /** La API, con la sesión de quien administra la instalación de prueba. */
+  admin: APIRequestContext
+}
+
+export const test = base.extend<TestFixtures, WorkerFixtures>({
+  admin: [
+    async ({ playwright }, use, workerInfo) => {
+      const { baseURL } = workerInfo.project.use
+      const admin = await playwright.request.newContext({ baseURL })
+      const { E2E_USERNAME: username, E2E_PASSWORD: password } = process.env
+      if (!username || !password) throw new Error('Faltan E2E_USERNAME y E2E_PASSWORD')
+      await succeed(admin.post('/api/v1/sessions', { data: { username, password } }))
+      await use(admin)
+      await admin.dispose()
+    },
+    { scope: 'worker' },
+  ],
+
+  newAccount: async ({ admin }, use) => {
+    await use(await createAccount(admin))
+  },
+
+  account: async ({ admin, playwright, baseURL }, use) => {
+    const created = await createAccount(admin)
+    const password = `una frase inventada ${randomUUID()}`
+    const own = await playwright.request.newContext({ baseURL })
+    const { username, password: temporary } = created
+    await succeed(own.post('/api/v1/sessions', { data: { username, password: temporary } }))
+    const change = { current_password: temporary, new_password: password }
+    await succeed(own.put('/api/v1/accounts/me/password', { data: change }))
+    await own.dispose()
+    await use({ ...created, password })
+  },
+
+  // En cada prueba, también: no pide nada a otros sitios (AC-303) y no se queja la política de
+  // contenido (AC-305).
+  page: async ({ page, baseURL }, use) => {
+    const foreign: string[] = []
+    const blocked: string[] = []
+    page.context().on('request', (request) => {
+      const { origin, protocol } = new URL(request.url())
+      if (protocol.startsWith('http') && origin !== new URL(baseURL!).origin) foreign.push(origin)
+    })
+    page.on('console', (message) => {
+      if (message.text().includes('Content Security Policy')) blocked.push(message.text())
+    })
+    await use(page)
+    expect(foreign, 'peticiones a otros sitios').toEqual([])
+    expect(blocked, 'contenido no permitido').toEqual([])
+  },
+})
+
+export { expect }
+
+async function succeed(pending: Promise<APIResponse>): Promise<APIResponse> {
+  const response = await pending
+  expect(response.ok(), `${response.url()} respondió ${response.status()}`).toBe(true)
+  return response
+}
+
+async function createAccount(admin: APIRequestContext): Promise<Account> {
+  const mark = randomUUID().slice(0, 8)
+  const data = { name: `Taller ${mark}`, owner_username: `prueba-${mark}` }
+  const created = await (await succeed(admin.post('/api/v1/workshops', { data }))).json()
+  return {
+    username: created.owner.username,
+    password: created.temporary_password,
+    workshop: created.workshop.name,
+  }
+}
+
+export async function signIn(page: Page, { username, password }: Account) {
+  await page.getByLabel('Usuario').fill(username)
+  await page.getByLabel('Contraseña', { exact: true }).fill(password)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+}
+
+/** WCAG 2.1 A y AA, en claro y en oscuro (AC-401), y tamaño de lo que se toca (AC-403). */
+export async function expectAccessible(page: Page) {
+  for (const colorScheme of ['light', 'dark'] as const) {
+    await page.emulateMedia({ colorScheme })
+    const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']
+    const { violations } = await new AxeBuilder({ page }).withTags(tags).analyze()
+    const found = violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html)}`)
+    expect(found, `accesibilidad con colores ${colorScheme}`).toEqual([])
+  }
+  expect(await smallTargets(page), 'cosas pequeñas para el dedo').toEqual([])
+  await expectNoSideScroll(page)
+}
+
+export async function expectNoSideScroll(page: Page) {
+  const extra = await page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement
+    return scrollWidth - clientWidth
+  })
+  expect(extra, 'píxeles que se salen por el lado').toBe(0)
+}
+
+function smallTargets(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const targets = document.querySelectorAll<HTMLElement>(
+      'a[href], button, input, select, textarea',
+    )
+    return [...targets]
+      .map((target) => ({ target, box: target.getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 0 && (box.width < 44 || box.height < 44))
+      .map(({ target, box }) => `${target.outerHTML.slice(0, 90)} ${box.width} × ${box.height}`)
+  })
+}

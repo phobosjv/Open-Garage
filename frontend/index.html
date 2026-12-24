@@ -3,12 +3,17 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#1b3a4b" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#e4eaec" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#13212c" media="(prefers-color-scheme: dark)" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <title>Taller Docs</title>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>Taller Docs necesita JavaScript para funcionar.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

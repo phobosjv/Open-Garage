@@ -103,12 +103,23 @@ uv run python -m app.cli create-admin
 uv run uvicorn app.main:create_app --factory --no-access-log --reload --app-dir src
 ```
 
-En otro terminal:
+En otro terminal, con Node 24:
 
 ```bash
 cd frontend
 npm ci
 npm run dev
+```
+
+Si cambia la API, `npm run api-types` vuelve a generar los tipos que usa la web.
+
+Los recorridos completos se hacen con un navegador contra una instalación en marcha. **Crean talleres
+y cuentas: nunca contra la tuya.** Sin `E2E_CHANNEL`, usan el que instala
+`npx playwright install chromium`. En PowerShell, cada variable se pone antes, con `$env:`.
+
+```bash
+E2E_BASE_URL=http://127.0.0.1:8080 E2E_CHANNEL=chrome \
+E2E_USERNAME=<administrador> E2E_PASSWORD=<contraseña> npm run e2e
 ```
 
 La documentación interactiva de la API está en `http://localhost:8000/api/docs`, solo en

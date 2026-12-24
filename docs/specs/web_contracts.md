@@ -89,6 +89,9 @@ export class ApiError extends Error {
 | Un `code` que no se conoce | El mensaje que traiga |
 | Cualquier otra | El mensaje del servidor |
 
+Si el servidor no contesta en 30 segundos, es `no_connection`. No vale para subir un documento, que
+puede tardar más.
+
 Nada se reintenta solo, salvo las consultas de la ficha de un documento pendiente.
 
 ## Sesión
@@ -96,6 +99,7 @@ Nada se reintenta solo, salvo las consultas de la ficha de un documento pendient
 ```ts
 export type SessionState =
   | { status: 'loading' }
+  | { status: 'unreachable'; error: ApiError } // no se sabe si hay sesión: se ofrece repetir
   | { status: 'closed' }
   | { status: 'temporary_password'; session: Session }
   | { status: 'open'; session: Session }
@@ -112,13 +116,18 @@ export type SessionState =
 | Dónde | Qué | Quién lo pone |
 |---|---|---|
 | Cookie `session` | La sesión | La API |
-| Copia de la aplicación (*service worker*) | Los ficheros de la web y su letra. Ninguna respuesta de la API | La web |
+| Copia de la aplicación (*service worker*) | La página, los ficheros de la web y su letra. Ninguna respuesta de la API | La web |
 | Copia del navegador | Las fotos de portada ya mostradas | El navegador, porque lo indica la API |
 
 Nada más: no se usa `localStorage`, `sessionStorage` ni `IndexedDB`.
 
 La copia de la aplicación no atiende ninguna dirección que empiece por `/api/`. Si lo hiciera, al abrir
 un PDF en otra pestaña aparecería la web en su lugar.
+
+La página se pide siempre al servidor, y la copia solo se usa si no contesta en 5 segundos. Así, al
+abrir la web después de instalar una versión nueva sale la nueva (AC-111), y sin servidor se ve el
+aviso de que no hay conexión en vez del error del navegador (AC-203). Se guarda una sola página para
+todas las direcciones: no queda apuntado qué coches o documentos se han visto.
 
 ## La foto de portada
 
@@ -165,6 +174,9 @@ form-action 'self'; base-uri 'none'; frame-ancestors 'none'
 - Siguen también las cabeceras que ya había. En nginx, añadir una en un apartado quita las heredadas:
   hay que repetirlas, y una prueba lo comprueba.
 
+- nginx comprime la página, el código y los estilos, pero nunca las respuestas de la API: comprimir
+  datos privados junto a algo que elige otro permite adivinarlos por el tamaño.
+
 ## Organización del código
 
 ```
@@ -188,6 +200,17 @@ Lo comprueba ESLint, como `import-linter` en el servidor.
 | `npm run test` | Pruebas de funciones y componentes |
 | `npm run e2e` | Recorridos completos, contra una instalación en marcha con datos inventados |
 | `npm run lint`, `typecheck` y `build` | Lo que ya hacían |
+
+Los recorridos se ajustan con variables de entorno:
+
+| Variable | Qué es |
+|---|---|
+| `E2E_BASE_URL` | La dirección de la web. Si falta, `http://127.0.0.1:8080` |
+| `E2E_USERNAME` y `E2E_PASSWORD` | Una cuenta `admin` de esa instalación, para crear talleres inventados |
+| `E2E_CHANNEL` | `chrome` usa el que ya está instalado |
+| `E2E_BROWSERS` | `all` añade Firefox y el motor de Safari, que pide `SESSION_COOKIE_SECURE=false` si no hay HTTPS |
+
+La CI los hace con Chrome, en tamaño de móvil y de ordenador.
 
 ## Eventos
 

@@ -1,0 +1,19 @@
+import styles from './Icon.module.css'
+
+const PATHS = {
+  back: 'M15 5l-7 7 7 7',
+  close: 'M6 6l12 12M18 6 6 18',
+  eye: 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 9.4a2.6 2.6 0 1 0 0 5.2 2.6 2.6 0 0 0 0-5.2z',
+  menu: 'M4 7h16M4 12h16M4 17h16',
+} as const
+
+export type IconName = keyof typeof PATHS
+
+/** Siempre acompaña a un texto o a un botón con nombre: no se anuncia por su cuenta. */
+export function Icon({ name }: { name: IconName }) {
+  return (
+    <svg className={styles.icon} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d={PATHS[name]} />
+    </svg>
+  )
+}

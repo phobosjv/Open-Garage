@@ -1,0 +1,11 @@
+.start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  align-content: center;
+  justify-items: start;
+  max-width: 26rem;
+  min-height: 80dvh;
+  margin: 0 auto;
+  padding: 1rem;
+}
