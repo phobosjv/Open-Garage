@@ -1,0 +1,758 @@
+<!doctype html>
+<!--
+  El manual de quien usa la aplicación: nada de administración ni de instalación. Con cada cambio que se
+  vea en la web, se actualiza aquí (DOCS-R003). El PDF sale con `npm run manual`, desde frontend/: hace
+  las capturas, numera el índice y lo deja en docs/manual/generado/.
+-->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Open Garage. Manual de uso</title>
+    <link rel="stylesheet" href="manual.css" />
+  </head>
+  <body>
+    <header class="portada">
+      <p class="llave">Open Garage</p>
+      <p class="titulo">Manual de uso</p>
+      <p id="edicion"></p>
+    </header>
+
+    <nav class="indice" aria-label="Índice">
+      <h2>Índice</h2>
+      <ol id="indice"></ol>
+      <p class="nota">
+        Los números amarillos de las capturas son los de la explicación que
+        tienen al lado. Los coches y los documentos que salen en ellas son
+        inventados.
+      </p>
+    </nav>
+
+    <section class="capitulo c1" id="que-es">
+      <h1>Qué es Open Garage</h1>
+      <p class="entrada">
+        Un sitio para guardar los manuales, esquemas y fotos de tus coches, y
+        encontrarlos en segundos cuando tienes las manos en el motor.
+      </p>
+      <p>
+        Se usa desde el navegador del móvil o del ordenador. No hay que instalar
+        nada, y no necesita internet: basta con estar en la red donde está
+        instalada.
+      </p>
+
+      <h2>Tu taller es solo tuyo</h2>
+      <p>
+        Cada cuenta pertenece a un taller. Lo que se guarda en él, sean coches,
+        documentos o anotaciones, solo lo ven las personas de ese taller. Los
+        demás no saben ni que existe.
+      </p>
+      <p>
+        La excepción son los documentos que alguien decide <b>compartir</b>.
+        Esos los ven todos los talleres. Está explicado en
+        <a href="#compartir">Compartir con otros talleres</a>.
+      </p>
+
+      <h2>Qué puede hacer cada persona</h2>
+      <p>
+        En cada taller hay al menos una persona <b>responsable</b>. Puede hacer
+        lo mismo que las demás, y también lo que no tiene vuelta atrás.
+      </p>
+      <table class="permisos">
+        <thead>
+          <tr>
+            <td></td>
+            <th scope="col">Cualquiera</th>
+            <th scope="col">Responsable</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Buscar, abrir y descargar documentos</th>
+            <td>Sí</td>
+            <td>Sí</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              Añadir coches y documentos, y corregir sus datos
+            </th>
+            <td>Sí</td>
+            <td>Sí</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              Archivar un coche o enviar un documento a la papelera
+            </th>
+            <td>Sí</td>
+            <td>Sí</td>
+          </tr>
+          <tr>
+            <th scope="row">Escribir anotaciones y corregir las propias</th>
+            <td>Sí</td>
+            <td>Sí</td>
+          </tr>
+          <tr>
+            <th scope="row">Borrar anotaciones</th>
+            <td>Las suyas</td>
+            <td>Todas</td>
+          </tr>
+          <tr>
+            <th scope="row">Compartir un documento y dejar de compartirlo</th>
+            <td>No</td>
+            <td>Sí</td>
+          </tr>
+          <tr>
+            <th scope="row">Eliminar un documento para siempre</th>
+            <td>No</td>
+            <td>Sí</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section class="capitulo c2" id="entrar">
+      <h1>Entrar</h1>
+      <div class="tarea">
+        <div>
+          <h2>La primera vez</h2>
+          <p>
+            Te habrán dado tres cosas: una dirección, un usuario y una
+            contraseña temporal.
+          </p>
+          <ol class="pasos">
+            <li>Abre la dirección en el navegador y escribe tu usuario.</li>
+            <li>Escribe la contraseña temporal, con sus guiones.</li>
+            <li>Si dudas de lo que has escrito, el ojo la enseña.</li>
+          </ol>
+          <p>
+            La contraseña temporal vale <b>7 días</b>. Si se pasa, pide otra.
+          </p>
+          <p>Guarda la dirección en favoritos: la usarás a menudo.</p>
+        </div>
+        <img
+          src="generado/capturas/entrar.png"
+          alt="La pantalla para entrar"
+          class="alta-7"
+        />
+      </div>
+      <aside class="ojo">
+        <h3>Si el navegador avisa de que la conexión no es privada</h3>
+        <p>
+          Pasa en algunas instalaciones, porque el certificado lo ha creado el
+          propio equipo. Mira que la dirección sea exactamente la que te han
+          dado. Si lo es, elige «Configuración avanzada» y continúa. Si no lo
+          es, no sigas. El aviso puede repetirse pasados unos días.
+        </p>
+      </aside>
+
+      <div class="tarea en-otra-hoja">
+        <div>
+          <h2>Elegir tu contraseña</h2>
+          <p>
+            Nada más entrar, te pide una tuya. Tiene que tener
+            <b>12 caracteres o más</b>, y no hacen falta símbolos ni mayúsculas.
+            Una frase larga es más segura y se recuerda mejor.
+          </p>
+          <p>
+            La sesión se queda abierta en ese dispositivo hasta que pasan 30
+            días sin usarla. En uno que no sea tuyo, sal al terminar:
+            <i>Menú</i>, <i>Salir</i>.
+          </p>
+        </div>
+        <img
+          src="generado/capturas/contrasena.png"
+          alt="La pantalla para elegir la contraseña"
+          class="alta-5"
+        />
+      </div>
+
+      <h2>Cambiarla más adelante</h2>
+      <p>
+        En <i>Menú</i>, <i>Cambiar la contraseña</i>. Al hacerlo se cierra tu
+        sesión en los demás dispositivos. Si has perdido el móvil, es lo primero
+        que conviene hacer.
+      </p>
+      <h2>Si la olvidas</h2>
+      <p>
+        Pide una nueva a la persona responsable de tu taller. Si la responsable
+        eres tú, a quien te dio el acceso. Nadie puede ver la que tenías, solo
+        ponerte otra.
+      </p>
+    </section>
+
+    <section class="capitulo c3" id="inicio">
+      <h1>El inicio</h1>
+      <div class="tarea">
+        <div>
+          <p>
+            Es lo primero que se ve al entrar, y desde aquí se llega a todo.
+          </p>
+          <ol class="pasos">
+            <li>
+              El menú: tus coches, explorar, la papelera, cambiar la contraseña
+              y salir. Arriba dice con qué cuenta has entrado.
+            </li>
+            <li>La caja para buscar documentos y coches.</li>
+            <li>Todos los documentos, ordenados por de qué tratan.</li>
+            <li>
+              Tus coches. Un toque abre la ficha de cada uno. «Todos» enseña la
+              lista completa.
+            </li>
+            <li>Para añadir otro coche.</li>
+            <li>
+              Para guardar un documento nuevo. Está siempre a mano, al pie.
+            </li>
+          </ol>
+        </div>
+        <img
+          src="generado/capturas/inicio.png"
+          alt="El inicio, con tres coches"
+        />
+      </div>
+      <h2>En un ordenador</h2>
+      <p>
+        Es lo mismo, con más sitio. Se ve oscura si tu dispositivo está en modo
+        oscuro.
+      </p>
+      <img
+        src="generado/capturas/inicio-ordenador.png"
+        alt="El inicio en un ordenador"
+        class="ancha"
+      />
+    </section>
+
+    <section class="capitulo c4" id="coches">
+      <h1>Tus coches</h1>
+      <div class="tarea">
+        <div>
+          <h2>Añadir un coche</h2>
+          <p>
+            En el inicio, <i>Añadir coche</i>. Solo hay dos datos obligatorios:
+          </p>
+          <ol class="pasos">
+            <li>
+              El <b>alias</b>: como lo llamáis en el taller, por ejemplo «Ibiza
+              rojo».
+            </li>
+            <li>El <b>modelo</b>, que se elige de una lista.</li>
+          </ol>
+          <p>
+            La matrícula, el VIN, el año, los kilómetros, el color y las notas
+            son opcionales. Se pueden poner más tarde.
+          </p>
+        </div>
+        <img
+          src="generado/capturas/coche-nuevo.png"
+          alt="El formulario para añadir un coche"
+          class="alta-7"
+        />
+      </div>
+
+      <div class="tarea">
+        <div>
+          <h2>Elegir el modelo</h2>
+          <ol class="pasos">
+            <li>Escribe la marca, el nombre o el código del motor.</li>
+            <li>Toca el que tenga el motor de tu coche.</li>
+          </ol>
+          <p>
+            Elige bien el motor: con él se sabe qué documentos sirven para ese
+            coche.
+          </p>
+          <p>
+            Si no está, pulsa <i>No está: crear modelo</i>. Los modelos son
+            comunes a todos los talleres, así que no pongas en ellos matrículas
+            ni datos de nadie.
+          </p>
+        </div>
+        <img
+          src="generado/capturas/modelo.png"
+          alt="La ventana para elegir el modelo"
+          class="alta-7"
+        />
+      </div>
+
+      <div class="tarea">
+        <div>
+          <h2>La ficha de un coche</h2>
+          <p>Reúne sus datos y todos los documentos que le sirven.</p>
+          <ol class="pasos">
+            <li>
+              Más opciones: corregir los datos, cambiar o quitar la foto, y
+              archivarlo.
+            </li>
+            <li>Busca solo entre los documentos que sirven para este coche.</li>
+          </ol>
+          <p>Debajo salen sus documentos, en grupos:</p>
+          <ul>
+            <li><b>De este coche:</b> los que se subieron para él.</li>
+            <li><b>De su modelo:</b> valen para todos los iguales.</li>
+            <li>
+              <b>Mismo modelo, otro motor:</b> pueden servir, pero compruébalo.
+            </li>
+            <li><b>General:</b> los que no son de ningún coche.</li>
+          </ul>
+        </div>
+        <img src="generado/capturas/coche.png" alt="La ficha del Ibiza rojo" />
+      </div>
+
+      <div class="tarea">
+        <div>
+          <h2>Ponerle foto</h2>
+          <p>
+            Toca <i>Poner foto</i> donde iría la foto. Puedes elegir una que ya
+            tengas o hacerla con la cámara.
+          </p>
+          <p>
+            Si no tiene la forma que hace falta, sale un marco: mueve la foto
+            con el dedo, amplía con dos dedos o con la barra, y pulsa
+            <i>Recortar</i>. Antes de guardar ves cómo queda.
+          </p>
+          <p>
+            Solo la ve tu taller. Se guarda más pequeña y sin el lugar donde se
+            hizo.
+          </p>
+        </div>
+        <img
+          src="generado/capturas/foto-encuadre.png"
+          alt="El marco para encuadrar la foto"
+          class="alta-7"
+        />
+      </div>
+
+      <h2>Archivar un coche</h2>
+      <p>
+        Si ya no lo tienes, archívalo en <i>Más opciones</i>. Deja de salir con
+        los demás y conserva sus datos, su foto y sus documentos. Está en
+        <i>Tus coches</i>, <i>Archivados</i>, y desde su ficha se recupera
+        cuando quieras.
+      </p>
+    </section>
+
+    <section class="capitulo c5" id="subir">
+      <h1>Subir documentos</h1>
+      <div class="tarea">
+        <div>
+          <h2>Elegir el fichero</h2>
+          <p>
+            Pulsa <i>Subir documento</i>, al pie del inicio o de la ficha de un
+            coche. Si lo haces desde la ficha, el coche ya viene elegido.
+          </p>
+          <p>
+            Puedes elegir un fichero o hacer una foto en ese momento: a una
+            etiqueta, a una página de un libro o a una pieza.
+          </p>
+          <p>
+            Se admiten <b>PDF</b>, <b>fotos</b> (JPG, PNG y WebP),
+            <b>texto</b> (TXT), <b>Word</b> (.docx) y <b>Excel</b> (.xlsx), sin
+            macros. El tamaño máximo sale en la misma pantalla.
+          </p>
+        </div>
+        <img
+          src="generado/capturas/subir.png"
+          alt="La pantalla para elegir un fichero"
+          class="alta-5"
+        />
+      </div>
+
+      <div class="tarea">
+        <div>
+          <h2>Decir qué es</h2>
+          <ol class="pasos">
+            <li>
+              El <b>título</b>. Sale del nombre del fichero; cámbialo si no se
+              entiende.
+            </li>
+            <li><b>Qué es</b>: un manual, un esquema, una guía, una foto…</li>
+            <li>
+              <b>De qué trata</b>: la categoría, como «Motor, Distribución».
+            </li>
+            <li>
+              <b>Para qué coche</b>. Elige <i>Añadir modelo</i> si vale para
+              todos los iguales. Si no eliges nada, es un documento general.
+            </li>
+          </ol>
+          <p>
+            Pulsa <i>Subir documento</i> y deja la página abierta hasta que
+            termine. Mientras tanto se puede cancelar.
+          </p>
+          <p>Lo que subes solo lo ve tu taller.</p>
+        </div>
+        <img
+          src="generado/capturas/subir-datos.png"
+          alt="El formulario con los datos de un documento"
+        />
+      </div>
+
+      <h2 class="en-otra-hoja">Qué pasa después</h2>
+      <p>
+        Puedes abrirlo en cuanto se sube. Mientras, la aplicación lee su texto,
+        también el de las fotos y las páginas escaneadas, para que luego lo
+        encuentres por lo que dice dentro. Un documento largo puede tardar
+        varios minutos, y no hace falta esperar con la página abierta.
+      </p>
+      <p>
+        Un Word o un Excel se convierte en PDF para poder verlo. Hasta que esté
+        listo, solo se puede descargar.
+      </p>
+      <h2>Si ya estaba</h2>
+      <p>
+        Si el taller ya tiene ese mismo fichero, o alguien lo comparte, te lo
+        dice y te lleva a él. Si habías elegido un coche, ofrece vincularlo. No
+        hace falta subirlo dos veces.
+      </p>
+    </section>
+
+    <section class="capitulo c6" id="encontrar">
+      <h1>Encontrar un documento</h1>
+      <div class="tarea">
+        <div>
+          <h2>Buscar</h2>
+          <ol class="pasos">
+            <li>Escribe una o varias palabras y pulsa la lupa.</li>
+            <li>Elige un coche para ver solo lo que le sirve.</li>
+            <li>
+              Enciende el interruptor para buscar también <b>dentro</b> de
+              ellos.
+            </li>
+            <li>Limita por tipo o por categoría.</li>
+            <li>Toca el número de página para abrir el documento por ella.</li>
+          </ol>
+          <p>
+            Busca los documentos que tienen todas las palabras. Dan igual las
+            mayúsculas, las tildes y el plural: «presion» encuentra «Presión».
+          </p>
+          <p>
+            Si ningún título las lleva, pero algún documento sí por dentro, te
+            lo dice y te los enseña con un toque.
+          </p>
+        </div>
+        <img
+          src="generado/capturas/buscar.png"
+          alt="Resultados al buscar «tensor» dentro de los documentos"
+        />
+      </div>
+
+      <div class="tarea">
+        <div>
+          <h2>Explorar</h2>
+          <p>
+            Para cuando no sabes qué palabra buscar, o quieres ver todo lo que
+            hay de un tema. Está en el inicio, en
+            <i>Explorar por categorías</i>, y en el menú.
+          </p>
+          <ol class="pasos">
+            <li>
+              Elige si quieres ver todos, los de tu taller o los compartidos.
+            </li>
+            <li>Toca una categoría. El número dice cuántos documentos hay.</li>
+          </ol>
+          <p>
+            Dentro salen sus subcategorías y, debajo, los documentos, del más
+            nuevo al más antiguo. Arriba está el camino recorrido, para volver.
+          </p>
+          <p><i>Buscar aquí</i> busca solo dentro de esa categoría.</p>
+        </div>
+        <img
+          src="generado/capturas/explorar.png"
+          alt="Las diez categorías principales"
+        />
+      </div>
+    </section>
+
+    <section class="capitulo c7" id="leer">
+      <h1>Abrir y leer</h1>
+      <div class="tarea">
+        <div>
+          <h2>La ficha de un documento</h2>
+          <ol class="pasos">
+            <li>
+              Corregir el título, el tipo, la categoría, la descripción y los
+              coches.
+            </li>
+            <li>Compartirlo o enviarlo a la papelera.</li>
+            <li>Abrirlo para leerlo aquí mismo.</li>
+            <li>Descargar el fichero original.</li>
+          </ol>
+          <p>
+            Más abajo ves para qué coches sirve, cuándo se subió,
+            <b>quién lo ve</b> y las anotaciones.
+          </p>
+          <p>
+            Un texto (TXT) se abre en otra pestaña. Un Word o un Excel, en su
+            versión en PDF.
+          </p>
+        </div>
+        <img
+          src="generado/capturas/documento.png"
+          alt="La ficha de un documento"
+          class="alta-7"
+        />
+      </div>
+
+      <h2>Corregir sus datos</h2>
+      <p>
+        El lápiz abre el mismo formulario que al subirlo, con un campo más para
+        la descripción. El fichero no se puede cambiar: si tienes una versión
+        mejor, súbela como otro documento.
+      </p>
+      <p>
+        Si lo comparte otro taller, no puedes cambiar sus datos, pero sí decir
+        para cuáles de tus coches sirve. El botón se llama
+        <i>Elegir mis coches</i>.
+      </p>
+      <h2>Si le falta algo</h2>
+      <p>
+        Encima de sus datos puede salir un aviso: que aún se está preparando,
+        que hay páginas que no se han podido leer o que tiene contraseña. Si se
+        puede arreglar, lleva un botón para volver a intentarlo.
+      </p>
+
+      <div class="tarea en-otra-hoja">
+        <div>
+          <h2>El visor</h2>
+          <p>Las páginas van seguidas: desliza para pasarlas.</p>
+          <ol class="pasos">
+            <li>Buscar dentro de este documento.</li>
+            <li>Las anotaciones, con cuántas hay.</li>
+            <li>
+              El índice, si el PDF lo tiene, descargar y abrir en otra pestaña.
+            </li>
+            <li>La página en la que estás. Tócala para escribir a cuál ir.</li>
+            <li>Ampliar. También con dos dedos o con dos toques seguidos.</li>
+          </ol>
+          <p>
+            Si llegas desde una búsqueda, se abre por la página encontrada y
+            marca las palabras en amarillo. En una página escaneada no puede
+            marcarlas, pero sí llevarte a ella.
+          </p>
+          <p>Para imprimir, ábrelo en otra pestaña.</p>
+        </div>
+        <img
+          src="generado/capturas/visor.png"
+          alt="Un documento abierto en el visor"
+        />
+      </div>
+
+      <div class="tarea">
+        <div>
+          <h2>Buscar en este documento</h2>
+          <p>
+            La lupa del visor enseña todas las páginas donde salen las palabras,
+            con un trozo de cada una. Un toque te lleva a ella.
+          </p>
+          <p>
+            Al volver a abrir la ventana, sigue por el último resultado que
+            tocaste. Así se van mirando uno a uno.
+          </p>
+        </div>
+        <img
+          src="generado/capturas/visor-buscar.png"
+          alt="Las páginas de un documento donde sale «tensor»"
+          class="alta-6"
+        />
+      </div>
+    </section>
+
+    <section class="capitulo c8" id="anotaciones">
+      <h1>Anotaciones</h1>
+      <div class="tarea">
+        <div>
+          <p class="entrada">
+            Lo que no pone el manual: la tuerca que se resiste, el truco que
+            funcionó, la pieza que hubo que cambiar.
+          </p>
+          <h2>Escribir una</h2>
+          <p>
+            Desde la ficha del documento o desde el visor,
+            <i>Añadir anotación</i>. En el visor ya trae la página que estás
+            viendo; puedes cambiarla o quitarla.
+          </p>
+          <p>
+            Si cierras la ventana a medias, lo escrito se queda. Puedes ir a
+            mirar otra página y seguir después.
+          </p>
+          <h2>Leerlas</h2>
+          <p>
+            Cada una dice quién la escribió y cuándo. Tocar su número de página
+            te lleva a ella. También salen al buscar dentro de los documentos.
+          </p>
+        </div>
+        <img
+          src="generado/capturas/anotaciones.png"
+          alt="Una anotación de la página 3"
+          class="alta-7"
+        />
+      </div>
+      <h2>Quién las ve y quién las cambia</h2>
+      <p>
+        Solo las ve tu taller, aunque el documento sea compartido. Cada persona
+        corrige y borra las suyas. La persona responsable puede borrar
+        cualquiera.
+      </p>
+      <aside class="ojo">
+        <h3>Borrar una anotación es definitivo</h3>
+        <p>No pasan por la papelera. Por eso se pregunta antes.</p>
+      </aside>
+    </section>
+
+    <section class="capitulo c9" id="compartir">
+      <h1>Compartir con otros talleres</h1>
+      <div class="tarea">
+        <div>
+          <p>
+            Un manual que te costó encontrar puede servir a los demás. Lo
+            comparte la persona
+            <b>responsable</b> del taller, documento a documento.
+          </p>
+          <h2>Compartir</h2>
+          <ol class="pasos sin-captura">
+            <li>
+              Abre la ficha del documento y pulsa <i>Más opciones</i>,
+              <i>Compartir</i>.
+            </li>
+            <li>
+              Lee lo que verán los demás: el título, el tipo, la categoría, los
+              modelos y la descripción.
+            </li>
+            <li>Si está bien, pulsa <i>Compartir</i>.</li>
+          </ol>
+          <p>Tus coches y tus anotaciones no se comparten nunca.</p>
+          <h2>Dejar de compartir</h2>
+          <p>
+            En el mismo sitio y cuando quieras. Los demás talleres dejan de
+            verlo, pero lo que ya hayan descargado no se puede retirar.
+          </p>
+        </div>
+        <img
+          src="generado/capturas/compartir.png"
+          alt="La pregunta antes de compartir, con lo que verán los demás"
+        />
+      </div>
+      <aside class="ojo">
+        <h3>Antes de compartir, míralo por dentro</h3>
+        <p>
+          No debe llevar matrículas, nombres ni teléfonos de nadie. Facturas y
+          presupuestos no se comparten. A una foto se le quita sola la
+          ubicación, pero lo que se ve en ella, no. Un PDF o un Word pueden
+          llevar el nombre de quien lo hizo.
+        </p>
+      </aside>
+      <h2>Los que comparten otros</h2>
+      <p>
+        Salen al buscar y al explorar, junto a los tuyos. Puedes abrirlos,
+        anotarlos y decir para cuáles de tus coches sirven. Si te interesa
+        conservar uno, descárgalo: su taller puede dejar de compartirlo.
+      </p>
+    </section>
+
+    <section class="capitulo c10" id="papelera">
+      <h1>La papelera</h1>
+      <div class="tarea">
+        <div>
+          <h2>Enviar un documento</h2>
+          <p>
+            En su ficha, <i>Más opciones</i>, <i>Enviar a la papelera</i>. Deja
+            de salir al buscar y en la ficha de sus coches. Si ha sido sin
+            querer, pulsa <i>Deshacer</i>.
+          </p>
+          <p>
+            Uno compartido hay que dejar de compartirlo antes. A la persona
+            responsable se le ofrece hacer las dos cosas a la vez.
+          </p>
+          <h2>Lo que hay en ella</h2>
+          <p>Está en el menú. No se vacía sola.</p>
+          <ol class="pasos">
+            <li>
+              Recuperar: vuelve a su sitio, con sus coches y sus anotaciones.
+            </li>
+            <li>
+              Eliminar para siempre. Solo le sale a la persona responsable.
+            </li>
+          </ol>
+        </div>
+        <img
+          src="generado/capturas/papelera.png"
+          alt="La papelera, con un documento"
+          class="alta-7"
+        />
+      </div>
+      <aside class="ojo">
+        <h3>Eliminar para siempre no se puede deshacer</h3>
+        <p>
+          Se pierden el fichero, sus anotaciones y sus vínculos con los coches.
+          Si alguna vez se compartió, otros talleres pueden haberlo usado.
+        </p>
+      </aside>
+    </section>
+
+    <section class="capitulo c11" id="problemas">
+      <h1>Si algo no va como esperas</h1>
+      <dl class="problemas">
+        <dt>No me deja entrar y dice que espere</dt>
+        <dd>
+          Tras cinco contraseñas equivocadas hay que esperar, primero un minuto
+          y después cada vez más, hasta 15. Usa el ojo para ver lo que escribes.
+        </dd>
+        <dt>Dice «No hay conexión con el servidor»</dt>
+        <dd>
+          Mira que el móvil esté en la red del taller y no con los datos. Si los
+          demás tampoco entran, avisa a quien te dio el acceso.
+        </dd>
+        <dt>Dice «Preparándolo» y no termina</dt>
+        <dd>
+          Los documentos se preparan de uno en uno. Uno escaneado de muchas
+          páginas puede tardar un buen rato, y los demás esperan detrás.
+          Mientras tanto se puede abrir.
+        </dd>
+        <dt>No encuentro algo que sé que está dentro</dt>
+        <dd>
+          Enciende <i>Buscar dentro de los documentos</i> y prueba con una sola
+          palabra. Mira también la ficha: si dice que hay páginas que no se han
+          podido leer, pulsa el botón para volver a intentarlo. En una foto
+          borrosa puede no conseguirlo.
+        </dd>
+        <dt>El PDF tiene contraseña</dt>
+        <dd>
+          Se guarda, pero no se puede buscar dentro. Sube una copia sin ella.
+        </dd>
+        <dt>No admite mi fichero</dt>
+        <dd>
+          Los Word y Excel antiguos (.doc y .xls) y los que llevan macros no
+          valen: guárdalos como .docx o .xlsx, o como PDF. Una foto en formato
+          HEIC, el de algunos iPhone, tampoco: expórtala como JPG.
+        </dd>
+        <dt>Un documento ha desaparecido</dt>
+        <dd>
+          Mira en la papelera. Si lo compartía otro taller, puede que haya
+          dejado de hacerlo; si vuelve a compartirlo, tus anotaciones
+          reaparecen.
+        </dd>
+      </dl>
+    </section>
+
+    <section class="capitulo c12" id="mas-adelante">
+      <h1>Lo que llegará más adelante</h1>
+      <p>
+        Open Garage sigue creciendo. Esto está previsto y todavía no se puede
+        hacer desde la aplicación:
+      </p>
+      <ul>
+        <li><b>Clientes:</b> apuntar de quién es cada coche y su teléfono.</li>
+        <li><b>Eliminar para siempre un coche</b> archivado.</li>
+        <li>
+          <b>Las cuentas de tu taller:</b> que la persona responsable las cree y
+          ponga contraseñas nuevas. Mientras tanto, se piden a quien te dio el
+          acceso.
+        </li>
+        <li><b>Códigos de avería</b> (OBD2), con su significado.</li>
+        <li>
+          <b>Usarla sin conexión</b> con el servidor, instalada en el móvil.
+        </li>
+      </ul>
+      <p>
+        También están apuntados, sin fecha, un libro de mantenimiento para cada
+        coche y rellenar la matrícula, el VIN y los datos del coche a partir de
+        una foto.
+      </p>
+    </section>
+  </body>
+</html>

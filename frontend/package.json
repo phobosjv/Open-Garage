@@ -15,6 +15,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "e2e": "playwright test --config e2e/playwright.config.ts",
+    "manual": "playwright test --config manual/playwright.config.ts",
     "api-types": "openapi-typescript ../backend/tests/contract/openapi.json --output src/lib/api-types.ts --root-types --root-types-no-schema-prefix"
   },
   "dependencies": {

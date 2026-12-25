@@ -122,6 +122,11 @@ E2E_BASE_URL=http://127.0.0.1:8080 E2E_CHANNEL=chrome \
 E2E_USERNAME=<administrador> E2E_PASSWORD=<contraseña> npm run e2e
 ```
 
+El manual de uso está en `docs/manual/`. `npm run manual`, con esas mismas variables, hace las capturas
+y deja el PDF en `docs/manual/generado/`. **También crea un taller inventado: nunca contra tu
+instalación.** Si solo cambia el texto, `npm run manual -- --project=pdf --no-deps` aprovecha las
+capturas que ya hay.
+
 La documentación interactiva de la API está en `http://localhost:8000/api/docs`, solo en
 desarrollo.
 

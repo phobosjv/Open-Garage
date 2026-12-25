@@ -1,0 +1,77 @@
+import type { APIRequestContext, Browser } from '@playwright/test'
+
+import { addDocument, waitUntilRead } from '../e2e/documents'
+import { addVehicle, findModel, succeed, type Account } from '../e2e/support'
+import { drawCar, drawGuide } from './dibujos'
+
+export const PASSWORD = 'una frase solo para el manual'
+
+/** Con el nombre pedido, o con un número detrás si esa instalación ya lo tiene. */
+export async function openWorkshop(admin: APIRequestContext): Promise<Account> {
+  for (let turn = 1; ; turn += 1) {
+    const mark = turn === 1 ? '' : ` ${turn}`
+    const username = `marta${mark.trim()}`
+    const workshop = `Taller de Marta${mark}`
+    const data = { name: workshop, owner_username: username }
+    const created = await admin.post('/api/v1/workshops', { data })
+    if (created.status() === 409) continue
+    const { temporary_password: password } = await (await succeed(Promise.resolve(created))).json()
+    return { username, password, workshop }
+  }
+}
+
+export async function choosePassword(own: APIRequestContext, { username, password }: Account) {
+  await succeed(own.post('/api/v1/sessions', { data: { username, password } }))
+  const change = { current_password: password, new_password: PASSWORD }
+  await succeed(own.put('/api/v1/accounts/me/password', { data: change }))
+}
+
+const GENERAL: readonly (readonly [title: string, kind: string, category: string])[] = [
+  ['Aceites y capacidades', 'datasheet', 'Aceites, líquidos y capacidades'],
+  ['Cuadro de luces', 'diagram', 'Esquemas eléctricos'],
+  ['Discos: medidas mínimas', 'datasheet', 'Discos y pastillas'],
+  ['Purgado del circuito', 'guide', 'Circuito hidráulico'],
+  ['Cambio de pastillas', 'guide', 'Discos y pastillas'],
+]
+
+/** Tres coches, uno sin foto, y sus documentos. Devuelve lo que necesitan las capturas. */
+export async function fillWorkshop(own: APIRequestContext, browser: Browser) {
+  const golf = await findModel(own, 'volkswagen golf iii')
+  await addVehicle(own, 'Golf gris', { model_id: golf.id })
+  const kangoo = await findModel(own, 'renault kangoo i')
+  const van = await addVehicle(own, 'Kangoo blanca', { model_id: kangoo.id })
+  const ibiza = await findModel(own, 'seat ibiza ii')
+  const data = { model_id: ibiza.id, plate: '0000 AAA', year: 1999, mileage_km: 187500 }
+  const car = await addVehicle(own, 'Ibiza rojo', { ...data, color: 'Rojo' })
+  await putPhoto(own, van.id, await drawCar(browser, { color: '#f3f5f6', shape: 'van' }))
+  await putPhoto(own, car.id, await drawCar(browser, { color: '#c0342b', shape: 'hatchback' }))
+
+  for (const [title, kind, category] of GENERAL) await addDocument(own, { title, kind, category })
+  const of = { models: [ibiza.id] }
+  await addDocument(own, {
+    title: 'Esquema de la bomba',
+    kind: 'diagram',
+    category: 'Motor',
+    ...of,
+  })
+  const guide = await addDocument(own, {
+    title: 'Cambio de la correa de distribución',
+    kind: 'guide',
+    category: 'Distribución',
+    vehicles: [car.id],
+    ...of,
+    description: 'La que seguimos con el Ibiza en primavera.',
+    file: await drawGuide(browser),
+  })
+  await waitUntilRead(own, guide.id)
+  const note = { text: 'La tuerca del tensor estaba muy dura. Usar la llave larga.', page: 3 }
+  await succeed(own.post(`/api/v1/documents/${guide.id}/annotations`, { data: note }))
+  return { carId: car.id, noPhotoAlias: 'Golf gris', guideId: guide.id }
+}
+
+async function putPhoto(own: APIRequestContext, id: string, { buffer, mimeType }: DrawnPhoto) {
+  const headers = { 'Content-Type': mimeType }
+  await succeed(own.put(`/api/v1/vehicles/${id}/photo`, { data: buffer, headers }))
+}
+
+type DrawnPhoto = Awaited<ReturnType<typeof drawCar>>

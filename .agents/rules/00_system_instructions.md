@@ -54,6 +54,18 @@ Nunca rellenes un hueco con una suposición no marcada como tal.
 
 Una petición = una unidad de trabajo. Tras cada incremento, espera revisión.
 
+## Manual de uso (`DOCS-R003`)
+
+Quien usa la aplicación tiene un manual en PDF, que sale de `docs/manual/`.
+
+- Un cambio en lo que una persona ve o hace en la web lo actualiza **en el mismo cambio**, y se vuelve a
+  generar el PDF con `npm run manual`.
+- Es para quien usa la aplicación en su taller. **No lleva nada de administración ni de instalación del
+  servidor**: eso va en otro documento, para quien administra.
+- Solo cuenta lo que ya funciona. Lo previsto va aparte, en el último capítulo.
+- Las capturas se hacen contra una instalación de prueba, con un taller inventado. Nunca contra la real.
+- No lleva la dirección de ninguna instalación, ni nombres, matrículas o cuentas de verdad.
+
 ## Reglas vivas (`PROC-R001`)
 
 Cuando se establezca una norma nueva durante el desarrollo:

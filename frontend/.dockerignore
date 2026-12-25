@@ -3,5 +3,6 @@ dist/
 *.tsbuildinfo
 .env
 e2e/
+manual/
 test-results/
 playwright-report/

@@ -1,0 +1,512 @@
+/*
+ * El manual va en A5, como los que se guardan en la guantera: se lee en el móvil y se imprime a dos
+ * páginas por hoja. Los colores y las letras son los de la aplicación (frontend/src/styles/global.css).
+ */
+
+@import "../../frontend/node_modules/@fontsource/barlow/latin-400.css";
+@import "../../frontend/node_modules/@fontsource/barlow/latin-600.css";
+@import "../../frontend/node_modules/@fontsource/barlow-semi-condensed/latin-600.css";
+@import "../../frontend/node_modules/@fontsource/barlow-semi-condensed/latin-700.css";
+
+:root {
+  --tinta: #16232d;
+  --gris: #4d5d68;
+  --linea: #c3ced4;
+  --chapa: #e4eaec;
+  --mono: #1d4e89;
+  --mono-suave: #d6e3f1;
+  --rotulador: #ffe14d;
+}
+
+/* La página. Cada capítulo lleva su número en el borde, a la altura que tiene en el índice. */
+
+@page {
+  size: A5;
+  margin: 18mm 15mm 16mm 14mm;
+
+  @bottom-left {
+    color: #4d5d68;
+    content: "Open Garage. Manual de uso";
+    font: 400 8pt "Barlow";
+  }
+
+  @bottom-right {
+    color: #4d5d68;
+    content: counter(page);
+    font: 600 9pt "Barlow";
+  }
+
+  @right-top {
+    width: 9mm;
+    height: 11mm;
+    margin-left: 6mm;
+    background: #1d4e89;
+    color: #fff;
+    font: 700 13pt "Barlow Semi Condensed";
+    text-align: center;
+    vertical-align: middle;
+  }
+}
+
+@page portada {
+  margin: 0;
+
+  @bottom-left {
+    content: none;
+  }
+
+  @bottom-right {
+    content: none;
+  }
+}
+
+/* Las líneas del índice llegan hasta el borde de la hoja. */
+@page indice {
+  margin-right: 0;
+
+  @bottom-right {
+    padding-right: 15mm;
+  }
+
+  @right-top {
+    content: none;
+  }
+}
+
+@page c1 {
+  @right-top {
+    content: "1";
+    margin-top: 14mm;
+  }
+}
+@page c2 {
+  @right-top {
+    content: "2";
+    margin-top: 26.5mm;
+  }
+}
+@page c3 {
+  @right-top {
+    content: "3";
+    margin-top: 39mm;
+  }
+}
+@page c4 {
+  @right-top {
+    content: "4";
+    margin-top: 51.5mm;
+  }
+}
+@page c5 {
+  @right-top {
+    content: "5";
+    margin-top: 64mm;
+  }
+}
+@page c6 {
+  @right-top {
+    content: "6";
+    margin-top: 76.5mm;
+  }
+}
+@page c7 {
+  @right-top {
+    content: "7";
+    margin-top: 89mm;
+  }
+}
+@page c8 {
+  @right-top {
+    content: "8";
+    margin-top: 101.5mm;
+  }
+}
+@page c9 {
+  @right-top {
+    content: "9";
+    margin-top: 114mm;
+  }
+}
+@page c10 {
+  @right-top {
+    content: "10";
+    margin-top: 126.5mm;
+  }
+}
+@page c11 {
+  @right-top {
+    content: "11";
+    margin-top: 139mm;
+  }
+}
+@page c12 {
+  @right-top {
+    content: "12";
+    margin-top: 151.5mm;
+  }
+}
+
+html {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+body {
+  margin: 0;
+  color: var(--tinta);
+  font:
+    400 9.25pt/1.42 "Barlow",
+    sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  break-after: avoid;
+  font-family: "Barlow Semi Condensed", "Barlow", sans-serif;
+  /* Con menos, las letras asoman de su línea y Chromium repite el título en el índice del PDF. */
+  line-height: 1.25;
+}
+
+h1 {
+  margin: 0 0 5mm;
+  font-size: 23pt;
+}
+
+h2 {
+  margin: 5.5mm 0 1.5mm;
+  font-size: 13pt;
+}
+
+h3 {
+  margin: 0 0 1mm;
+  font-size: 11pt;
+}
+
+p,
+ul,
+ol {
+  margin: 0 0 2.2mm;
+  orphans: 3;
+  widows: 3;
+}
+
+ul {
+  padding-left: 4.5mm;
+}
+
+li {
+  margin-bottom: 0.8mm;
+}
+
+b,
+i {
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* Lo que se pulsa, como en la aplicación. */
+i,
+a {
+  color: var(--mono);
+}
+
+a {
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.entrada {
+  font-size: 11.5pt;
+  line-height: 1.4;
+}
+
+/* La portada: la etiqueta de unas llaves, colgada de su cuerda. */
+
+.portada {
+  position: relative;
+  page: portada;
+  height: 210mm;
+  overflow: hidden;
+  background: var(--mono);
+  color: #fff;
+}
+
+.portada::before {
+  position: absolute;
+  top: 0;
+  left: 73.4mm;
+  width: 1.2mm;
+  height: 57mm;
+  background: var(--rotulador);
+  content: "";
+}
+
+.llave {
+  position: absolute;
+  top: 45mm;
+  left: 34mm;
+  width: 80mm;
+  margin: 0;
+  padding: 27mm 0 13mm;
+  border-radius: 7mm;
+  background: #fff;
+  color: var(--tinta);
+  font: 700 34pt/1 "Barlow Semi Condensed";
+  text-align: center;
+}
+
+/* El agujero, con su aro. */
+.llave::before {
+  position: absolute;
+  top: 7mm;
+  left: 34.5mm;
+  width: 11mm;
+  height: 11mm;
+  border-radius: 50%;
+  background: var(--mono);
+  box-shadow: 0 0 0 2mm #8c9aa3;
+  content: "";
+}
+
+.titulo,
+#edicion {
+  position: absolute;
+  left: 14mm;
+  margin: 0;
+}
+
+.titulo {
+  bottom: 28mm;
+  font: 700 27pt/1 "Barlow Semi Condensed";
+}
+
+#edicion {
+  bottom: 18mm;
+  font-size: 11pt;
+}
+
+/* El índice. Cada línea acaba en el borde, a la misma altura que los números de su capítulo. */
+
+.indice {
+  page: indice;
+}
+
+.indice h2 {
+  height: 14mm;
+  margin: 0;
+  font-size: 23pt;
+}
+
+.indice ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.indice li {
+  display: flex;
+  gap: 3mm;
+  align-items: center;
+  height: 11mm;
+  margin: 0 0 1.5mm;
+}
+
+.indice a {
+  flex: 1;
+  color: var(--tinta);
+  font: 600 13pt "Barlow Semi Condensed";
+}
+
+.indice .pagina {
+  color: var(--gris);
+}
+
+.indice .numero {
+  width: 9mm;
+  height: 11mm;
+  margin-left: 3mm;
+  background: var(--mono);
+  color: #fff;
+  font: 700 13pt/11mm "Barlow Semi Condensed";
+  text-align: center;
+}
+
+.nota {
+  width: 119mm;
+  margin-top: 3mm;
+  color: var(--gris);
+  font-size: 8.5pt;
+  line-height: 1.35;
+}
+
+.capitulo,
+.indice {
+  break-before: page;
+}
+
+.c1 {
+  page: c1;
+}
+.c2 {
+  page: c2;
+}
+.c3 {
+  page: c3;
+}
+.c4 {
+  page: c4;
+}
+.c5 {
+  page: c5;
+}
+.c6 {
+  page: c6;
+}
+.c7 {
+  page: c7;
+}
+.c8 {
+  page: c8;
+}
+.c9 {
+  page: c9;
+}
+.c10 {
+  page: c10;
+}
+.c11 {
+  page: c11;
+}
+.c12 {
+  page: c12;
+}
+
+/* Una explicación con su captura al lado. */
+
+.tarea {
+  display: grid;
+  grid-template-columns: 1fr 38mm;
+  gap: 6mm;
+  align-items: start;
+  margin-bottom: 5mm;
+  break-inside: avoid;
+}
+
+/* Para que no quede una hoja casi vacía. Si cambia el texto, hay que volver a mirarlo. */
+.en-otra-hoja {
+  break-before: page;
+}
+
+.tarea h2:first-child,
+.tarea p:first-child {
+  margin-top: 0;
+}
+
+img {
+  display: block;
+  width: 38mm;
+  border-radius: 2.5mm;
+  box-sizing: border-box;
+  border: 0.25mm solid var(--linea);
+  object-fit: cover;
+  object-position: top;
+}
+
+.alta-7 {
+  height: 62mm;
+}
+
+.alta-6 {
+  height: 52mm;
+}
+
+.alta-5 {
+  height: 42mm;
+}
+
+.ancha {
+  width: 100%;
+  margin: 3mm 0;
+}
+
+/* Los pasos llevan el mismo número, y del mismo color, que la captura. */
+
+.pasos {
+  padding: 0;
+  counter-reset: paso;
+  list-style: none;
+}
+
+.pasos li {
+  position: relative;
+  margin-bottom: 1.6mm;
+  padding-left: 7mm;
+  counter-increment: paso;
+}
+
+.pasos li::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  width: 5mm;
+  height: 5mm;
+  border: 0.3mm solid var(--tinta);
+  border-radius: 50%;
+  background: var(--rotulador);
+  content: counter(paso);
+  font: 600 8.5pt/4.3mm "Barlow";
+  text-align: center;
+}
+
+/* Sin captura que los señale, son solo un orden. */
+.sin-captura li::before {
+  background: none;
+}
+
+.ojo {
+  margin: 4mm 0;
+  padding: 3.5mm 4mm 2mm;
+  border-radius: 2.5mm;
+  background: var(--mono-suave);
+  break-inside: avoid;
+}
+
+table {
+  width: 100%;
+  margin: 3mm 0;
+  border-collapse: collapse;
+  break-inside: avoid;
+}
+
+th,
+td {
+  padding: 1.4mm 0;
+  border-bottom: 0.25mm solid var(--linea);
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  font-weight: 600;
+}
+
+tbody th {
+  padding-right: 4mm;
+  font-weight: 400;
+}
+
+th[scope="col"] {
+  width: 21mm;
+}
+
+.problemas dt {
+  break-after: avoid;
+  font: 600 11.5pt/1.25 "Barlow Semi Condensed";
+}
+
+.problemas dd {
+  margin: 0.8mm 0 4mm;
+  break-inside: avoid;
+}
