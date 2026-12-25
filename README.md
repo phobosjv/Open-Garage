@@ -156,6 +156,10 @@ porqué está en `docs/adr/0015-acceso-remoto-con-tailscale.md`.
 
 **No uses `tailscale funnel`**: abriría la aplicación a todo internet.
 
+Mientras no tengas Tailscale, puedes abrir la web a tu red local, cifrada con un certificado creado en
+el servidor. Cada navegador avisará la primera vez. Cuándo conviene y qué límites tiene está en
+`docs/adr/0022-entrar-desde-la-red-local.md`. No abras nunca ese puerto en el router.
+
 ---
 
 ## Comandos

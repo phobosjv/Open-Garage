@@ -279,7 +279,7 @@ tabla de cola.
 | `SEA-R006` | Lo que se busca no se guarda, no aparece en los registros y no va en la dirección de la página. |
 | `WEB-R003` | La web no pide nada a otros sitios: tampoco letras, iconos ni estadísticas. |
 | `WEB-R004` | Lo que escribe una persona o contiene un documento se muestra siempre como texto, nunca como código de la página. |
-| `FND-R006` | Solo se publica la web, y solo en el propio equipo. La API, el worker y Ollama no son accesibles desde la red. |
+| `FND-R006` | Solo se publica la web, y solo en el propio equipo. Quien administra la instalación puede abrirla también a su red local, siempre cifrada (ADR-0022). La API, el worker y Ollama no son accesibles desde la red. |
 | `DATA-R002` | El VIN, la matrícula y los datos de clientes son sensibles: no aparecen en logs ni en nombres de fichero. |
 | `DATA-R003` | Los ficheros se referencian con **ruta relativa** a `STORAGE_ROOT`, para poder mover el almacén a un disco externo sin migrar datos. |
 | `DATA-R004` | *Lineage*: todo texto indexado registra su origen (`native` / `ocr`), el motor, su versión y la fecha. |

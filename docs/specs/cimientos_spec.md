@@ -48,7 +48,7 @@ Situación antes de E1:
 | `FND-R003` | Si una migración falla, ni la API ni el worker arrancan, y la copia previa se conserva. La base de datos se queda como estaba antes de actualizar. |
 | `FND-R004` | Todo error sale con el formato de `API-R003`. Un error inesperado devuelve un identificador de petición, nunca el detalle interno. |
 | `FND-R005` | Los registros no incluyen los parámetros de la dirección, el cuerpo, las cookies ni las cabeceras de autenticación: una búsqueda puede contener una matrícula o un nombre. |
-| `FND-R006` | Solo se publica la web, y solo en el propio equipo. La API, el worker y Ollama no son accesibles desde la red. |
+| `FND-R006` | Solo se publica la web, y solo en el propio equipo. Quien administra la instalación puede abrirla también a su red local, siempre cifrada (ADR-0022). La API, el worker y Ollama no son accesibles desde la red. |
 | `FND-R007` | Las comprobaciones de estado no exigen sesión y no revelan rutas, versiones de dependencias ni errores internos. |
 
 ## Hallazgos en el código actual que E1 corrige
