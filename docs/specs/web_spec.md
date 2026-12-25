@@ -387,6 +387,17 @@ La segunda entrega:
   tanto, el nombre está en `frontend/src/lib/app-name.ts`.
 - **E12.** Que se pueda instalar y avise de que hay una versión nueva. Al instalarla, su icono y su
   nombre serán los que haya puesto el `admin`.
+- **Rellenar un coche con fotos.** Lo pidió el propietario el 2026-12-25. Falta su especificación, y
+  decidir cuándo se hace:
+  - El VIN y la matrícula se pueden leer de una foto hecha con el móvil. Si no se leen bien, se piden a
+    mano.
+  - Se puede subir una foto del permiso de circulación o de la ficha técnica. Con ella se rellenan los
+    datos del coche que estén vacíos, y nunca los que ya tienen algo.
+  - Ese permiso o esa ficha queda como documento del coche.
+
+  Lo que habrá que cuidar: lo leído se enseña para confirmarlo antes de guardarlo. Se lee en el propio
+  servidor, nunca fuera (`DATA-R011`). El permiso lleva el nombre y la dirección de una persona: no puede
+  acabar compartido con la comunidad ni en la ficha del cliente (`DATA-R013`, `CUS-R001`).
 
 ## Preguntas abiertas
 
