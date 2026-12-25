@@ -12,13 +12,15 @@ import { vehiclesApi, type Vehicle } from '../../lib/vehicles'
 import { UploadForm } from './UploadForm'
 
 export function UploadPage() {
-  const { vehicleId } = (useLocation().state ?? {}) as UploadLocationState
+  const { vehicleId, categoryId } = (useLocation().state ?? {}) as UploadLocationState
   const { loaded } = useLoad(
     useCallback((signal: AbortSignal) => loadWhatIsNeeded(vehicleId, signal), [vehicleId]),
   )
   return (
     <Page title="Subir documento" parent={vehicleId ? `/coches/${vehicleId}` : '/'}>
-      <Loaded from={loaded}>{(needed) => <UploadForm {...needed} />}</Loaded>
+      <Loaded from={loaded}>
+        {(needed) => <UploadForm {...needed} categoryId={categoryId} />}
+      </Loaded>
     </Page>
   )
 }

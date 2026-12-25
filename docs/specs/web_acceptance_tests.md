@@ -180,6 +180,7 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Entonces** su número suma los dos, salen sus subcategorías con los suyos, y debajo todos los
   documentos.
 - **Y** al entrar en la subcategoría salen solo los de ella, con el camino para volver.
+- **Y** «De quién» cambia los números y la lista, y sigue elegido al entrar en otra y al volver.
 
 ### AC-028 — Un cliente nuevo y su coche
 - **Dado** un coche sin cliente
@@ -341,7 +342,8 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 ### AC-126 — Categoría vacía
 - **Dado** una categoría sin documentos
 - **Cuando** se explora
-- **Entonces** sale igual, y al entrar dice que no hay ninguno y ofrece subir uno.
+- **Entonces** sale igual, y al entrar dice que no hay ninguno y ofrece subir uno, con ella ya elegida.
+- **Y** si se están viendo solo los compartidos, no lo ofrece.
 
 ### AC-127 — Anotación a medias
 - **Dado** una anotación sin guardar

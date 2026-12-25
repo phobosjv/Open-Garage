@@ -5,6 +5,8 @@ El taller sale siempre de la sesion (WKS-R002). Subirlos esta en `uploads.py`.
 
 from __future__ import annotations
 
+from collections import Counter
+from collections.abc import Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple
@@ -31,6 +33,12 @@ class OpenedFile(NamedTuple):
     source: Path | bytes
 
 
+class CategoryCount(NamedTuple):
+    category_id: str
+    # Con los de sus subcategorias.
+    total: int
+
+
 class Documents:
     def __init__(
         self,
@@ -54,6 +62,20 @@ class Documents:
             if category_id is not None:
                 filters = replace(filters, category_ids=store.branch.ids(category_id))
             return store.documents.list_page(actor.workshop_id, filters, page)
+
+    def count_by_category(
+        self, actor: Principal, filters: DocumentFilters, page: Page
+    ) -> PagedResult[CategoryCount]:
+        """Cada numero es el total de `list_page` con esa categoria y los mismos filtros."""
+        with self._read() as store:
+            counts = store.documents.count_by_category(actor.workshop_id, filters)
+            parents = store.branch.parents()
+        totals: Counter[str] = Counter()
+        for category_id, count in counts.items():
+            for each in _with_those_above(category_id, parents):
+                totals[each] += count
+        found = [CategoryCount(*each) for each in sorted(totals.items())]
+        return PagedResult(found[page.offset : page.offset + page.limit], len(found))
 
     def get(self, actor: Principal, document_id: str) -> Document:
         with self._read() as store:
@@ -149,3 +171,10 @@ def _of_own_workshop(store: DocumentsStore, actor: Principal, document_id: str) 
     document = visible_document(store, actor, document_id)
     document.ensure_belongs_to(actor.workshop_id)
     return document
+
+
+def _with_those_above(category_id: str, parents: Mapping[str, str | None]) -> Iterator[str]:
+    each: str | None = category_id
+    while each is not None:
+        yield each
+        each = parents[each]

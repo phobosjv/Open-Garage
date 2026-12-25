@@ -23,7 +23,10 @@ export function HomePage({ menu }: { menu: ReactNode }) {
   const hasVehicles = loaded.status === 'ready' && loaded.data.total > 0
   return (
     <Page title={workshop} tabTitle={APP_NAME} actions={menu} footer={<UploadLink />}>
-      <StartSearch label="Buscar documentos o coches" />
+      <div>
+        <StartSearch label="Buscar documentos o coches" />
+        <ButtonLink to="/explorar">Explorar por categorías</ButtonLink>
+      </div>
       <div className={styles.header}>
         <h2>Tus coches</h2>
         {hasVehicles && <ButtonLink to="/coches">Todos</ButtonLink>}

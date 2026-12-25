@@ -151,6 +151,11 @@ class SqlDocumentRepository:
         found = self._to_documents(workshop_id, self._db.scalars(query).all())
         return {document.id: document for document in found}
 
+    def count_by_category(self, workshop_id: str, filters: DocumentFilters) -> Mapping[str, int]:
+        row = DocumentRow
+        counts = sa.select(row.category_id, sa.func.count()).group_by(row.category_id)
+        return dict(self._db.execute(counts.where(*conditions(workshop_id, filters))).all())
+
     def find_same_file(self, workshop_id: str, content_hash: str) -> Document | None:
         query = sa.select(DocumentRow).join(StoredFileRow, StoredFileRow.id == DocumentRow.file_id)
         same = query.where(StoredFileRow.content_hash == content_hash)

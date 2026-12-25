@@ -38,6 +38,9 @@ class DocumentRepository(Protocol):
     def get_many(self, workshop_id: str, ids: Collection[str]) -> Mapping[str, Document]:
         """Solo los que ve el taller."""
 
+    def count_by_category(self, workshop_id: str, filters: DocumentFilters) -> Mapping[str, int]:
+        """Los de cada una, sin sumar los de sus subcategorias. La que no tiene no aparece."""
+
     def find_same_file(self, workshop_id: str, content_hash: str) -> Document | None:
         """Solo entre lo que ve el taller, y primero lo suyo (DOC-R008)."""
 
@@ -83,10 +86,13 @@ class SettingsRepository(Protocol):
 
 
 class CategoryBranch(Protocol):
-    """Una categoria y sus subcategorias. Son de `taxonomy`: aqui solo se filtra por ellas."""
+    """El arbol de categorias. Es de `taxonomy`: aqui solo se filtra y se cuenta por el."""
 
     def ids(self, category_id: str) -> Sequence[str]:
         """Vacio si no existe."""
+
+    def parents(self) -> Mapping[str, str | None]:
+        """De quien cuelga cada una. None en las principales."""
 
 
 class AuthorNames(Protocol):

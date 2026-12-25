@@ -17,7 +17,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
-from app.contexts.documents.application.documents import Documents
+from app.contexts.documents.application.documents import CategoryCount, Documents
 from app.contexts.documents.application.preparations import Preparations
 from app.contexts.documents.domain.document import (
     Document,
@@ -97,6 +97,11 @@ class DocumentResponse(BaseModel):
     is_trashed: bool
     preparation: PreparationResponse
     created_at: datetime
+
+
+class CategoryCountResponse(BaseModel):
+    category_id: str
+    total: int
 
 
 def describe_document(
@@ -206,6 +211,23 @@ def create_documents_router(documents: Documents, preparations: Preparations) ->
     _add_file(router, documents)
     _add_links(router, documents)
     return router
+
+
+def create_category_counts_router(documents: Documents) -> APIRouter:
+    router = APIRouter(prefix=f"{API_PREFIX}/category-document-counts", tags=[TAG])
+
+    @router.get("", summary="Cuántos documentos tiene cada categoría")
+    def count_by_category(
+        actor: _Anyone, page: RequestedPage, own: bool = False, shared: bool = False
+    ) -> CollectionResponse[CategoryCountResponse]:
+        filters = DocumentFilters(only_own=own, only_shared=shared)
+        return collection(documents.count_by_category(actor, filters, page), page, _describe_count)
+
+    return router
+
+
+def _describe_count(count: CategoryCount) -> CategoryCountResponse:
+    return CategoryCountResponse(category_id=count.category_id, total=count.total)
 
 
 def _add_file(router: APIRouter, documents: Documents) -> None:

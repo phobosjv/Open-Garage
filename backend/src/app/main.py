@@ -17,7 +17,10 @@ from app.contexts.customers.adapters.routes import (
     create_customers_router,
 )
 from app.contexts.documents.adapters.annotation_routes import create_annotations_router
-from app.contexts.documents.adapters.document_routes import create_documents_router
+from app.contexts.documents.adapters.document_routes import (
+    create_category_counts_router,
+    create_documents_router,
+)
 from app.contexts.documents.adapters.preparation_routes import create_preparation_router
 from app.contexts.documents.adapters.search_routes import (
     create_document_searches_router,
@@ -101,6 +104,7 @@ def _protected_routes(container: Container) -> APIRouter:
     router.include_router(create_customer_searches_router(container.customers))
     preparations = container.preparations
     router.include_router(create_documents_router(container.documents, preparations))
+    router.include_router(create_category_counts_router(container.documents))
     router.include_router(create_document_searches_router(container.searches, preparations))
     router.include_router(create_inner_searches_router(container.searches))
     router.include_router(create_uploads_router(container.uploads, preparations))

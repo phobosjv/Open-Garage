@@ -30,9 +30,9 @@ export interface EditDraft extends DocumentDraft {
   description: string
 }
 
-export function emptyUpload(vehicle: Vehicle | null): UploadDraft {
+export function emptyUpload(vehicle: Vehicle | null, category_id = ''): UploadDraft {
   const vehicles = vehicle ? [vehicle] : []
-  return { file: null, title: '', kind: '', category_id: '', vehicles, models: [] }
+  return { file: null, title: '', kind: '', category_id, vehicles, models: [] }
 }
 
 /** Con el fichero elegido y lo que se propone para él. Lo que ha escrito la persona no se toca. */

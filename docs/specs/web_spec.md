@@ -265,7 +265,10 @@ Solo le sale al responsable, en «Más opciones» de la ficha de un documento de
   subcategorías. Una vacía también sale.
 - Al entrar en una salen sus subcategorías y, debajo, todos sus documentos, del más reciente al más
   antiguo, con «Ver más». Arriba, el camino recorrido, para volver a cualquier punto.
-- **«De quién»** elige entre todos, los del taller y los compartidos. Los números cambian con ello.
+- **«De quién»** elige entre todos, los del taller y los compartidos. Los números cambian con ello. Sigue
+  elegido al entrar en otra categoría y al volver de un documento.
+- Si no hay ninguno, lo dice y ofrece subir uno, con esa categoría ya elegida. Si lo que no hay son
+  compartidos, solo lo dice: lo que se sube es privado del taller (`DOC-R005`).
 - **«Buscar aquí»** lleva a la búsqueda con esa categoría ya elegida como filtro.
 
 ### Clientes

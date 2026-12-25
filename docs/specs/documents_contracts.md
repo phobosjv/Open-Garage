@@ -329,6 +329,7 @@ class CategoryBranch(Protocol):
     """Una categoria y sus subcategorias, vistas desde fuera de `taxonomy`."""
 
     def ids(self, category_id: str) -> Sequence[str]: ...
+    def parents(self) -> Mapping[str, str | None]: ...  # De quien cuelga cada una
 
 
 class AuthorNames(Protocol):

@@ -22,6 +22,7 @@ function MenuDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title={username} onClose={onClose}>
       <ButtonLink to="/coches">Tus coches</ButtonLink>
+      <ButtonLink to="/explorar">Explorar</ButtonLink>
       <ButtonLink to="/papelera">Papelera</ButtonLink>
       <ButtonLink to="/cuenta/contrasena">Cambiar la contraseña</ButtonLink>
       <SignOutButton />

@@ -501,6 +501,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/category-document-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cuántos documentos tiene cada categoría */
+        get: operations["count_by_category_api_v1_category_document_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/document-searches": {
         parameters: {
             query?: never;
@@ -722,6 +739,13 @@ export interface components {
             /** Parent Id */
             parent_id?: string | null;
         };
+        /** CategoryCountResponse */
+        CategoryCountResponse: {
+            /** Category Id */
+            category_id: string;
+            /** Total */
+            total: number;
+        };
         /** CategoryResponse */
         CategoryResponse: {
             /** Id */
@@ -759,6 +783,17 @@ export interface components {
         CollectionResponse_BrandResponse_: {
             /** Items */
             items: components["schemas"]["BrandResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** CollectionResponse[CategoryCountResponse] */
+        CollectionResponse_CategoryCountResponse_: {
+            /** Items */
+            items: components["schemas"]["CategoryCountResponse"][];
             /** Total */
             total: number;
             /** Limit */
@@ -1377,10 +1412,12 @@ export type AnnotationChangeRequest = components['schemas']['AnnotationChangeReq
 export type AnnotationResponse = components['schemas']['AnnotationResponse'];
 export type BrandResponse = components['schemas']['BrandResponse'];
 export type CategoryChangeRequest = components['schemas']['CategoryChangeRequest'];
+export type CategoryCountResponse = components['schemas']['CategoryCountResponse'];
 export type CategoryResponse = components['schemas']['CategoryResponse'];
 export type CollectionResponseAccountResponse = components['schemas']['CollectionResponse_AccountResponse_'];
 export type CollectionResponseAnnotationResponse = components['schemas']['CollectionResponse_AnnotationResponse_'];
 export type CollectionResponseBrandResponse = components['schemas']['CollectionResponse_BrandResponse_'];
+export type CollectionResponseCategoryCountResponse = components['schemas']['CollectionResponse_CategoryCountResponse_'];
 export type CollectionResponseCategoryResponse = components['schemas']['CollectionResponse_CategoryResponse_'];
 export type CollectionResponseCustomerResponse = components['schemas']['CollectionResponse_CustomerResponse_'];
 export type CollectionResponseDocumentResponse = components['schemas']['CollectionResponse_DocumentResponse_'];
@@ -3022,6 +3059,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    count_by_category_api_v1_category_document_counts_get: {
+        parameters: {
+            query?: {
+                own?: boolean;
+                shared?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionResponse_CategoryCountResponse_"];
+                };
             };
             /** @description Error */
             default: {

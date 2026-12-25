@@ -103,6 +103,25 @@ def test_each_workshop_reads_its_own_and_what_is_shared(
         assert titles(documents, own.garage, TRASH) == [own.trashed.title]
 
 
+def test_counts_only_what_each_workshop_sees(
+    documents: DocumentsTransaction, shelves: tuple[Shelf, Shelf]
+) -> None:
+    """AC-218: ni el privado ni el de la papelera de otro taller suman (WKS-R006)."""
+    category = shelves[0].private.category_id
+    seen = {
+        ALL: 3,
+        TRASH: 1,
+        DocumentFilters(only_own=True): 2,
+        DocumentFilters(only_shared=True): 2,
+        DocumentFilters(only_own=True, only_shared=True): 1,
+    }
+    with documents() as store:
+        for shelf in shelves:
+            for filters, total in seen.items():
+                counts = store.documents.count_by_category(shelf.garage.id, filters)
+                assert counts == {category: total}
+
+
 def test_shared_document_does_not_say_whose_cars_use_it(
     documents: DocumentsTransaction, shelves: tuple[Shelf, Shelf]
 ) -> None:

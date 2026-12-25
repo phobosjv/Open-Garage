@@ -6,7 +6,7 @@ para que no se repita un nombre en el mismo lugar y para encontrar todo lo que c
 
 from __future__ import annotations
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import asdict
 
@@ -122,6 +122,9 @@ class SqlCategoryBranch:
             return []
         branch = sa.or_(CategoryRow.id == category_id, _is_below(path))
         return self._db.scalars(sa.select(CategoryRow.id).where(branch)).all()
+
+    def parents(self) -> Mapping[str, str | None]:
+        return dict(self._db.execute(sa.select(CategoryRow.id, CategoryRow.parent_id)).all())
 
 
 class SqlCategoryNames:

@@ -16,11 +16,16 @@ interface UploadFormProps {
   maxMb: number
   /** Si se viene de su ficha. */
   vehicle: Vehicle | null
+  /** Si se viene de explorarla. */
+  categoryId?: string
 }
 
 /** Primero el fichero, y después sus datos. */
-export function UploadForm({ categories, maxMb, vehicle }: UploadFormProps) {
-  const [initial] = useState(() => emptyUpload(vehicle))
+export function UploadForm({ categories, maxMb, vehicle, categoryId }: UploadFormProps) {
+  const [initial] = useState(() => {
+    const isKnown = categories.some(({ id }) => id === categoryId)
+    return emptyUpload(vehicle, isKnown ? categoryId : undefined)
+  })
   const [draft, setDraft] = useState(initial)
   const [problem, setProblem] = useState<ApiError | null>(null)
   /** Cada fichero que se elige tiene el suyo: lo que se dijo del anterior ya no cuenta. */

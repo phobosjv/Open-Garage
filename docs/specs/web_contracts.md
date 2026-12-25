@@ -72,6 +72,8 @@ Todas bajo `/api/v1`.
 - Una búsqueda nueva cancela la anterior: nunca se muestran resultados de otras palabras.
 - Los nombres de las categorías se piden una vez al abrir la pantalla. Si no llegan, los documentos se
   ven igual, sin ellos.
+- Al explorar, el árbol y los números se piden una vez, y no al pasar de una categoría a otra. Si los
+  números no llegan, lo dice y se puede explorar igual.
 - La ficha de un documento pendiente vuelve a preguntar cada 5 segundos durante el primer minuto y
   después cada 30, y solo mientras se está viendo.
 - Las listas largas se piden por páginas, con «Ver más»: 24 coches, 20 modelos o 20 documentos. El
@@ -199,8 +201,8 @@ Nada más: no se usa `localStorage`, `sessionStorage` ni `IndexedDB`.
 
 Las búsquedas viven en la memoria de la página mientras la sesión sigue abierta: lo que se buscó, lo que
 llegó y la altura a la que se estaba. En la entrada del historial solo va un número, para saber cuál es
-la suya (`WEB-R002`). Al subir un documento desde la ficha de un coche, en ella va el identificador de
-ese coche: así sigue elegido si se recarga la página.
+la suya (`WEB-R002`). Al subir un documento desde la ficha de un coche o desde una categoría, en ella va
+su identificador: así sigue elegido si se recarga la página. Al explorar va lo elegido en «De quién».
 
 La caja de búsqueda lleva `autocomplete="off"` y `spellcheck="false"`: sin ellos, el navegador apuntaría
 lo escrito para sugerirlo, o lo mandaría a su corrector.
