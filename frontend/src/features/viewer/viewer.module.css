@@ -1,9 +1,8 @@
-/* Con la letra muy grande no caben en una fila. */
+/* Los tres caben en un móvil pequeño, también con la letra al doble. */
 .actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.375rem;
-  justify-content: flex-end;
+  gap: 0.125rem;
+  margin-left: auto;
 }
 
 /* Lo que se desplaza. pdf.js pide que esté colocado así dentro de lo que lo contiene. */

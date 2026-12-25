@@ -7,6 +7,7 @@ import type {
   FoundDocumentResponse,
   MatchResponse,
 } from './api-types'
+import { documentPath } from './documents'
 import type { Page } from './use-pages'
 import type { Vehicle } from './vehicles'
 
@@ -85,7 +86,7 @@ export const searchApi = {
   },
   /** Dentro de un solo documento y en las anotaciones del taller, por orden de página. */
   async inside(documentId: string, text: string, slice: Slice, signal?: AbortSignal) {
-    const path = `/documents/${encodeURIComponent(documentId)}/searches`
+    const path = `${documentPath(documentId)}/searches`
     const options = { query: { ...slice }, body: { text }, signal }
     const { items, total } = await request<Page<MatchResponse>>('POST', path, options)
     const places = items.map((one, index) => ({ ...one, id: String(slice.offset + index) }))

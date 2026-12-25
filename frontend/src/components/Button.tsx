@@ -61,13 +61,18 @@ export function IconLink({ icon, label, to }: IconLinkProps) {
 interface IconButtonProps extends NativeProps {
   icon: IconName
   label: string
+  /** Cuántas cosas hay detrás. Sin ninguna, no se dice nada. */
+  count?: number
 }
 
 /** Un botón que solo muestra un dibujo. `label` es lo que anuncia un lector de pantalla. */
-export function IconButton({ icon, label, type = 'button', ...rest }: IconButtonProps) {
+export function IconButton(props: IconButtonProps) {
+  const { icon, label, count = 0, type = 'button', ...rest } = props
+  const name = count > 0 ? `${label}: ${count}` : label
   return (
-    <button type={type} className={styles.icon} aria-label={label} {...rest}>
+    <button type={type} className={styles.icon} aria-label={name} {...rest}>
       <Icon name={icon} />
+      {count > 0 && <span className={styles.count}>{count > 99 ? '99+' : count}</span>}
     </button>
   )
 }

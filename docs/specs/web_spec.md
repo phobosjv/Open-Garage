@@ -216,11 +216,15 @@ Muestra los PDF, los Word y Excel en su versión en PDF, y las fotos (ADR-0023).
 ### Anotaciones
 
 - Las mismas en la ficha y en el visor: el texto, la página si la tiene, quién la escribió y cuándo.
-- Una nueva escrita desde el visor ya trae la página que se está viendo. Se puede cambiar o quitar.
+- Una nueva escrita desde el visor ya trae la página que se está viendo. Se puede cambiar o quitar. En una
+  foto o un TXT no se pregunta: no tienen páginas.
 - Un toque en la página de una anotación lleva a ella.
 - Cada persona corrige las suyas. Borrar, las suyas, y el responsable, cualquiera (`DOC-R015`). Se
   pregunta antes: no hay papelera para ellas.
 - En un documento compartido se recuerda que solo las ve el taller (`DOC-R006`).
+- En el visor se escriben en una ventana. Al cerrarla, lo que esté a medias se conserva: se puede ir a mirar
+  otra página y seguir. Se pregunta al descartarlo y al salir del documento (`WEB-R006`).
+- Si alguien borra una mientras se corrige, se dice, y lo escrito se puede guardar como una nueva.
 
 ### Compartir
 
@@ -406,10 +410,6 @@ La segunda entrega:
   Lo que habrá que cuidar: lo leído se enseña para confirmarlo antes de guardarlo. Se lee en el propio
   servidor, nunca fuera (`DATA-R011`). El permiso lleva el nombre y la dirección de una persona: no puede
   acabar compartido con la comunidad ni en la ficha del cliente (`DATA-R013`, `CUS-R001`).
-
-## Preguntas abiertas
-
-- Ninguna.
 - **El libro de mantenimiento de cada coche.** Lo pidió el propietario el 2026-12-25. Es el registro de
   intervenciones que estaba previsto para la Fase 2. Falta su especificación, y decidir cuándo se hace:
   - En cada coche se apunta cada mantenimiento: a qué kilómetros, qué se le ha hecho y anotaciones.
@@ -417,3 +417,7 @@ La segunda entrega:
   Lo que ya está decidido: es privado del taller (ADR-0012). Lo que habrá que preguntar: qué más datos
   lleva, quién lo corrige y lo borra, si se le pueden unir facturas y fotos, y si los kilómetros del coche
   se ponen al día con él.
+
+## Preguntas abiertas
+
+- Ninguna.

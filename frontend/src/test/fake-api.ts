@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 
 import type { ErrorCode } from '../lib/api'
 import type {
+  AnnotationResponse,
   CategoryResponse,
   CustomerResponse,
   DocumentResponse,
@@ -23,6 +24,8 @@ export const HOME_VEHICLES = 'GET /vehicles?limit=11'
 /** Lo que le sirve a un coche, en su ficha. */
 export const SHEET_DOCUMENTS = 'POST /document-searches?limit=10&offset=0'
 export const CATEGORIES = 'GET /categories?limit=100&offset=0'
+/** Las anotaciones de `aDocument`, en su ficha y en el visor. */
+export const ANNOTATIONS = 'GET /documents/documento-1/annotations?limit=100&offset=0'
 export const UPLOAD = 'POST /documents'
 
 type Reply = Response | ((sent?: RequestInit) => Response | Promise<Response>)
@@ -35,6 +38,7 @@ export function fakeApi(replies: Record<string, Reply>) {
     [HOME_VEHICLES, aPage([])],
     [SHEET_DOCUMENTS, aPage([])],
     [CATEGORIES, aPage([])],
+    [ANNOTATIONS, aPage([])],
     ...Object.entries(replies),
   ])
 
@@ -216,6 +220,19 @@ export function aDocument(changes: Partial<DocumentResponse> = {}): DocumentResp
     is_trashed: false,
     preparation: aPreparation(),
     created_at: '2026-12-22T10:00:00Z',
+    ...changes,
+  }
+}
+
+export function anAnnotation(changes: Partial<AnnotationResponse> = {}): AnnotationResponse {
+  return {
+    id: 'anotacion-1',
+    page: null,
+    text: 'El par correcto es 90 Nm',
+    author: 'lola',
+    is_own: true,
+    created_at: '2026-12-22T10:00:00Z',
+    updated_at: null,
     ...changes,
   }
 }

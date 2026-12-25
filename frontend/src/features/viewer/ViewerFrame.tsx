@@ -6,11 +6,12 @@ import { FullScreenPage } from '../../components/Page'
 import type { ApiError } from '../../lib/api'
 import type { DocumentResponse } from '../../lib/api-types'
 import { sizeText } from '../../lib/documents'
+import { AnnotationsButton, type AnnotationsButtonProps } from './AnnotationsButton'
 import { DocumentLinks, MoreOptions, type MoreOptionsProps } from './MoreOptions'
 import type { Failure } from './use-pdf'
 import styles from './viewer.module.css'
 
-interface ViewerFrameProps extends MoreOptionsProps {
+interface ViewerFrameProps extends MoreOptionsProps, Pick<AnnotationsButtonProps, 'onPage'> {
   /** El botón de buscar, donde haya páginas. */
   search?: ReactNode
   footer: ReactNode
@@ -18,8 +19,10 @@ interface ViewerFrameProps extends MoreOptionsProps {
 }
 
 /** Lo que rodea a lo que se está viendo, sea un PDF o una foto. */
-export function ViewerFrame({ search, footer, children, ...options }: ViewerFrameProps) {
-  const { id, title } = options.document
+export function ViewerFrame(props: ViewerFrameProps) {
+  const { search, onPage, footer, children, ...options } = props
+  const { document, page } = options
+  const { id, title } = document
   return (
     <FullScreenPage
       title={title}
@@ -28,6 +31,7 @@ export function ViewerFrame({ search, footer, children, ...options }: ViewerFram
       actions={
         <div className={styles.actions}>
           {search}
+          <AnnotationsButton document={document} page={page} onPage={onPage} />
           <MoreOptions {...options} />
         </div>
       }

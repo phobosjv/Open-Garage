@@ -30,5 +30,5 @@ export function usePages<P extends Page<{ id: string }>>(
       setData({ ...next, items: [...items, ...fresh] })
     })
 
-  return { loaded, more: { isLoading: isSending, error, load: loadMore } }
+  return { loaded, setData, more: { isLoading: isSending, error, load: loadMore } }
 }

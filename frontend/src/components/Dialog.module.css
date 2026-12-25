@@ -1,6 +1,8 @@
 .dialog {
   width: min(28rem, 100% - 1.5rem);
   max-height: calc(100dvh - 1.5rem);
+  /* Al moverse con el teclado, lo elegido no queda detrás del título. */
+  scroll-padding-top: 4.5rem;
   padding: 0;
   border: 0;
   border-radius: 1rem;
@@ -19,10 +21,23 @@
   padding: 0.75rem 1rem 1.25rem;
 }
 
+/* Con mucho contenido, el botón de cerrar sigue a mano. Llega a los bordes para taparlo entero. */
 .header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   gap: 0.5rem;
   align-items: center;
   justify-content: space-between;
   min-height: 3rem;
+  margin: -0.75rem -1rem 0;
+  padding: 0.75rem 1rem 0;
+  background: var(--chapa);
+}
+
+/* Con la letra muy grande, un título largo no empuja fuera el botón de cerrar. */
+.header > h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }

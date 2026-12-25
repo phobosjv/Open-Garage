@@ -38,7 +38,7 @@ export const documentsApi = {
 }
 
 /** El identificador puede venir de la dirección de la página: no se usa sin codificar. */
-function documentPath(id: string): string {
+export function documentPath(id: string): string {
   return `/documents/${encodeURIComponent(id)}`
 }
 
@@ -84,6 +84,11 @@ export interface ViewerLocationState {
 export function viewerPath(document: Openable): string | null {
   if (document.file.format === 'txt' || shownFile(document) === null) return null
   return `/documentos/${encodeURIComponent(document.id)}/ver`
+}
+
+/** Una foto y un TXT son una sola cosa: nada habla de páginas. */
+export function hasPages(document: Pick<DocumentResponse, 'file'>): boolean {
+  return !isPhoto(document) && document.file.format !== 'txt'
 }
 
 export function isPhoto({ file }: Pick<DocumentResponse, 'file'>): boolean {

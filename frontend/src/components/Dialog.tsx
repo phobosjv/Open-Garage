@@ -33,6 +33,8 @@ export function Dialog({ title, onClose, isSticky = false, children }: DialogPro
       className={styles.dialog}
       aria-labelledby={titleId}
       onCancel={(event) => {
+        // Con una ventana encima de otra, la tecla Escape solo cierra la de arriba.
+        if (event.target !== dialog.current) return
         event.preventDefault()
         onClose?.()
       }}

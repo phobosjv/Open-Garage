@@ -45,6 +45,7 @@
 }
 
 .icon {
+  position: relative;
   display: grid;
   flex: none;
   place-items: center;
@@ -55,4 +56,19 @@
   border-radius: 0.75rem;
   background: none;
   color: inherit;
+}
+
+/* Encima de la esquina del dibujo. Es parte del botón: no se pulsa por su cuenta. */
+.count {
+  position: absolute;
+  top: 0.125rem;
+  right: 0.125rem;
+  min-width: 1.25rem;
+  padding: 0 0.3125rem;
+  border-radius: 0.625rem;
+  background: var(--mono);
+  color: var(--sobre-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.25rem;
 }

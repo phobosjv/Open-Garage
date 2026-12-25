@@ -16,6 +16,7 @@
 .file,
 .notice,
 .fits,
+.annotations,
 .data {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -154,8 +155,13 @@
   width: 100%;
 }
 
-.fits h2 {
+.fits h2,
+.annotations h2 {
   font-size: 1.125rem;
+}
+
+.annotations {
+  gap: 0.75rem;
 }
 
 .data {

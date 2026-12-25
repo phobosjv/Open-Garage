@@ -342,11 +342,13 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Dado** una anotación sin guardar
 - **Cuando** se cambia de página, falla al guardarla o termina la sesión
 - **Entonces** el texto sigue ahí. Al salir se pregunta antes.
+- **Y** en el visor también sigue ahí al cerrar la ventana y volver a abrirla.
 
 ### AC-128 — Algo que otra persona ha borrado
 - **Dado** una anotación, un cliente o un documento que alguien borra mientras se está viendo
 - **Cuando** se intenta corregir
 - **Entonces** se dice que ya no está, y no se pierde lo escrito.
+- **Y** si era una anotación, lo escrito se puede guardar como una nueva.
 
 ## Casos de error
 

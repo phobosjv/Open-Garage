@@ -18,6 +18,7 @@ export function PdfScreen({ document }: { document: DocumentResponse }) {
       document={document}
       page={page}
       chapters={chapters}
+      onPage={pdf === null ? undefined : goTo}
       onChapter={(chapter) => pdf?.goToChapter(chapter)}
       search={
         <SearchInside document={document} firstText={text} disabled={pdf === null} onGo={goTo} />
@@ -37,14 +38,7 @@ export function PdfScreen({ document }: { document: DocumentResponse }) {
       <p role="status" className={styles.tip}>
         {tip}
       </p>
-      <Progress
-        document={document}
-        isDrawn={isDrawn}
-        bytes={bytes}
-        failure={failure}
-        lost={lost}
-        onRetry={retry}
-      />
+      <Progress document={document} {...{ isDrawn, bytes, failure, lost }} onRetry={retry} />
     </ViewerFrame>
   )
 }

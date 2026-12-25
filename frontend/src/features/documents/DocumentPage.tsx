@@ -20,6 +20,7 @@ import { useSession } from '../../lib/session'
 import { useLoad } from '../../lib/use-load'
 import { useSending } from '../../lib/use-sending'
 import { canCorrect } from './document-draft'
+import { DocumentAnnotations } from './DocumentAnnotations'
 import { DocumentLinks } from './DocumentLinks'
 import styles from './documents.module.css'
 import { PreparationNotice } from './PreparationNotice'
@@ -67,6 +68,7 @@ function DocumentSheet({ document, onChange }: DocumentSheetProps) {
       {document.description !== null && <p className={styles.text}>{document.description}</p>}
       <DocumentLinks document={document} editPath={canChange ? null : editPath} />
       <FileData document={document} />
+      <DocumentAnnotations document={document} />
     </Page>
   )
 }

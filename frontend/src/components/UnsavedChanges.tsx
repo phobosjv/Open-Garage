@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { useBlocker } from 'react-router-dom'
+import { useBlocker, type BlockerFunction } from 'react-router-dom'
 
 import { useSession } from '../lib/session'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
+
+type Move = Parameters<BlockerFunction>[0]
 
 /**
  * Pregunta antes de salir de una pantalla con cambios (WEB-R009). `hasChanges` se consulta en ese
@@ -14,7 +16,7 @@ export function UnsavedChanges({ hasChanges }: { hasChanges: () => boolean }) {
   useEffect(() => {
     latest.current = hasChanges
   })
-  const blocker = useBlocker(useCallback(() => latest.current(), []))
+  const blocker = useBlocker(useCallback((move: Move) => isLeaving(move) && latest.current(), []))
   const isOpen = useSession().state.status === 'open'
 
   useEffect(() => {
@@ -39,4 +41,9 @@ export function UnsavedChanges({ hasChanges }: { hasChanges: () => boolean }) {
       </Button>
     </Dialog>
   )
+}
+
+/** Apuntar algo en el historial, como la página que se está viendo, no es irse a otra pantalla. */
+function isLeaving({ historyAction, currentLocation, nextLocation }: Move): boolean {
+  return historyAction !== 'REPLACE' || currentLocation.pathname !== nextLocation.pathname
 }

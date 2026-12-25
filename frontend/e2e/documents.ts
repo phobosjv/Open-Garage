@@ -176,7 +176,7 @@ export async function recordProgress(page: Page): Promise<() => Promise<string[]
 export async function whatOpens(page: Page, name = 'Abrir') {
   const opened = page
     .context()
-    .waitForEvent('response', (response) => response.url().includes('/documents/'))
+    .waitForEvent('response', (response) => /\/(file|pdf)(\?|$)/.test(response.url()))
   await page.getByRole('link', { name, exact: true }).click()
   const response = await opened
   return { status: response.status(), type: response.headers()['content-type'] }
