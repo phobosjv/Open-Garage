@@ -29,8 +29,7 @@
 
 .region,
 .groups,
-.group,
-.growing {
+.group {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
@@ -61,10 +60,6 @@
 
 .group h2 {
   font-size: 1.125rem;
-}
-
-.growing {
-  gap: 1.25rem;
 }
 
 .header {

@@ -3,9 +3,9 @@ import { useState } from 'react'
 import { Button, IconButton } from '../../components/Button'
 import { KeyTag } from '../../components/KeyTag'
 import { Switch } from '../../components/Switch'
+import { VehiclePicker } from '../../components/VehiclePicker'
 import type { Criteria } from '../../lib/search'
 import styles from './search.module.css'
-import { VehiclePicker } from './VehiclePicker'
 
 interface SearchOptionsProps {
   criteria: Criteria

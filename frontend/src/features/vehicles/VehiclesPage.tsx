@@ -1,13 +1,12 @@
 import { useCallback } from 'react'
 
-import { Button, ButtonLink } from '../../components/Button'
-import { ErrorNotice } from '../../components/ErrorNotice'
+import { ButtonLink } from '../../components/Button'
+import { Growing } from '../../components/Growing'
 import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
 import { VehicleGrid } from '../../components/VehicleCard'
-import { useGrowingList } from '../../lib/use-growing-list'
 import { usePages } from '../../lib/use-pages'
-import { vehiclesApi, type Vehicle } from '../../lib/vehicles'
+import { vehiclesApi } from '../../lib/vehicles'
 import styles from './vehicles.module.css'
 
 const PAGE_SIZE = 24
@@ -42,26 +41,15 @@ function VehicleList({ archived, emptyText }: { archived: boolean; emptyText: st
   )
   return (
     <Loaded from={loaded}>
-      {({ items, total }) => (
-        <>
-          {total === 0 ? <p>{emptyText}</p> : <GrowingGrid vehicles={items} />}
-          {more.error && <ErrorNotice error={more.error} />}
-          {items.length < total && (
-            <Button look="second" disabled={more.isLoading} onClick={() => void more.load()}>
-              Ver más
-            </Button>
-          )}
-        </>
-      )}
+      {(page) =>
+        page.total === 0 ? (
+          <p>{emptyText}</p>
+        ) : (
+          <Growing page={page} more={more}>
+            <VehicleGrid vehicles={page.items} />
+          </Growing>
+        )
+      }
     </Loaded>
-  )
-}
-
-function GrowingGrid({ vehicles }: { vehicles: readonly Vehicle[] }) {
-  const box = useGrowingList(vehicles.length)
-  return (
-    <div ref={box}>
-      <VehicleGrid vehicles={vehicles} />
-    </div>
   )
 }

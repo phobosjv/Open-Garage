@@ -11,7 +11,7 @@ export function useGrowingList<Box extends HTMLElement = HTMLDivElement>(length:
     const firstNew = box.current?.querySelectorAll<HTMLElement>('li')[shown.current]
     if (length > shown.current && firstNew) {
       // El último enlace de un coche es el de su ficha: antes puede ir el de poner la foto.
-      const target = firstNew.querySelector<HTMLElement>('a:last-child') ?? firstNew
+      const target = firstNew.querySelector<HTMLElement>('a:last-child, button') ?? firstNew
       if (target === firstNew) firstNew.tabIndex = -1
       target.focus()
     }

@@ -1,11 +1,11 @@
 import { useCallback } from 'react'
 
-import { Dialog } from '../../components/Dialog'
-import { Loaded } from '../../components/Loaded'
-import { VehicleRows } from '../../components/VehicleRow'
-import { usePages } from '../../lib/use-pages'
-import { vehiclesApi, type Vehicle } from '../../lib/vehicles'
-import { Growing } from './Results'
+import { usePages } from '../lib/use-pages'
+import { vehiclesApi, type Vehicle } from '../lib/vehicles'
+import { Dialog } from './Dialog'
+import { Growing } from './Growing'
+import { Loaded } from './Loaded'
+import { VehicleRows } from './VehicleRow'
 
 const PAGE_SIZE = 24
 
@@ -14,7 +14,7 @@ interface VehiclePickerProps {
   onClose: () => void
 }
 
-/** Los coches del taller, para buscar solo lo que le sirve a uno. */
+/** Los coches del taller, para elegir uno sin salir de la pantalla. */
 export function VehiclePicker({ onPick, onClose }: VehiclePickerProps) {
   const { loaded, more } = usePages(
     useCallback(

@@ -3,10 +3,10 @@ import { useState, type ReactNode } from 'react'
 import { Button, IconButton } from '../../components/Button'
 import { DocumentList } from '../../components/DocumentList'
 import { ErrorNotice } from '../../components/ErrorNotice'
+import { Growing, type More } from '../../components/Growing'
 import { Icon } from '../../components/Icon'
 import { Loaded } from '../../components/Loaded'
 import { VehicleRows } from '../../components/VehicleRow'
-import type { ApiError } from '../../lib/api'
 import { categoryPath, type Category } from '../../lib/categories'
 import { DOCUMENT_KIND_NAMES } from '../../lib/documents'
 import {
@@ -18,7 +18,6 @@ import {
   type Customer,
   type DocumentPage,
 } from '../../lib/search'
-import { useGrowingList } from '../../lib/use-growing-list'
 import type { Load } from '../../lib/use-load'
 import type { Page } from '../../lib/use-pages'
 import { FilterDialog } from './FilterDialog'
@@ -99,12 +98,6 @@ function Summary({ criteria, results }: { criteria: Criteria; results: Results }
   )
 }
 
-interface More {
-  isLoading: boolean
-  error: ApiError | null
-  load: () => Promise<void>
-}
-
 interface WorkshopGroupProps<T> {
   names: Names
   loaded: Load<Page<T>>
@@ -132,32 +125,6 @@ function WorkshopGroup<T>({ names, loaded, more, children }: WorkshopGroupProps<
         {children(items)}
       </Growing>
     </section>
-  )
-}
-
-interface GrowingProps {
-  page: Page<unknown>
-  more: More
-  label?: string
-  children: ReactNode
-}
-
-/** Una lista y, si faltan por ver, el botón que los trae. */
-export function Growing({ page, more, label = 'Ver más', children }: GrowingProps) {
-  const { items, total } = page
-  const box = useGrowingList(items.length)
-  return (
-    <>
-      <div ref={box} className={styles.growing}>
-        {children}
-      </div>
-      {more.error && <ErrorNotice error={more.error} />}
-      {items.length < total && (
-        <Button look="second" disabled={more.isLoading} onClick={() => void more.load()}>
-          {label}
-        </Button>
-      )}
-    </>
   )
 }
 
