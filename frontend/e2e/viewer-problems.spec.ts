@@ -112,6 +112,7 @@ test('AC-211: si termina la sesión, se vuelve a entrar y sigue por la misma pá
 }) => {
   await openViewer(page, account, await addHeavyBook(own))
   await expect(sheet(page, 1)).toContainText('Hoja 1, inventada')
+  await page.waitForTimeout(1000) // si aún pide algo de la primera página, se adelantaría la ventana
   await page.context().clearCookies()
   await goTo(page, 20)
   const dialog = page.getByRole('dialog', { name: 'Tu sesión ha terminado' })
