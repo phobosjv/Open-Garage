@@ -410,3 +410,10 @@ La segunda entrega:
 ## Preguntas abiertas
 
 - Ninguna.
+- **El libro de mantenimiento de cada coche.** Lo pidió el propietario el 2026-12-25. Es el registro de
+  intervenciones que estaba previsto para la Fase 2. Falta su especificación, y decidir cuándo se hace:
+  - En cada coche se apunta cada mantenimiento: a qué kilómetros, qué se le ha hecho y anotaciones.
+
+  Lo que ya está decidido: es privado del taller (ADR-0012). Lo que habrá que preguntar: qué más datos
+  lleva, quién lo corrige y lo borra, si se le pueden unir facturas y fotos, y si los kilómetros del coche
+  se ponen al día con él.
