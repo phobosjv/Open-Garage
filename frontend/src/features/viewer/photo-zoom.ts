@@ -50,7 +50,8 @@ export class PhotoZoom implements Zoomable {
     const { naturalWidth, naturalHeight, style } = this.photo
     // Una foto pequeña no se amplía sola: saldría borrosa.
     const whole = Math.min(offsetWidth / naturalWidth, offsetHeight / naturalHeight, 1)
-    style.width = `${naturalWidth * whole * this.zoom}px`
+    // Hacia abajo: con decimales, al redondear el alto asoma una centésima de píxel.
+    style.width = `${Math.floor(naturalWidth * whole) * this.zoom}px`
   }
 
   private center(): Point {
