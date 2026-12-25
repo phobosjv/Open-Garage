@@ -259,7 +259,7 @@ test('AC-110: salir con un fichero elegido pregunta antes, y corta el envío', a
   expect(api.lastUpload()?.isAborted).toBe(false)
   await user.click(within(dialog).getByRole('button', { name: /^Salir/ }))
   await waitFor(() => expect(path()).toBe('/'))
-  expect(api.lastUpload()?.isAborted).toBe(true)
+  await waitFor(() => expect(api.lastUpload()?.isAborted).toBe(true))
 })
 
 test('AC-203: sin conexión, lo escrito sigue ahí y se puede repetir', async () => {
