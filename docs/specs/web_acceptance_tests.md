@@ -136,6 +136,11 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Cuando** se busca en el visor
 - **Entonces** salen las seis, en orden, cada una con su trozo, y un toque lleva a ella.
 - **Y** si se llega desde una búsqueda, la caja ya trae sus palabras.
+- **Y** al buscar otra cosa, lo que está en amarillo cambia y queda a la vista, aunque la página esté
+  ampliada.
+- **Y** si se pasa a otra página antes de que llegue la del resultado, no se vuelve a ella.
+- **Y** al volver a abrir la ventana sigue lo buscado, por el último resultado tocado.
+- **Y** si el texto no se ha leído entero, se avisa de que puede estar en más páginas.
 
 ### AC-022 — Ver una foto
 - **Dado** una foto subida como documento

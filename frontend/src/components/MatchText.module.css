@@ -1,0 +1,56 @@
+.match {
+  display: flex;
+  gap: 0.75rem;
+  align-items: start;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+  line-height: 1.42;
+}
+
+.match mark {
+  padding: 0 0.125rem;
+  border-radius: 0.125rem;
+  background: var(--rotulador);
+  color: var(--sobre-rotulador);
+  font-weight: 600;
+}
+
+.page {
+  flex: none;
+  min-width: 2.75rem;
+  color: var(--gris);
+  font-size: 0.8125rem;
+  line-height: 1.1;
+  text-align: right;
+}
+
+.page b {
+  display: block;
+  color: var(--tinta);
+  font: 700 1.5625rem/1 var(--letra-titulos);
+}
+
+.source {
+  color: var(--gris);
+}
+
+/* El número se puede pulsar: lleva a esa página. */
+.match:is(a, button) .page b {
+  color: var(--mono);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.12em;
+}

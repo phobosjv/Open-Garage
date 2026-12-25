@@ -154,7 +154,7 @@ export class Pdf implements Zoomable {
       removePageBorders: true,
     })
     this.links.setViewer(this.viewer)
-    this.marks = new Marks(box, options.words, options.page)
+    this.marks = new Marks(box)
     this.isReady = this.show(eventBus)
     this.followSize()
     signal.addEventListener('abort', () => this.close())
@@ -166,8 +166,16 @@ export class Pdf implements Zoomable {
 
   /** Va a esa página. Si no existe, a la última, y devuelve `false`. */
   goTo(page: number): boolean {
+    this.marks.target = null
     this.viewer.currentPageNumber = Math.min(Math.max(page, 1), this.pages)
     return page <= this.pages
+  }
+
+  /** Va a esa página y marca en ella, y en las demás, estas palabras. */
+  goToFound(page: number, words: readonly string[]): boolean {
+    const exists = this.goTo(page)
+    this.marks.change(words, this.viewer.currentPageNumber)
+    return exists
   }
 
   async chapters(): Promise<Chapter[]> {
@@ -176,7 +184,9 @@ export class Pdf implements Zoomable {
   }
 
   goToChapter({ target }: Chapter) {
-    if (target !== null) void this.links.goToDestination(target)
+    if (target === null) return
+    this.marks.target = null
+    void this.links.goToDestination(target)
   }
 
   zoomBy(factor: number, around?: Point) {
@@ -206,7 +216,7 @@ export class Pdf implements Zoomable {
   }
 
   private show(events: EventBus): Promise<void> {
-    const { page, onPage, onDrawn, onBrokenPage } = this.options
+    const { page, words, onPage, onDrawn, onBrokenPage } = this.options
     events.on('pagechanging', ({ pageNumber }: PageEvent) => onPage(pageNumber))
     events.on('pagerendered', ({ pageNumber, error }: PageEvent) => {
       if (error) onBrokenPage(pageNumber)
@@ -219,7 +229,7 @@ export class Pdf implements Zoomable {
       events.on('pagesinit', () => {
         this.namePages()
         this.fit()
-        this.goTo(page)
+        this.goToFound(page, words)
         resolve()
       })
       this.viewer.setDocument(this.document)
@@ -278,25 +288,34 @@ function flatten(outline: Outline, level = 0): Chapter[] {
 /** Las palabras en amarillo. Un navegador que no sepa hacerlo las deja sin marcar. */
 class Marks {
   private readonly highlight = 'highlights' in CSS ? new Highlight() : null
-  private readonly found = new Map<number, Range[]>()
-  private isFirstTime = true
+  private readonly pages = new Map<number, { root: HTMLElement; found: Range[] }>()
+  private words: readonly string[] = []
+  /** La página a la que se acaba de ir por lo encontrado: lo primero que haya en ella tiene que verse. */
+  target: number | null = null
 
-  constructor(
-    private readonly box: HTMLElement,
-    private readonly words: readonly string[],
-    private readonly firstPage: number,
-  ) {
+  constructor(private readonly box: HTMLElement) {
     if (this.highlight) CSS.highlights.set('found', this.highlight)
   }
 
   mark(page: number, root: HTMLElement) {
-    for (const old of this.found.get(page) ?? []) this.highlight?.delete(old)
+    this.unmark(page)
     const found = findWords(root, this.words)
     for (const one of found) this.highlight?.add(one)
-    this.found.set(page, found)
-    if (page === this.firstPage && this.isFirstTime) {
-      this.isFirstTime = false
+    this.pages.set(page, { root, found })
+    if (page === this.target) {
+      this.target = null
       if (found[0]) this.reveal(found[0])
+    }
+  }
+
+  change(words: readonly string[], target: number) {
+    this.words = words
+    this.target = target
+    // Sobre una copia: al marcarlas de nuevo cambian de sitio, y no se acabaría nunca.
+    for (const [page, { root }] of [...this.pages]) {
+      // Las que no se ven, o se están volviendo a dibujar, se marcarán cuando vuelvan.
+      if (root.isConnected && !root.hidden) this.mark(page, root)
+      else this.unmark(page)
     }
   }
 
@@ -304,10 +323,18 @@ class Marks {
     CSS.highlights?.delete('found')
   }
 
-  /** En una pantalla ancha la página no cabe entera, y lo encontrado puede quedar más abajo. */
+  private unmark(page: number) {
+    for (const old of this.pages.get(page)?.found ?? []) this.highlight?.delete(old)
+    this.pages.delete(page)
+  }
+
+  /** En una pantalla ancha, o ampliada, la página no cabe entera y lo encontrado puede quedar fuera. */
   private reveal(one: Range) {
-    const { bottom } = one.getBoundingClientRect()
+    const { left, right, bottom } = one.getBoundingClientRect()
     const box = this.box.getBoundingClientRect()
     if (bottom > box.bottom) this.box.scrollTop += bottom - box.top - (box.height * 2) / 3
+    if (left < box.left || right > box.right) {
+      this.box.scrollLeft += (left + right - box.left - box.right) / 2
+    }
   }
 }

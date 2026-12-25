@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from app.contexts.documents.domain.document import DocumentKind
-from app.contexts.documents.domain.search import FoundDocument
+from app.contexts.documents.domain.search import FoundDocument, Match
 from app.shared.pagination import Page, PagedResult
 from app.shared.search import SearchWord
 
@@ -59,6 +59,11 @@ class DocumentSearch(Protocol):
         self, workshop_id: str, query: DocumentQuery, page: Page
     ) -> PagedResult[FoundDocument]:
         """Con el mismo filtro que la lista: lo suyo y lo compartido (WKS-R006)."""
+
+    def find_inside(
+        self, workshop_id: str, document_id: str, words: Sequence[KnownWord], page: Page
+    ) -> PagedResult[Match]:
+        """En uno solo, todos los sitios y por orden de pagina. Nada si no lo encontraria `find`."""
 
     def rebuild_index(self) -> None:
         """Desde lo guardado, aunque el indice este estropeado (DATA-R010)."""

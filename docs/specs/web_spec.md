@@ -204,6 +204,10 @@ Muestra los PDF, los Word y Excel en su versión en PDF, y las fotos (ADR-0023).
 - **«Buscar en este documento»** enseña todas las páginas y anotaciones que llevan las palabras, en orden y
   con un trozo de cada una. Un toque lleva a ella. Encuentra también lo que se ha leído con OCR. Si se
   viene de una búsqueda, ya trae sus palabras.
+- Al ir a un resultado, el amarillo pasa a las palabras de esa búsqueda. Al volver a abrir la ventana
+  sigue lo buscado, por el último resultado tocado.
+- Una anotación que no dice en qué página está sale en la lista, pero no lleva a ningún sitio.
+- Si el texto del documento no se ha leído entero, lo avisa: puede estar en más páginas.
 - En más opciones: el índice, solo si el PDF lo lleva; descargar el original, y abrirlo en otra pestaña.
 - Un enlace a otra página del documento funciona. Uno a internet no se puede pulsar (`WEB-R010`).
 - Una foto se ve en el mismo sitio, sin lo que habla de páginas.

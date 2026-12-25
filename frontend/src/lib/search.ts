@@ -5,6 +5,7 @@ import type {
   DocumentSearchRequest,
   DocumentSearchResponse,
   FoundDocumentResponse,
+  MatchResponse,
 } from './api-types'
 import type { Page } from './use-pages'
 import type { Vehicle } from './vehicles'
@@ -24,6 +25,17 @@ export interface FoundDocument extends FoundDocumentResponse {
 export interface DocumentPage extends Page<FoundDocument> {
   /** Cuántos saldrían buscando también dentro, si por sus datos no sale ninguno (SEA-R004). */
   inside_total: number | null
+}
+
+/** Un sitio de un documento en el que están las palabras. Se distingue por el lugar que ocupa. */
+export interface FoundPlace extends MatchResponse {
+  id: string
+}
+
+/** Las palabras encontradas, como están escritas en el documento. */
+export function wordsIn(matches: readonly MatchResponse[]): string[] {
+  const fragments = matches.flatMap((match) => match.fragments)
+  return [...new Set(fragments.filter(({ is_match }) => is_match).map(({ text }) => text))]
 }
 
 /** Lo que se busca, y para qué. No sale nunca de la memoria (WEB-R002). */
@@ -70,6 +82,14 @@ export const searchApi = {
       { query: { ...slice }, body: toBody(criteria), signal },
     )
     return { items: items.map((one) => ({ ...one, id: one.document.id })), total, inside_total }
+  },
+  /** Dentro de un solo documento y en las anotaciones del taller, por orden de página. */
+  async inside(documentId: string, text: string, slice: Slice, signal?: AbortSignal) {
+    const path = `/documents/${encodeURIComponent(documentId)}/searches`
+    const options = { query: { ...slice }, body: { text }, signal }
+    const { items, total } = await request<Page<MatchResponse>>('POST', path, options)
+    const places = items.map((one, index) => ({ ...one, id: String(slice.offset + index) }))
+    return { items: places, total } satisfies Page<FoundPlace>
   },
   vehicles: (text: string, slice: Slice, signal?: AbortSignal) =>
     request<Page<Vehicle>>('POST', '/vehicle-searches', {

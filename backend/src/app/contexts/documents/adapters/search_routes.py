@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict
 
 from app.contexts.documents.adapters.document_routes import (
+    DOCUMENTS_PATH,
     TAG,
     DocumentResponse,
     describe_documents,
@@ -22,7 +23,13 @@ from app.contexts.documents.domain.document import DocumentKind
 from app.contexts.documents.domain.search import Fit, FoundDocument, Match, MatchSource
 from app.contexts.documents.ports.search import DocumentFilters
 from app.platform.auth import current_principal
-from app.platform.http import API_PREFIX, CollectionResponse, RequestedPage, fields_in_body
+from app.platform.http import (
+    API_PREFIX,
+    CollectionResponse,
+    RequestedPage,
+    collection,
+    fields_in_body,
+)
 from app.shared.principal import Principal
 
 _Anyone = Annotated[Principal, Depends(current_principal)]
@@ -52,6 +59,12 @@ class DocumentSearchRequest(BaseModel):
             category_id=self.category_id,
             filters=filters,
         )
+
+
+class InnerSearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str
 
 
 class FragmentResponse(BaseModel):
@@ -111,5 +124,19 @@ def create_document_searches_router(searches: Searches, preparations: Preparatio
             offset=page.offset,
             inside_total=findings.inside_total,
         )
+
+    return router
+
+
+def create_inner_searches_router(searches: Searches) -> APIRouter:
+    router = APIRouter(prefix=f"{DOCUMENTS_PATH}/{{document_id}}/searches", tags=[TAG])
+
+    @router.post("", summary="Buscar dentro de un documento y en tus anotaciones")
+    def search_inside_document(
+        actor: _Anyone, document_id: str, body: InnerSearchRequest, page: RequestedPage
+    ) -> CollectionResponse[MatchResponse]:
+        with fields_in_body({}):
+            found = searches.find_inside(actor, document_id, body.text, page)
+        return collection(found, page, _describe_match)
 
     return router

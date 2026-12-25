@@ -102,7 +102,7 @@ la colección va vacía.
 
 Dónde están esas palabras dentro de un documento. **200**, colección de coincidencias, con la misma forma
 que `matches`: primero las que no tienen página y después por página; en la misma página, la anotación
-delante.
+delante. Dos anotaciones de la misma página salen en el orden en que se escribieron.
 
 - Vale una página que lleve alguna de las palabras y todas las que no estén ya en los datos del documento,
   igual que al buscar con `in_text`. Por eso `total` coincide con el `match_count` de esa búsqueda.
@@ -212,7 +212,7 @@ class DocumentSearch(Protocol):
     ) -> PagedResult[FoundDocument]: ...
     def find_inside(
         self, workshop_id: str, document_id: str, words: Sequence[KnownWord], page: Page
-    ) -> PagedResult[Match]: ...  # E9
+    ) -> PagedResult[Match]: ...
     def rebuild_index(self) -> None: ...
 
 

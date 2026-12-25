@@ -155,3 +155,41 @@ def test_repository_only_finds_what_the_workshop_sees(
             assert len(cars) == 1
             assert names.model_of(own.account.workshop_id, cars[0]) is not None
             assert names.model_of(other.account.workshop_id, cars[0]) is None
+
+
+def test_inside_one_document_each_workshop_only_finds_what_it_sees(sides: list[Side]) -> None:
+    """AC-209: lo privado de otro no existe, y de lo compartido no salen sus anotaciones."""
+    for own, other in (sides, sides[::-1]):
+
+        def look(document: Json, browser: TestClient = own.browser) -> list[object]:
+            found = browser.post(url(document, "/searches"), json={"text": "bobina"}).json()
+            assert found["total"] == len(found["items"])
+            return [each["source"] for each in found["items"]]
+
+        for document in (own.private, own.shared):
+            assert look(document) == ["annotation", "page", "page"]
+        assert look(other.shared) == ["page", "page"]
+
+        hidden, missing = (
+            own.browser.post(url({"id": each}, "/searches"), json={"text": "bobina"})
+            for each in (other.private["id"], "no-existe")
+        )
+        assert hidden.status_code == missing.status_code == 404
+        assert hidden.json() == missing.json()
+
+
+def test_repository_does_not_look_inside_what_is_not_seen(
+    app_container: Container, sides: list[Side]
+) -> None:
+    """TEST-R010, sin pasar por la sesion."""
+    [word] = search_words("bobina")
+    words = [KnownWord(word=word, kinds=(), category_ids=(), model_ids=(), vehicle_ids=())]
+    with app_container.documents_reading() as store:
+        for own, other in (sides, sides[::-1]):
+            totals = [
+                store.search.find_inside(
+                    own.account.workshop_id, str(document["id"]), words, Page()
+                ).total
+                for document in (own.private, own.shared, other.shared, other.private)
+            ]
+            assert totals == [3, 3, 2, 0]

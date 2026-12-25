@@ -518,6 +518,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{document_id}/searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Buscar dentro de un documento y en tus anotaciones */
+        post: operations["search_inside_document_api_v1_documents__document_id__searches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{document_id}/pdf": {
         parameters: {
             query?: never;
@@ -782,6 +799,17 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** CollectionResponse[MatchResponse] */
+        CollectionResponse_MatchResponse_: {
+            /** Items */
+            items: components["schemas"]["MatchResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** CollectionResponse[ModelResponse] */
         CollectionResponse_ModelResponse_: {
             /** Items */
@@ -998,6 +1026,11 @@ export interface components {
          * @enum {string}
          */
         Fuel: "petrol" | "diesel" | "hybrid" | "electric" | "other";
+        /** InnerSearchRequest */
+        InnerSearchRequest: {
+            /** Text */
+            text: string;
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Username */
@@ -1351,6 +1384,7 @@ export type CollectionResponseBrandResponse = components['schemas']['CollectionR
 export type CollectionResponseCategoryResponse = components['schemas']['CollectionResponse_CategoryResponse_'];
 export type CollectionResponseCustomerResponse = components['schemas']['CollectionResponse_CustomerResponse_'];
 export type CollectionResponseDocumentResponse = components['schemas']['CollectionResponse_DocumentResponse_'];
+export type CollectionResponseMatchResponse = components['schemas']['CollectionResponse_MatchResponse_'];
 export type CollectionResponseModelResponse = components['schemas']['CollectionResponse_ModelResponse_'];
 export type CollectionResponseVehicleResponse = components['schemas']['CollectionResponse_VehicleResponse_'];
 export type CollectionResponseWorkshopResponse = components['schemas']['CollectionResponse_WorkshopResponse_'];
@@ -1371,6 +1405,7 @@ export type Fit = components['schemas']['Fit'];
 export type FoundDocumentResponse = components['schemas']['FoundDocumentResponse'];
 export type FragmentResponse = components['schemas']['FragmentResponse'];
 export type Fuel = components['schemas']['Fuel'];
+export type InnerSearchRequest = components['schemas']['InnerSearchRequest'];
 export type LoginRequest = components['schemas']['LoginRequest'];
 export type MatchResponse = components['schemas']['MatchResponse'];
 export type MatchSource = components['schemas']['MatchSource'];
@@ -3022,6 +3057,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentSearchResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_inside_document_api_v1_documents__document_id__searches_post: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InnerSearchRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionResponse_MatchResponse_"];
                 };
             };
             /** @description Error */

@@ -134,7 +134,9 @@ Las notas cuentan porque ahí se apunta el bastidor de los coches antiguos (`VEH
 - **Documentos buscando también dentro.** Primero los que ya salían por sus datos. Después, los que
   tienen las palabras en una anotación del taller, porque alguien la escribió a propósito. Al final,
   los que las tienen en una página. En los dos casos, delante los que más tratan de ellas.
-- **Dentro de un documento**, sus anotaciones también van antes que sus páginas.
+- **De cada documento** se enseñan los tres mejores sitios, con las anotaciones delante.
+- **Al buscar en uno solo** salen todos, por orden de página. Delante, lo que no tiene ninguna; en la misma
+  página, primero la anotación.
 - **Con un coche o un modelo elegido**, manda la etiqueta, y dentro de cada una, lo anterior.
 - **Coches.** Primero los activos, y por alias. **Clientes**, por nombre.
 
@@ -203,8 +205,10 @@ Con 100.000 páginas indexadas, una búsqueda tarda menos de 1 segundo en el ser
 | Una que está en casi todas | 0,3 |
 | Cuatro que están en casi todas | 0,9 |
 
-La primera después de arrancar el servidor puede tardar 1,5 segundos: tiene que leer el índice del
-disco.
+Buscar en un solo documento, con ese mismo archivo, tarda 0,35 segundos como mucho, aunque tenga 5.000
+páginas (medido el 2026-12-25).
+
+La primera después de arrancar el servidor puede tardar 2 segundos: tiene que leer el índice del disco.
 
 El índice ocupa en el disco algo más que el propio texto, unos 3 KB por página.
 

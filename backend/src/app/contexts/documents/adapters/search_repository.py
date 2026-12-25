@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import NamedTuple
 
 import sqlalchemy as sa
+from sqlalchemy.orm import InstrumentedAttribute
 from sqlalchemy.orm import Session as DbSession
 
 from app.contexts.documents.adapters import search_index as index
@@ -46,6 +47,13 @@ _READ_CHARACTERS = 100_000
 _FITS = tuple(Fit)
 # Las anotaciones van delante: alguien las escribio a proposito.
 _BEST_SOURCES = (MatchSource.ANNOTATION, MatchSource.PAGE)
+type _Row = type[AnnotationRow] | type[DocumentChunkRow]
+type _Number = InstrumentedAttribute[int] | InstrumentedAttribute[int | None]
+# De donde sale cada sitio, y donde pone su pagina.
+_ROWS: Mapping[MatchSource, tuple[_Row, _Number]] = {
+    MatchSource.ANNOTATION: (AnnotationRow, AnnotationRow.page),
+    MatchSource.PAGE: (DocumentChunkRow, DocumentChunkRow.position),
+}
 
 
 class _Place(NamedTuple):
@@ -97,15 +105,33 @@ class SqlDocumentSearch:
         inside = self._look_inside(workshop_id, query, shown) if looks_inside else {}
         return PagedResult(self._describe(workshop_id, query, shown, inside), len(found))
 
+    def find_inside(
+        self, workshop_id: str, document_id: str, words: Sequence[KnownWord], page: Page
+    ) -> PagedResult[Match]:
+        query = DocumentQuery(words=words, in_text=True)
+        is_this = DocumentRow.id == document_id
+        this = self._candidates(workshop_id, query, is_this)
+        if not this:
+            return PagedResult([], 0)
+        document = self._documents.get_many(workshop_id, [document_id])[document_id]
+        has_pages = document.file.format.has_pages
+        places = self._every_place(workshop_id, query, this, has_pages)
+        shown = places[page.offset :][: page.limit]
+        texts = self._read(shown)
+        matches = [_to_match(place, texts[place], words, has_pages) for place in shown]
+        return PagedResult(matches, len(places))
+
     def rebuild_index(self) -> None:
         index.rebuild(self._db)
 
-    def _candidates(self, workshop_id: str, query: DocumentQuery) -> Sequence[_Candidate]:
+    def _candidates(
+        self, workshop_id: str, query: DocumentQuery, *also: sa.ColumnElement[bool]
+    ) -> Sequence[_Candidate]:
         """Los que ve el taller y cumplen los filtros, con las palabras que les faltan."""
         fit = sa.null() if query.chosen is None else _fit(workshop_id, query.chosen)
         known = [_is_known_by(workshop_id, word) for word in query.words]
         rows = sa.select(DocumentRow.id, fit, *known)
-        rows = rows.where(*conditions(workshop_id, query.filters))
+        rows = rows.where(*conditions(workshop_id, query.filters), *also)
         if query.chosen is not None:
             rows = rows.where(fit.is_not(None))
         if query.words:
@@ -149,6 +175,27 @@ class SqlDocumentSearch:
                     found.best.append(_Place(source, item_id))
         return inside
 
+    def _every_place(
+        self,
+        workshop_id: str,
+        query: DocumentQuery,
+        this: Sequence[_Candidate],
+        has_pages: bool,
+    ) -> Sequence[_Place]:
+        """Por paginas, y delante lo que no tiene. En la misma, primero lo que alguien escribio."""
+        found: list[tuple[int, _Place]] = []
+        for source, order in (
+            (MatchSource.ANNOTATION, (AnnotationRow.created_at, AnnotationRow.id)),
+            (MatchSource.PAGE, (DocumentChunkRow.position,)),
+        ):
+            row, number = _ROWS[source]
+            hit = _hits(source, workshop_id, query, this)
+            rows = sa.select(number, row.id).join_from(hit, row, row.id == hit.c.id)
+            is_numbered = has_pages or source is MatchSource.ANNOTATION
+            for at, item_id in self._db.execute(rows.order_by(*order)):
+                found.append((at if at and is_numbered else 0, _Place(source, item_id)))
+        return [place for _, place in sorted(found, key=lambda each: each[0])]
+
     def _describe(
         self,
         workshop_id: str,
@@ -158,20 +205,13 @@ class SqlDocumentSearch:
     ) -> Sequence[FoundDocument]:
         documents = self._documents.get_many(workshop_id, [each.document_id for each in shown])
         texts = self._read([place for each in inside.values() for place in each.best])
-        words = [each.word for each in query.words]
         described = []
         for candidate in shown:
             document = documents[candidate.document_id]
             found = inside.get(candidate.document_id, _Inside())
             has_pages = document.file.format.has_pages
             matches = [
-                Match(
-                    source=place.source,
-                    page=number if has_pages or place.source is MatchSource.ANNOTATION else None,
-                    fragments=excerpt(text, words),
-                )
-                for place in found.best
-                for number, text in [texts[place]]
+                _to_match(place, texts[place], query.words, has_pages) for place in found.best
             ]
             fit = None if candidate.fit is None else _FITS[candidate.fit]
             described.append(
@@ -181,12 +221,8 @@ class SqlDocumentSearch:
 
     def _read(self, places: Sequence[_Place]) -> Mapping[_Place, tuple[int | None, str]]:
         """La pagina y el texto. Los sitios ya vienen filtrados por lo que ve el taller."""
-        note, page = AnnotationRow, DocumentChunkRow
         found: dict[_Place, tuple[int | None, str]] = {}
-        for source, row, number in (
-            (MatchSource.ANNOTATION, note, note.page),
-            (MatchSource.PAGE, page, page.position),
-        ):
+        for source, (row, number) in _ROWS.items():
             ids = [place.id for place in places if place.source is source]
             text = sa.func.substr(row.text, 1, _READ_CHARACTERS)
             query = sa.select(row.id, number, text).where(row.id.in_(ids))
@@ -194,6 +230,17 @@ class SqlDocumentSearch:
                 _Place(source, each[0]): (each[1], each[2]) for each in self._db.execute(query)
             }
         return found
+
+
+def _to_match(
+    place: _Place, read: tuple[int | None, str], words: Sequence[KnownWord], has_pages: bool
+) -> Match:
+    number, text = read
+    return Match(
+        source=place.source,
+        page=number if has_pages or place.source is MatchSource.ANNOTATION else None,
+        fragments=excerpt(text, [each.word for each in words]),
+    )
 
 
 def _missing_from(are_known: Sequence[object]) -> int:
@@ -237,7 +284,7 @@ def _hits(
     y los sitios se leen de un indice: si se fuera a la tabla por cada uno, una palabra corriente
     la leeria entera, con todos sus textos.
     """
-    row: type[AnnotationRow] | type[DocumentChunkRow]
+    row: _Row
     if source is MatchSource.ANNOTATION:
         row, is_reachable = AnnotationRow, AnnotationRow.workshop_id == workshop_id
     else:

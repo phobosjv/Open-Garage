@@ -7,8 +7,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
+from app.contexts.documents.application.documents import visible_document
 from app.contexts.documents.domain.document import DocumentKind
-from app.contexts.documents.domain.search import FoundDocument, ensure_possible_year
+from app.contexts.documents.domain.search import FoundDocument, Match, ensure_possible_year
 from app.contexts.documents.ports.repositories import DocumentsStore, DocumentsTransaction
 from app.contexts.documents.ports.search import (
     ChosenVehicle,
@@ -69,6 +70,15 @@ class Searches:
             inside = query and replace(query, in_text=True)
             total = _find(store, actor.workshop_id, inside, _ONLY_COUNT).total
         return Findings(found=found, inside_total=total)
+
+    def find_inside(
+        self, actor: Principal, document_id: str, text: str, page: Page
+    ) -> PagedResult[Match]:
+        words = search_words(text)
+        with self._read() as store:
+            visible_document(store, actor, document_id)
+            known = [_look_up(store, actor.workshop_id, word) for word in words]
+            return store.search.find_inside(actor.workshop_id, document_id, known, page)
 
     def rebuild_index(self) -> None:
         """Mientras dura se puede consultar, pero no guardar nada."""

@@ -11,19 +11,26 @@ import type { Failure } from './use-pdf'
 import styles from './viewer.module.css'
 
 interface ViewerFrameProps extends MoreOptionsProps {
+  /** El botón de buscar, donde haya páginas. */
+  search?: ReactNode
   footer: ReactNode
   children: ReactNode
 }
 
 /** Lo que rodea a lo que se está viendo, sea un PDF o una foto. */
-export function ViewerFrame({ footer, children, ...options }: ViewerFrameProps) {
+export function ViewerFrame({ search, footer, children, ...options }: ViewerFrameProps) {
   const { id, title } = options.document
   return (
     <FullScreenPage
       title={title}
       tabTitle="Documento"
       parent={`/documentos/${id}`}
-      actions={<MoreOptions {...options} />}
+      actions={
+        <div className={styles.actions}>
+          {search}
+          <MoreOptions {...options} />
+        </div>
+      }
       footer={footer}
     >
       {children}

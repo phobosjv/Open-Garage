@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
 import type { DocumentResponse } from '../../lib/api-types'
-import { useFoundWords } from '../../lib/search-memory'
 import { useFileParts } from './file-parts'
 import { listenToZoom } from './gestures'
 import type { Chapter, Pdf, PdfOptions } from './pdf'
@@ -21,12 +20,11 @@ interface View {
   tip: string | null
 }
 
-/** El PDF abierto dentro de `box`, y cómo va. */
-export function usePdf(document: DocumentResponse) {
+/** El PDF abierto dentro de `box`, y cómo va. `words` son las que se marcan al abrirlo. */
+export function usePdf(document: DocumentResponse, words: readonly string[]) {
   const box = useRef<HTMLDivElement>(null)
-  const { page: noted = 1, searchId } = useViewerState()
+  const { page: noted = 1 } = useViewerState()
   const [firstPage] = useState(noted)
-  const words = useFoundWords(searchId, document.id)
   const { parts, bytes, lost, retry } = useFileParts(document)
   const [view, setView] = useState<View>(() => newView(firstPage))
   useViewedPage(view.page)
@@ -42,10 +40,11 @@ export function usePdf(document: DocumentResponse) {
     return () => cancel.abort()
   }, [parts, firstPage, words])
 
-  const goTo = (page: number) => {
+  /** Con `found`, se marcan esas palabras en vez de las que hubiera. */
+  const goTo = (page: number, found?: readonly string[]) => {
     const { pdf } = view
     if (!pdf) return
-    const exists = pdf.goTo(page)
+    const exists = found ? pdf.goToFound(page, found) : pdf.goTo(page)
     setView((before) => ({ ...before, tip: exists ? null : lastPageText(pdf.pages) }))
   }
   return { box, view, bytes, lost, retry, goTo }

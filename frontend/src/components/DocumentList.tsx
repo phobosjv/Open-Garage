@@ -5,6 +5,7 @@ import type { Category } from '../lib/categories'
 import { describeDocument, FIT_NAMES, viewerPath, type ViewerLocationState } from '../lib/documents'
 import type { FoundDocument } from '../lib/search'
 import styles from './DocumentList.module.css'
+import { MatchText } from './MatchText'
 
 interface DocumentListProps {
   /** En el orden de la API: los que sirven para el coche por lo mismo vienen seguidos. */
@@ -67,36 +68,7 @@ interface MatchProps {
 /** Un trozo de lo encontrado. Si se sabe en qué página está, el visor se abre por ella. */
 function Match({ match, path, searchId }: MatchProps) {
   const { page } = match
-  if (path === null || page === null) {
-    return (
-      <div className={styles.match}>
-        <MatchText match={match} />
-      </div>
-    )
-  }
+  if (path === null || page === null) return <MatchText match={match} />
   const state: ViewerLocationState = { page, searchId }
-  return (
-    <Link to={path} state={state} className={styles.match}>
-      <MatchText match={match} />
-    </Link>
-  )
-}
-
-/** Con las palabras marcadas. Es texto del documento, nunca código (WEB-R004). */
-function MatchText({ match: { source, page, fragments } }: Pick<MatchProps, 'match'>) {
-  return (
-    <>
-      {page !== null && (
-        <span className={styles.page}>
-          pág. <b>{page}</b>
-        </span>
-      )}
-      <span className={styles.text}>
-        {source === 'annotation' && <span className={styles.source}>Anotación: </span>}
-        {fragments.map(({ text, is_match }, index) =>
-          is_match ? <mark key={index}>{text}</mark> : <span key={index}>{text}</span>,
-        )}
-      </span>
-    </>
-  )
+  return <MatchText match={match} to={path} state={state} />
 }

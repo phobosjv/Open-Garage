@@ -2,7 +2,7 @@ import { createContext, useContext, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import type { Category } from './categories'
-import { NOTHING, type Criteria, type Customer, type DocumentPage } from './search'
+import { NOTHING, wordsIn, type Criteria, type Customer, type DocumentPage } from './search'
 import type { Memory } from './use-load'
 import type { Page } from './use-pages'
 import type { Vehicle } from './vehicles'
@@ -64,17 +64,20 @@ export function useSearchRun(id: string) {
   return { run, launch }
 }
 
-/**
- * Las palabras que esa búsqueda encontró dentro de un documento, como están escritas en él. Al recargar
- * la página se pierden (WEB-R002).
- */
-export function useFoundWords(searchId: string | undefined, documentId: string): readonly string[] {
+interface WhatWasFound {
+  /** Lo que se había escrito. */
+  text: string
+  /** Las palabras encontradas dentro, como están en el documento. */
+  words: readonly string[]
+}
+
+/** Lo que esa búsqueda encontró en un documento. Al recargar la página se pierde (WEB-R002). */
+export function useFoundIn(searchId: string | undefined, documentId: string): WhatWasFound {
   const memory = useSearchMemory()
-  const [words] = useState(() => {
+  const [found] = useState(() => {
     const run = searchId === undefined ? undefined : memory.get(searchId)
-    const found = run?.documents.data?.items.find(({ id }) => id === documentId)
-    const fragments = found?.matches.flatMap((match) => match.fragments) ?? []
-    return [...new Set(fragments.filter(({ is_match }) => is_match).map(({ text }) => text))]
+    const document = run?.documents.data?.items.find(({ id }) => id === documentId)
+    return { text: run?.criteria.text ?? '', words: wordsIn(document?.matches ?? []) }
   })
-  return words
+  return found
 }
