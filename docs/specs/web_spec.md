@@ -1,9 +1,9 @@
 # Spec — `web`
 
 - **Contexto:** ninguno. Es la parte del navegador, `frontend/`, y usa la API de todos.
-- **Épica:** `E8`
-- **Estado:** aprobada
-- **ADRs relacionados:** 0009, 0012, 0015, 0021
+- **Épicas:** `E8` y `E9`
+- **Estado:** aprobada, con sus dos entregas
+- **ADRs relacionados:** 0009, 0012, 0014, 0015, 0021, 0022, 0023
 
 ## Propósito
 
@@ -12,8 +12,9 @@ nuevo sin que nadie tenga que explicarle cómo.
 
 ## Alcance
 
-Es la primera de tres entregas. Lo decidió el propietario el 2026-12-24: lo justo para empezar a
-usar la aplicación.
+Son tres entregas. Lo decidió el propietario el 2026-12-24.
+
+**Primera (E8).** Lo justo para empezar a usar la aplicación:
 
 - Entrar, salir y cambiar la contraseña.
 - Buscar documentos, coches y clientes.
@@ -21,14 +22,25 @@ usar la aplicación.
 - Elegir el modelo de un coche, o crearlo si no está.
 - Subir documentos, ver su ficha, corregir sus datos, abrirlos y descargarlos.
 
+**Segunda (E9).** Todo lo demás que se hace en un taller:
+
+- Leer los documentos dentro de la aplicación, por la página que se busca.
+- Escribir anotaciones.
+- Explorar por categorías.
+- Compartir un documento y dejar de compartirlo.
+- Enviar a la papelera, recuperar y eliminar para siempre.
+- Los clientes: verlos, añadirlos, corregirlos, borrarlos y decir de quién es cada coche.
+- Eliminar para siempre un coche archivado.
+
 ## Fuera de alcance
 
-- **Segunda entrega (E9).** El visor dentro de la aplicación, explorar por categorías, las
-  anotaciones, compartir, la papelera, la ficha de los clientes y eliminar un coche para siempre.
 - **Tercera entrega (E11).** La administración: talleres, cuentas, categorías, modelos, tamaño máximo
   y estado del sistema.
 - Usarla sin conexión con el servidor, e instalarla como una aplicación (E12).
 - Subir varios ficheros a la vez.
+- Subrayar o dibujar sobre una página, rellenar formularios de un PDF e imprimir desde el visor. Para
+  imprimir, se abre en otra pestaña.
+- Vaciar la papelera de una vez, y elegir varios documentos para hacer algo con todos.
 - Otros idiomas.
 
 ## Reglas
@@ -44,6 +56,7 @@ usar la aplicación.
 | `WEB-R007` | Al salir no queda a la vista ningún dato del taller, tampoco con el botón de volver atrás. |
 | `WEB-R008` | Todo se puede usar con el dedo, con el teclado y con un lector de pantalla. |
 | `WEB-R009` | Lo que no se puede deshacer se pregunta antes, y la pregunta dice qué se pierde. |
+| `WEB-R010` | El visor no ejecuta nada de lo que lleva un documento, ni sigue sus enlaces a internet. |
 
 Aclaraciones:
 
@@ -59,6 +72,8 @@ Aclaraciones:
   de lo anterior.
 - **`WEB-R007`.** Límite conocido: el navegador conserva una copia de las fotos de portada que ya ha
   mostrado, como dice [`vehicles`](vehicles_spec.md).
+- **`WEB-R010`.** Un PDF puede llevar código y enlaces, y cualquiera puede haberlo preparado con mala
+  intención. Los enlaces a otras páginas del mismo documento sí funcionan.
 
 ## Pantallas
 
@@ -74,12 +89,13 @@ que la pantalla de inicio y los colores.
 
 ### Inicio
 
-- Arriba, el nombre del taller, el menú y la caja de búsqueda.
+- Arriba, el nombre del taller, el menú y la caja de búsqueda. Debajo de ella, «Explorar por categorías».
 - **Tus coches**, con su foto, su alias y su modelo. Salen los 11 primeros por alias, y a continuación
   «Añadir coche». «Todos» lleva a la lista completa.
 - Un coche sin foto muestra «Poner foto» en su lugar, que lleva directamente a ponerla.
 - Abajo, siempre a mano, «Subir documento».
-- En el menú: tus coches, cambiar la contraseña y salir, con el nombre de la cuenta.
+- En el menú: tus coches, tus clientes, explorar, la papelera, cambiar la contraseña y salir, con el
+  nombre de la cuenta.
 
 ### Buscar
 
@@ -96,8 +112,9 @@ que la pantalla de inicio y los colores.
 - Cada documento muestra su título, su tipo y su categoría. Si las palabras están dentro, también
   hasta tres trozos del texto, con el número de página al lado y las palabras resaltadas. Si vienen de
   una anotación, lo dice.
-- Un toque en el documento lleva a su ficha. En un trozo con página, lo abre por ella.
-- De un cliente salen su nombre y su teléfono, con un botón para llamar.
+- Un toque en el documento lleva a su ficha. En un trozo con página, lo abre por ella en el visor.
+- De un cliente salen su nombre y su teléfono, con un botón para llamar. Un toque en el nombre lleva a su
+  ficha.
 - **«Filtrar»** permite elegir el tipo y la categoría, que incluye sus subcategorías. Solo afecta a los
   documentos. Lo elegido se ve sobre ellos, y se quita con un toque.
 - Al cambiar el coche, el interruptor o el filtro se busca otra vez, con lo que haya en la caja.
@@ -118,7 +135,12 @@ que la pantalla de inicio y los colores.
 - Quitar la foto se pregunta antes, porque se borra para siempre (`WEB-R009`).
 - Archivar no se pregunta: se hace y se ofrece «Deshacer». Uno archivado lo dice en su ficha, y se
   puede recuperar.
+- **De quién es.** La ficha dice el nombre del cliente, que lleva a la suya, con un botón para llamar.
+- **Eliminar para siempre** sale solo en uno archivado, y solo al responsable. Se pregunta antes, y se dice
+  qué se pierde: sus datos y su foto. También que los documentos privados que solo eran suyos van a la
+  papelera (`DOC-R013`).
 - **El formulario** pide el alias y el modelo. Lo demás es opcional y va debajo.
+- **El cliente** es uno de los opcionales. Se elige de la lista, se crea ahí mismo o se quita.
 - **El modelo** se busca escribiendo marca, nombre o motor. Si no está, se crea ahí mismo, con las
   marcas que ya existen como sugerencia, y se recuerda que lo verán todos los talleres
   (`DATA-R013`). Si resulta que ya existía, se ofrece usarlo.
@@ -158,19 +180,87 @@ Es lo que se acordó en [`vehicles`](vehicles_spec.md):
 ### La ficha de un documento
 
 - Título, tipo, categoría, descripción, para qué sirve, tamaño, fecha y quién lo ve.
-- **Abrir** lo muestra el navegador, en otra pestaña. **Descargar** baja el original. Word y Excel se
-  abren en su versión en PDF, y mientras no exista solo se pueden descargar.
+- **Abrir** lleva al visor. **Descargar** baja el original. Word y Excel se abren en su versión en PDF, y
+  mientras no exista solo se pueden descargar. Un TXT lo muestra el navegador, en otra pestaña.
 - Dice cómo va la preparación, y se actualiza sola hasta que termina. Los textos están más abajo.
 - Se corrigen el título, el tipo, la categoría, la descripción, los coches y los modelos. En uno
   compartido por otro taller, solo los coches propios, y el botón se llama «Elegir mis coches».
 - Al corregir uno compartido se recuerda que lo ven todos los talleres (`DATA-R013`).
 - Si está en la papelera, lo dice y se puede recuperar.
+- Debajo de sus datos salen sus anotaciones.
 
-Hasta que llegue el visor (E9), hay dos límites:
+### El visor
 
-- Algunos móviles descargan los PDF en vez de mostrarlos, y los abre otra aplicación.
-- En un ordenador, casi todos los navegadores abren directamente la página que se ha encontrado. En
-  un móvil, lo normal es que se abra por la primera y haya que ir a ella.
+Muestra los PDF, los Word y Excel en su versión en PDF, y las fotos (ADR-0023).
+
+- Ocupa toda la pantalla. Arriba, volver, el título, «Buscar en este documento», las anotaciones, con
+  cuántas hay, y más opciones. Abajo, la página en la que se está y cuántas son.
+- Las páginas van seguidas y se pasan deslizando. Un toque en el número permite escribir a cuál ir.
+- Se amplía con dos dedos, con un doble toque o con los botones, y también con el teclado. Al empezar, la
+  página ocupa todo el ancho.
+- Si se llega desde una búsqueda, se abre por la página encontrada, con las palabras en amarillo. En una
+  página escaneada no se pueden marcar: el visor abre por ella, pero no sabe en qué sitio están.
+- **«Buscar en este documento»** enseña todas las páginas y anotaciones que llevan las palabras, en orden y
+  con un trozo de cada una. Un toque lleva a ella. Encuentra también lo que se ha leído con OCR. Si se
+  viene de una búsqueda, ya trae sus palabras.
+- **«Índice»** sale solo si el PDF lo lleva.
+- En más opciones: descargar el original y abrirlo en otra pestaña.
+- Una foto se ve en el mismo sitio, sin lo que habla de páginas.
+- Mientras carga, dice cuánto lleva, y se puede salir. Si se recarga la página, sigue por donde iba.
+
+### Anotaciones
+
+- Las mismas en la ficha y en el visor: el texto, la página si la tiene, quién la escribió y cuándo.
+- Una nueva escrita desde el visor ya trae la página que se está viendo. Se puede cambiar o quitar.
+- Un toque en la página de una anotación lleva a ella.
+- Cada persona corrige las suyas. Borrar, las suyas, y el responsable, cualquiera (`DOC-R015`). Se
+  pregunta antes: no hay papelera para ellas.
+- En un documento compartido se recuerda que solo las ve el taller (`DOC-R006`).
+
+### Compartir
+
+Solo le sale al responsable, en la ficha de un documento de su taller.
+
+- **Compartir** pregunta antes. Enseña qué verán los demás talleres: el título, la descripción, el tipo,
+  la categoría y los modelos. Y recuerda que no debe llevar datos de clientes ni matrículas
+  (`DATA-R013`).
+- Si es una foto, dice que se comparte sin la ubicación. En los demás formatos avisa de que se conservan
+  los datos internos, como el autor de un PDF (`DOC-R016`).
+- **Dejar de compartir** también pregunta. Los demás dejarán de verlo, pero lo que alguien ya haya
+  descargado no se puede retirar.
+- Si otro taller ya comparte ese mismo fichero, se dice y se ofrece verlo.
+
+### La papelera
+
+- Desde la ficha de un documento del taller, «Enviar a la papelera». No se pregunta: se hace y se ofrece
+  «Deshacer», igual que al archivar un coche.
+- Uno compartido hay que dejar de compartirlo antes. Al responsable se le ofrece ahí mismo; a los demás se
+  les dice que lo pidan.
+- La lista muestra los documentos que hay, del más reciente al más antiguo según cuándo se subieron, y
+  cada uno se puede recuperar.
+- **Eliminar para siempre** sale solo al responsable. Pregunta antes y dice qué se pierde: el fichero, sus
+  anotaciones y sus vínculos. Y que, si alguna vez se compartió, otros talleres pueden haberlo usado
+  (`DOC-R012`).
+- No se vacía sola, y lo dice.
+
+### Explorar
+
+- Muestra las diez categorías principales con cuántos documentos tiene cada una, contando los de sus
+  subcategorías. Una vacía también sale.
+- Al entrar en una salen sus subcategorías y, debajo, todos sus documentos, del más reciente al más
+  antiguo, con «Ver más». Arriba, el camino recorrido, para volver a cualquier punto.
+- **«De quién»** elige entre todos, los del taller y los compartidos. Los números cambian con ello.
+- **«Buscar aquí»** lleva a la búsqueda con esa categoría ya elegida como filtro.
+
+### Clientes
+
+- La lista, por orden alfabético, con «Ver más», un botón para llamar y «Añadir cliente». Para buscar uno
+  está la caja de siempre.
+- **La ficha** muestra el nombre, el teléfono, las notas y sus coches, con los archivados al final.
+- **El formulario** pide el nombre o alias. El teléfono y las notas son opcionales, y no hay más campos
+  (`CUS-R001`).
+- **Borrar** sale solo al responsable. Pregunta antes, y enseña qué coches se quedarán sin cliente y qué
+  conservan ellos: la matrícula, el alias y las notas, que pueden decir de quién eran (`CUS-R006`).
 
 ## Cuándo se ofrece volver a intentarlo
 
@@ -238,11 +328,16 @@ web:
 | La foto no se puede abrir | «Este navegador no puede abrir esa foto. Prueba con una JPG» |
 | La sesión termina a mitad de algo | «Tu sesión ha terminado. Vuelve a entrar para seguir» |
 | La dirección no existe | «Esta página no existe», con un enlace al inicio |
+| El visor no puede mostrar un documento | «No se puede mostrar aquí. Prueba a abrirlo en otra pestaña o a descargarlo», con los dos botones |
+| Un PDF con contraseña | «Este PDF tiene contraseña. Ábrelo en otra pestaña», con el botón |
 | Se sale de un formulario con cambios, o con una foto sin guardar | «¿Salir sin guardar?» |
 
 ## Rendimiento
 
 - La primera vez se descargan 300 KB como mucho, con la letra incluida. Después, solo los datos.
+- El visor se descarga la primera vez que se abre un documento: 700 KB como mucho.
+- En un móvil corriente, un manual con texto se abre por cualquiera de sus páginas en menos de 5 segundos.
+  Uno escaneado de 300 páginas, en menos de 15. No se descarga entero: solo lo que se ve.
 - Desde la red del taller, el inicio se ve en menos de 2 segundos en un móvil corriente.
 - No se piden fotos ni documentos que no se vayan a ver.
 
@@ -257,8 +352,11 @@ se perdería lo que se esté escribiendo (`WEB-R006`).
 
 ## Dependencias
 
-- Usa la API de `identity`, `taxonomy`, `vehicles`, `customers`, `documents`, `ingestion` y `search`,
-  sin cambiar ninguna.
+- Usa la API de `identity`, `taxonomy`, `vehicles`, `customers`, `documents`, `ingestion` y `search`.
+- La primera entrega no cambia ninguna. La segunda añade dos rutas: buscar dentro de un documento, en
+  [`search`](search_contracts.md), y contar los de cada categoría, en
+  [`documents`](documents_contracts.md).
+- La segunda añade una librería, pdf.js (ADR-0023).
 - Cambia `nginx.conf`: qué puede cargar la página y cuánto se guarda cada fichero. Está en
   [`web_contracts.md`](web_contracts.md).
 - Hace falta Node 24 para construirla (ADR-0021). No cambia nada en el servidor: Node no llega a la
@@ -272,9 +370,17 @@ se perdería lo que se esté escribiendo (`WEB-R006`).
 4. Buscar.
 5. Subir documentos y su ficha.
 
+La segunda entrega:
+
+1. El visor, y abrir por la página encontrada.
+2. Buscar en un documento, con su ruta en la API.
+3. Anotaciones.
+4. Compartir y la papelera.
+5. Explorar, con su ruta en la API.
+6. Clientes, el cliente de un coche y eliminar un coche.
+
 ## Pendiente para otros módulos
 
-- **E9.** Abrir el documento por la página encontrada, dentro de la aplicación.
 - **E11.** Crear talleres y cuentas desde la web. Hasta entonces no hay pantalla para hacerlo.
 - **E11.** Que el `admin` cambie el nombre de la aplicación y le ponga un logo. Lo pidió el propietario
   el 2026-12-24. Son de toda la instalación, no de cada taller, porque se ven antes de entrar. Mientras

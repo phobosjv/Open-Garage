@@ -24,7 +24,8 @@ Cada taller decide qué documentos comparte con los demás.
 ## Fuera de alcance
 
 - Pantallas: empiezan en E8. Hasta entonces se prueba desde `/api/docs`, en desarrollo.
-- Buscar dentro de los documentos y de las anotaciones (E8), el OCR (E7) y el visor (E9).
+- Buscar dentro de los documentos y de las anotaciones (E8), el OCR (E7) y el visor (E9). Están en
+  [`search`](search_spec.md), [`ingestion`](ingestion_spec.md) y [`web`](web_spec.md).
 - Convertir Word y Excel a PDF para verlos (E7, ADR-0018). Hasta entonces se descargan.
 - Word y Excel antiguos (`.doc` y `.xls`). Hay que guardarlos antes como `.docx` o `.xlsx`.
 - Vídeos y otros formatos.
@@ -235,7 +236,8 @@ menos de 2 GB libres. Llenar el disco pararía también lo demás.
 - **E11.** Comprobar que cada documento tiene su fichero y que no sobra ninguno en el disco.
 - **`sources`.** Los documentos que descargue la aplicación no serán de ningún taller
   (`DOC-R007`). Hasta entonces, todos lo son.
-- **Pantallas.** Confirmar al compartir, y avisar antes de eliminar un documento o un coche.
+- **E9.** Confirmar al compartir, y avisar antes de eliminar un documento o un coche. Está en
+  [`web`](web_spec.md), con la cuenta de documentos por categoría que necesita para explorar.
 
 ## Preguntas abiertas
 

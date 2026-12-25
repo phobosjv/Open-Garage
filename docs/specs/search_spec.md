@@ -14,6 +14,7 @@ o a un cliente escribiendo lo que se recuerde de él.
 
 - Buscar documentos por sus datos, con filtros.
 - Buscar dentro de los documentos y de las anotaciones del taller, y ver en qué página está.
+- Buscar dentro de un solo documento, y ver todas las páginas en las que están las palabras (E9).
 - Elegir un coche o un modelo y ver qué documentos le sirven.
 - Buscar coches y clientes del taller.
 - Volver a crear el índice con una orden en el servidor.
@@ -21,7 +22,7 @@ o a un cliente escribiendo lo que se recuerde de él.
 ## Fuera de alcance
 
 - Pantallas. Las primeras son también de E8 y tendrán su propia especificación, después de esta.
-- Explorar por categorías y el visor (E9).
+- Explorar por categorías y el visor. Son de E9 y están en [`web`](web_spec.md).
 - Buscar por significado, o describiendo un síntoma (Fase 2, ADR-0007).
 - Corregir erratas (ADR-0007).
 - Buscar en la papelera.
@@ -219,7 +220,8 @@ El índice ocupa en el disco algo más que el propio texto, unos 3 KB por págin
 
 - **Pantallas de E8.** La caja única, las etiquetas y el aviso de `SEA-R004`. Lo que se busca no va en
   la dirección de la página. Decidir cuándo se ofrece reintentar un documento al que le falta texto.
-- **E9.** Abrir el documento por la página encontrada.
+- **E9.** Abrir el documento por la página encontrada, y recorrer las demás en las que están las
+  palabras. Está en [`web`](web_spec.md).
 - **E11.** Volver a crear el índice después de restaurar una copia de seguridad.
 - **Fase 2.** La búsqueda por significado, sobre los mismos trozos de texto.
 

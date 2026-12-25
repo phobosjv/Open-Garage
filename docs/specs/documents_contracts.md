@@ -37,6 +37,8 @@ Se suman a los de `cimientos_contracts.md`.
 | `POST /api/v1/documents/{document_id}/annotations` | Cualquier sesión, si lo ve |
 | `PATCH /api/v1/documents/{document_id}/annotations/{annotation_id}` | Quien la escribió |
 | `DELETE /api/v1/documents/{document_id}/annotations/{annotation_id}` | Quien la escribió, y `owner` y `admin` de su taller |
+| `POST /api/v1/documents/{document_id}/searches` | Cualquier sesión, si lo ve. En [`search`](search_contracts.md) |
+| `GET /api/v1/category-document-counts` | Cualquier sesión |
 | `GET /api/v1/document-settings` | Cualquier sesión |
 | `PATCH /api/v1/document-settings` | `admin` |
 
@@ -249,6 +251,22 @@ anotación. `DELETE` la borra para siempre: **204**.
 | 422 | `validation_error` | No se indica ningún cambio | `fields`: `body` |
 | 422 | `validation_error` | Un dato no es válido | `fields`: el campo |
 
+### `GET /api/v1/category-document-counts`
+
+Cuántos documentos de cada categoría ve quien pregunta, para explorar. **200**, colección, por
+identificador de categoría:
+
+```json
+{ "category_id": "c1f6d0b2-7a54-4f1e-9a37-5b8e2d90c413", "total": 12 }
+```
+
+- `total` cuenta también los de sus subcategorías. Coincide con el de `GET /api/v1/documents` con ese
+  `category_id`.
+- Una categoría sin documentos no aparece.
+- Admite `own=true` y `shared=true`, con el mismo efecto que en la lista. No cuenta la papelera.
+- Aplica el filtro de `WKS-R006`: los documentos privados de otro taller no suman, ni se nota que
+  existen.
+
 ### `GET` y `PATCH /api/v1/document-settings`
 
 ```json
@@ -267,6 +285,9 @@ class DocumentRepository(Protocol):
     ) -> PagedResult[Document]: ...
     def get(self, workshop_id: str, document_id: str) -> Document | None: ...
     def get_many(self, workshop_id: str, ids: Collection[str]) -> Mapping[str, Document]: ...  # E8
+    def count_by_category(
+        self, workshop_id: str, filters: DocumentFilters
+    ) -> Mapping[str, int]: ...  # E9. Sin sumar las subcategorias
     def find_same_file(self, workshop_id: str, content_hash: str) -> Document | None: ...
     def find_shared(self, file_id: str) -> str | None: ...
     def add(self, document: Document) -> Document: ...

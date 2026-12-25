@@ -207,6 +207,15 @@ prueba en [`taxonomy_acceptance_tests.md`](taxonomy_acceptance_tests.md) y
 - **Cuando** se consulta
 - **Entonces** es `MAX_UPLOAD_MB`.
 
+### AC-119 — Cuántos hay en cada categoría
+- **Dado** documentos en una categoría y en sus subcategorías, propios, compartidos por otro taller y
+  uno en la papelera
+- **Cuando** se pide la cuenta por categorías
+- **Entonces** cada una suma los suyos y los de sus subcategorías, sin la papelera, y coincide con el
+  total de la lista con ese filtro.
+- **Y** lo mismo con `own=true` y con `shared=true`.
+- **Y** una categoría sin documentos no aparece.
+
 ## Casos de error
 
 ### AC-201 — Rol insuficiente
@@ -306,6 +315,11 @@ prueba en [`taxonomy_acceptance_tests.md`](taxonomy_acceptance_tests.md) y
 
 ## Degradación
 
+### AC-218 — La cuenta no revela lo ajeno
+- **Dado** una categoría en la que solo hay documentos privados de otro taller
+- **Cuando** se pide la cuenta por categorías, también como `admin`
+- **Entonces** esa categoría no aparece.
+
 ### AC-301 — Sin IA y sin internet
 - **Dado** `LLM_ENABLED=false` y sin salida a internet
 - **Cuando** se usa el módulo
@@ -346,8 +360,8 @@ prueba en [`taxonomy_acceptance_tests.md`](taxonomy_acceptance_tests.md) y
 | `DOC-R014` | AC-003, AC-111, AC-112, AC-206 |
 | `DOC-R015` | AC-012 a AC-014, AC-212, AC-213 |
 | `DOC-R016` | AC-113 |
-| `WKS-R001` a `WKS-R006` | AC-008, AC-009, AC-103, AC-202 a AC-205 |
-| `API-R003` y `API-R004` | AC-107 a AC-109, AC-207 |
+| `WKS-R001` a `WKS-R006` | AC-008, AC-009, AC-103, AC-119, AC-202 a AC-205, AC-218 |
+| `API-R003` y `API-R004` | AC-107 a AC-109, AC-119, AC-207 |
 | `API-R005` y `SEC-R009` | AC-111, AC-206, AC-208 |
 | `SEC-R005` | AC-209 |
 | `SEC-R008` | AC-114 |

@@ -160,6 +160,15 @@ Todos los documentos, coches y clientes de prueba son inventados.
 
 ## Casos de error
 
+### AC-116 — Dentro de un solo documento
+- **Dado** un documento con dos palabras en cinco de sus páginas, una de ellas leída con OCR, y en una
+  anotación del taller sin página
+- **Cuando** se buscan dentro de él
+- **Entonces** salen las seis coincidencias: primero la anotación y después las páginas, en orden, cada
+  una con su trozo y las palabras marcadas.
+- **Y** el total es el `match_count` que da la búsqueda general con `in_text`.
+- **Y** si una de las palabras está en su título, basta con que la página lleve la otra.
+
 ### AC-201 — Lo privado de otro taller
 - **Dado** dos talleres, cada uno con documentos, anotaciones, coches y clientes que llevan una misma
   palabra
@@ -204,6 +213,13 @@ Todos los documentos, coches y clientes de prueba son inventados.
 
 ## Degradación
 
+### AC-209 — Dentro de un documento ajeno
+- **Dado** un documento privado de otro taller, y uno que ese taller comparte y ha anotado
+- **Cuando** se busca dentro de cada uno
+- **Entonces** el primero responde `not_found`, igual que si no existiera.
+- **Y** en el segundo salen sus páginas, pero no las anotaciones del otro taller.
+- **Y** lo que se busca no aparece en los registros.
+
 ### AC-301 — Sin conexión y sin IA
 - **Dado** `LLM_ENABLED=false` y sin internet
 - **Cuando** se busca
@@ -234,13 +250,13 @@ Todos los documentos, coches y clientes de prueba son inventados.
 
 | Regla | Criterios |
 |---|---|
-| `SEA-R001` | AC-201, AC-202, AC-206 |
+| `SEA-R001` | AC-201, AC-202, AC-206, AC-209 |
 | `SEA-R002` | AC-001, AC-005, AC-106 |
 | `SEA-R003` | AC-001, AC-003, AC-006 |
 | `SEA-R004` | AC-004 |
 | `SEA-R005` | AC-101, AC-102, AC-103 |
-| `SEA-R006` | AC-205, AC-207 |
-| `SEA-R007` | AC-006, AC-201, AC-202 |
+| `SEA-R006` | AC-205, AC-207, AC-209 |
+| `SEA-R007` | AC-006, AC-201, AC-202, AC-209 |
 | `SEA-R008` | AC-007, AC-112, AC-113, AC-203 |
 | `SEA-R009` | AC-109, AC-114 |
 | `SEA-R010` | AC-011, AC-012, AC-108, AC-110, AC-111, AC-208 |
@@ -255,9 +271,9 @@ Todos los documentos, coches y clientes de prueba son inventados.
 | `SEC-R005` | AC-206 |
 | `TEST-R010` | AC-201 |
 | `WKS-R002` | AC-205 |
-| `WKS-R004` | AC-203, AC-204 |
+| `WKS-R004` | AC-203, AC-204, AC-209 |
 | `WKS-R006` | AC-201, AC-202 |
 
-AC-002, AC-008, AC-009, AC-010, AC-104, AC-105, AC-107 y AC-115 comprueban los apartados «Cómo se
+AC-002, AC-008, AC-009, AC-010, AC-104, AC-105, AC-107, AC-115 y AC-116 comprueban los apartados «Cómo se
 busca», «Las palabras», «En qué orden salen» y «Casos particulares» de la especificación, y los
 contratos. AC-301 y AC-401, sus apartados de alcance y rendimiento.

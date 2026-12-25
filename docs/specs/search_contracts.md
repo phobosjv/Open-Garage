@@ -11,10 +11,11 @@ cada cosa, en [`search_spec.md`](search_spec.md).
 | Ruta | Quién | Devuelve |
 |---|---|---|
 | `POST /api/v1/document-searches` | Cualquier sesión | Documentos que ve su taller |
+| `POST /api/v1/documents/{document_id}/searches` | Cualquier sesión, si ve el documento | Sus páginas y anotaciones con esas palabras |
 | `POST /api/v1/vehicle-searches` | Cualquier sesión, solo su taller | Coches |
 | `POST /api/v1/customer-searches` | Cualquier sesión, solo su taller | Clientes |
 
-- Son `POST` aunque no guardan nada. Lo que se busca puede ser una matrícula o un nombre, y en la
+- Todas son `POST` aunque no guardan nada. Lo que se busca puede ser una matrícula o un nombre, y en la
   dirección quedaría en el historial del navegador (`SEA-R006`). Es lo mismo que ya decidieron
   [`vehicles`](vehicles_contracts.md) y [`customers`](customers_contracts.md).
 - Responden 200 con una colección. `limit` y `offset` van en la dirección, como en las demás.
@@ -92,6 +93,26 @@ la colección va vacía.
 |---|---|---|---|
 | 422 | `validation_error` | Un dato no es válido | `fields`: el campo |
 | 422 | `validation_error` | Un coche y un modelo a la vez | `fields`: `body.model_id` |
+
+### `POST /api/v1/documents/{document_id}/searches`
+
+```json
+{ "text": "par culata" }
+```
+
+Dónde están esas palabras dentro de un documento. **200**, colección de coincidencias, con la misma forma
+que `matches`: primero las que no tienen página y después por página; en la misma página, la anotación
+delante.
+
+- Vale una página que lleve alguna de las palabras y todas las que no estén ya en los datos del documento,
+  igual que al buscar con `in_text`. Por eso `total` coincide con el `match_count` de esa búsqueda.
+- Las anotaciones son solo las del taller (`SEA-R007`).
+- En la papelera no se busca: la colección va vacía (`SEA-R009`).
+
+| Código | `error.code` | Cuándo | `details` |
+|---|---|---|---|
+| 404 | `not_found` | No ve el documento | |
+| 422 | `validation_error` | El texto no es válido o no lleva ninguna palabra | `fields`: `body.text` |
 
 ### `POST /api/v1/vehicle-searches`
 
@@ -189,6 +210,9 @@ class DocumentSearch(Protocol):
     def find(
         self, workshop_id: str, query: DocumentQuery, page: Page
     ) -> PagedResult[FoundDocument]: ...
+    def find_inside(
+        self, workshop_id: str, document_id: str, words: Sequence[KnownWord], page: Page
+    ) -> PagedResult[Match]: ...  # E9
     def rebuild_index(self) -> None: ...
 
 
@@ -218,6 +242,7 @@ todos los del taller: son pocos, y así no hay otra copia de esos datos (`DATA-R
 | Método | Qué garantiza |
 |---|---|
 | `find` | Aplica el filtro de `WKS-R006`, el mismo código que usa `DocumentRepository`. Exige el taller |
+| `find_inside` | Lo mismo que `find`, en un solo documento y con todas sus coincidencias, no solo tres |
 | `rebuild_index` | Vacía y vuelve a crear los tres índices desde lo guardado, aunque estén estropeados (`DATA-R010`) |
 | `get_many` | Solo devuelve los que ve ese taller |
 | `named` | Las categorías cuyo nombre lleva la palabra, y todas las que cuelgan de ellas |

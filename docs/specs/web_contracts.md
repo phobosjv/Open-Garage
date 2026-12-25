@@ -22,6 +22,16 @@ pantalla y qué guarda en el dispositivo. Qué muestra cada una, en [`web_spec.m
 | `/documentos/subir` | Subir un documento |
 | `/documentos/:id` | La ficha de un documento |
 | `/documentos/:id/editar` | Corregir sus datos |
+| `/documentos/:id/ver` | El visor |
+| `/explorar` | Las categorías principales |
+| `/explorar/:id` | Una categoría, con sus documentos |
+| `/papelera` | La papelera |
+| `/clientes` | Todos los clientes |
+| `/clientes/nuevo` | Añadir un cliente |
+| `/clientes/:id` | La ficha de un cliente |
+| `/clientes/:id/editar` | Corregir sus datos |
+
+Las ocho últimas son de la segunda entrega.
 
 - Todas menos `/entrar` exigen sesión. Sin ella se va a `/entrar`, y al entrar, a la que se pedía.
 - Con la contraseña temporal sin cambiar, todas llevan a `/cuenta/contrasena`.
@@ -48,6 +58,14 @@ Todas bajo `/api/v1`.
 | Foto | `GET /vehicles/{id}` y `PUT /vehicles/{id}/photo` |
 | Subir | `GET /document-settings`, `GET /categories`, `GET /vehicles`, `GET /vehicles/{id}`, `GET /vehicle-models`, `POST /documents`; y ante un repetido, `GET` y `PATCH /documents/{id}` y `PUT /documents/{id}/vehicles/{id}` |
 | Ficha de un documento | `GET /documents/{id}`, `GET /categories`, `GET /vehicles/{id}`, `GET /vehicle-models/{id}`, `POST /documents/{id}/retries`, y enlaces a `/file` y `/pdf`. En la papelera, `PATCH /documents/{id}` para recuperarlo |
+| Visor | `GET /documents/{id}`, `/file` o `/pdf` por partes, `POST /documents/{id}/searches` y las anotaciones |
+| Anotaciones | `GET` y `POST /documents/{id}/annotations`, `PATCH` y `DELETE /documents/{id}/annotations/{id}` |
+| Compartir | `PUT` y `DELETE /documents/{id}/sharing` |
+| Papelera | `GET /documents?trashed=true`, `PATCH` y `DELETE /documents/{id}` |
+| Explorar | `GET /categories`, `GET /category-document-counts`, `GET /documents` con `category_id` y, si se elige, `own` o `shared` |
+| Clientes | `GET` y `POST /customers`, `GET`, `PATCH` y `DELETE /customers/{id}`, `GET /vehicles?customer_id=…`, también con `archived=true` |
+| Cliente de un coche | `GET /customers`, `GET /customers/{id}`, `POST /customers`, y `customer_id` en `POST /vehicles` y `PATCH /vehicles/{id}` |
+| Eliminar un coche | `DELETE /vehicles/{id}` |
 | Corregir un documento | Los `GET` de su ficha, `GET /vehicles`, `GET /vehicle-models`, `PATCH /documents/{id}`, `PUT` y `DELETE /documents/{id}/vehicles/{id}` |
 
 - Al buscar se piden los tres grupos a la vez. Con un coche elegido, solo los documentos.
@@ -137,6 +155,27 @@ export type SessionState =
   quedarse en la página le dejaría ver los datos de la anterior.
 - Salir recarga la página en `/entrar`, para vaciar la memoria. Si el navegador recupera una página
   anterior con el botón de volver, se comprueba la sesión antes de mostrarla (`WEB-R007`).
+
+## El visor
+
+`src/features/viewer/` es el único sitio que usa pdf.js (ADR-0023).
+
+| Qué | Cómo |
+|---|---|
+| Cuándo se descarga | Al abrir el visor. No está en la página de inicio ni en la copia de la aplicación |
+| Qué se pide del documento | Solo las partes que hacen falta, con `Range`. Nunca el fichero entero por adelantado |
+| Letras y tablas de caracteres | Las que trae pdf.js, desde `/assets/`. Nada de otros sitios (`WEB-R003`) |
+| JavaScript del PDF, formularios y creación de código | Desactivados (`WEB-R010`) |
+| Enlaces a internet | No se pueden pulsar |
+| Política de contenido | La misma que ya hay. Si pdf.js pidiera ampliarla, no se amplía |
+| Memoria | Solo están dibujadas las páginas que se ven y las de al lado |
+
+- La página que se está viendo va en la entrada del historial, no en la dirección: así sigue al recargar.
+- Las palabras que se buscaban llegan en la memoria de la página, igual que los resultados (`WEB-R002`).
+  Si se recarga, se pierden.
+- Se resaltan sobre el texto de la página, sin cambiarlo. Un navegador que no sepa hacerlo abre igual por
+  la página, sin el amarillo.
+- Las páginas son texto para un lector de pantalla cuando el PDF lo lleva.
 
 ## Lo que se guarda en el dispositivo
 
@@ -231,7 +270,7 @@ frontend/
 ├── e2e/                    # recorridos completos con Playwright
 └── src/
     ├── app/                # direcciones, sesión y marco común
-    ├── features/           # session, vehicles, search, documents
+    ├── features/           # session, vehicles, search, documents, viewer, annotations, explore, customers
     ├── components/         # botones, campos, etiqueta de llavero, avisos
     └── lib/                # API, tipos, foto y formatos
 ```
