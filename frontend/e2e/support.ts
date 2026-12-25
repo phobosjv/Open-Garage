@@ -8,6 +8,7 @@ import {
   type APIResponse,
   type Locator,
   type Page,
+  type PlaywrightWorkerArgs,
 } from '@playwright/test'
 
 export interface Account {
@@ -21,9 +22,16 @@ interface TestFixtures {
   account: Account
   /** La API con la sesión de esa cuenta, para preparar sus datos. */
   own: APIRequestContext
+  /** La API con la sesión de otro taller. */
+  neighbour: APIRequestContext
   /** Otra igual, con la temporal sin cambiar. */
   newAccount: Account
-  ready: { account: Account; own: APIRequestContext }
+  ready: Ready
+}
+
+interface Ready {
+  account: Account
+  own: APIRequestContext
 }
 
 interface WorkerFixtures {
@@ -50,14 +58,14 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
   },
 
   ready: async ({ admin, playwright, baseURL }, use) => {
-    const created = await createAccount(admin)
-    const password = `una frase inventada ${randomUUID()}`
-    const own = await playwright.request.newContext({ baseURL })
-    const { username, password: temporary } = created
-    await succeed(own.post('/api/v1/sessions', { data: { username, password: temporary } }))
-    const change = { current_password: temporary, new_password: password }
-    await succeed(own.put('/api/v1/accounts/me/password', { data: change }))
-    await use({ account: { ...created, password }, own })
+    const ready = await openWorkshop(admin, playwright, baseURL)
+    await use(ready)
+    await ready.own.dispose()
+  },
+
+  neighbour: async ({ admin, playwright, baseURL }, use) => {
+    const { own } = await openWorkshop(admin, playwright, baseURL)
+    await use(own)
     await own.dispose()
   },
 
@@ -101,6 +109,22 @@ export async function succeed(pending: Promise<APIResponse>): Promise<APIRespons
   const response = await pending
   expect(response.ok(), `${response.url()} respondió ${response.status()}`).toBe(true)
   return response
+}
+
+/** Un taller nuevo, con la contraseña de su responsable ya cambiada y su sesión abierta. */
+async function openWorkshop(
+  admin: APIRequestContext,
+  playwright: PlaywrightWorkerArgs['playwright'],
+  baseURL: string | undefined,
+): Promise<Ready> {
+  const created = await createAccount(admin)
+  const password = `una frase inventada ${randomUUID()}`
+  const own = await playwright.request.newContext({ baseURL })
+  const { username, password: temporary } = created
+  await succeed(own.post('/api/v1/sessions', { data: { username, password: temporary } }))
+  const change = { current_password: temporary, new_password: password }
+  await succeed(own.put('/api/v1/accounts/me/password', { data: change }))
+  return { account: { ...created, password }, own }
 }
 
 async function createAccount(admin: APIRequestContext): Promise<Account> {

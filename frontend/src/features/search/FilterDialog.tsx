@@ -5,7 +5,7 @@ import { Dialog } from '../../components/Dialog'
 import { SelectField } from '../../components/Field'
 import { Loaded } from '../../components/Loaded'
 import type { DocumentKind } from '../../lib/api-types'
-import { categoryPath, type Category } from '../../lib/categories'
+import { categoryNames, type Category } from '../../lib/categories'
 import { DOCUMENT_KIND_NAMES } from '../../lib/documents'
 import type { Criteria } from '../../lib/search'
 import type { Load } from '../../lib/use-load'
@@ -38,7 +38,6 @@ interface FilterFieldsProps {
 function FilterFields({ filter, categories, onApply }: FilterFieldsProps) {
   const [kind, setKind] = useState<string>(filter.kind ?? '')
   const [categoryId, setCategoryId] = useState(filter.categoryId ?? '')
-  const paths = categories.map(({ id }) => [id, categoryPath(id, categories)])
   return (
     <>
       <SelectField
@@ -54,7 +53,7 @@ function FilterFields({ filter, categories, onApply }: FilterFieldsProps) {
         name="category_id"
         value={categoryId}
         onChange={setCategoryId}
-        options={{ '': 'Todo', ...Object.fromEntries(paths) }}
+        options={{ '': 'Todo', ...categoryNames(categories) }}
         isOptional
       />
       <Button

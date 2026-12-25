@@ -1,7 +1,8 @@
 import { fieldError } from '../../lib/api'
 import type { NewVehicleRequest, VehicleChangeRequest } from '../../lib/api-types'
+import { textOf, textOrNull } from '../../lib/form-values'
 import type { Vehicle, VehicleModel } from '../../lib/vehicles'
-import { numberOrNull, textOf, textOrNull } from './form-values'
+import { numberOrNull } from './form-values'
 
 /** Lo escrito en el formulario, tal cual, aunque todavía no valga. */
 export interface VehicleDraft {

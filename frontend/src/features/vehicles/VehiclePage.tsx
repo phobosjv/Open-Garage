@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 
 import { Button, ButtonLink, IconButton } from '../../components/Button'
@@ -6,6 +6,7 @@ import { Dialog } from '../../components/Dialog'
 import { ErrorNotice } from '../../components/ErrorNotice'
 import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
+import { UploadLink } from '../../components/UploadLink'
 import { AddPhoto, VehiclePhoto } from '../../components/VehicleCard'
 import { useLoad } from '../../lib/use-load'
 import { useSending } from '../../lib/use-sending'
@@ -32,7 +33,7 @@ interface VehicleSheetProps {
 }
 
 function VehicleSheet({ vehicle, onChange }: VehicleSheetProps) {
-  const { id, photo_url } = vehicle
+  const { id } = vehicle
   const [justDone, setJustDone] = useState(false)
   const { isSending, error, send } = useSending()
   const setArchived = (is_archived: boolean) =>
@@ -48,12 +49,9 @@ function VehicleSheet({ vehicle, onChange }: VehicleSheetProps) {
       tabTitle="Coche"
       parent="/coches"
       actions={<Actions vehicle={vehicle} onArchive={setArchived} onPhotoRemoved={forgetPhoto} />}
-      hero={(heading) => (
-        <div className={styles.hero}>
-          {photo_url === null ? <AddPhoto vehicleId={id} /> : <VehiclePhoto url={photo_url} />}
-          {heading}
-        </div>
-      )}
+      footer={<UploadLink vehicleId={id} />}
+      isAlias
+      hero={(heading) => <Hero vehicle={vehicle}>{heading}</Hero>}
     >
       {error && <ErrorNotice error={error} />}
       {vehicle.is_archived ? (
@@ -68,6 +66,15 @@ function VehicleSheet({ vehicle, onChange }: VehicleSheetProps) {
       <VehicleData vehicle={vehicle} />
       <VehicleDocuments id={id} alias={vehicle.alias} />
     </Page>
+  )
+}
+
+function Hero({ vehicle: { id, photo_url }, children }: { vehicle: Vehicle; children: ReactNode }) {
+  return (
+    <div className={styles.hero}>
+      {photo_url === null ? <AddPhoto vehicleId={id} /> : <VehiclePhoto url={photo_url} />}
+      {children}
+    </div>
   )
 }
 

@@ -86,7 +86,24 @@ export async function request<T>(
   path: string,
   options: RequestOptions = {},
 ): Promise<T> {
-  const response = await send(method, path, options)
+  return read<T>(await send(method, path, options))
+}
+
+export interface UploadOptions {
+  signal: AbortSignal
+  /** Cuánto se lleva enviado, de 0 a 1. Con 1 ya ha salido todo, y falta que conteste el servidor. */
+  onProgress: (sent: number) => void
+}
+
+/**
+ * Envía un formulario con un fichero. Puede tardar minutos, así que no tiene tope de tiempo. No usa
+ * `fetch` porque no dice cuánto lleva. Si se cancela, falla igual que `request`.
+ */
+export async function upload<T>(path: string, form: FormData, options: UploadOptions): Promise<T> {
+  return read<T>(await sendForm(path, form, options))
+}
+
+async function read<T>(response: Response): Promise<T> {
   if (response.ok) return readBody<T>(response)
   const error = await readError(response)
   if (error.code === 'unauthenticated' || error.code === 'password_change_required') {
@@ -113,11 +130,27 @@ async function send(
     })
   } catch (cause) {
     if (signal?.aborted) throw cause
-    throw new ApiError({ code: 'no_connection', message: NO_CONNECTION, status: null })
+    throw noConnection()
   } finally {
     clearTimeout(timeout)
     signal?.removeEventListener('abort', forward)
   }
+}
+
+function sendForm(path: string, form: FormData, options: UploadOptions): Promise<Response> {
+  const { signal, onProgress } = options
+  return new Promise((resolve, reject) => {
+    signal.throwIfAborted()
+    const sending = new XMLHttpRequest()
+    sending.open('POST', `/api/v1${path}`)
+    sending.upload.onprogress = ({ loaded, total }) => onProgress(total === 0 ? 0 : loaded / total)
+    sending.upload.onload = () => onProgress(1)
+    sending.onload = () => resolve(new Response(sending.responseText, { status: sending.status }))
+    sending.onerror = () => reject(noConnection())
+    sending.onabort = () => reject(new DOMException('Se ha cancelado', 'AbortError'))
+    signal.addEventListener('abort', () => sending.abort(), { once: true })
+    sending.send(form)
+  })
 }
 
 function toContent(body: unknown): Pick<RequestInit, 'headers' | 'body'> {
@@ -155,6 +188,10 @@ async function readError(response: Response): Promise<ApiError> {
     status: response.status,
     details: isObject(error.details) ? error.details : {},
   })
+}
+
+function noConnection(): ApiError {
+  return new ApiError({ code: 'no_connection', message: NO_CONNECTION, status: null })
 }
 
 function unreadable(status: number): ApiError {

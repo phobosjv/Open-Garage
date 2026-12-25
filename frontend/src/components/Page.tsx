@@ -15,21 +15,26 @@ interface PageProps {
   parent?: string
   /** Lo que va a la derecha del título. */
   actions?: ReactNode
-  /** Para la ficha de un coche: pone el título dentro del contenido, en su etiqueta de llavero. */
+  /** Pone el título dentro del contenido, en grande, para acompañarlo de algo. */
   hero?: (heading: ReactNode) => ReactNode
+  /** Si el título es el alias de un coche: en `hero`, va en su etiqueta de llavero. */
+  isAlias?: boolean
+  /** Lo que está siempre a mano, abajo. */
+  footer?: ReactNode
   children: ReactNode
 }
 
-export function Page({ title, tabTitle = title, parent, actions, hero, children }: PageProps) {
+export function Page(props: PageProps) {
+  const { title, tabTitle = title, parent, actions, hero, isAlias, footer, children } = props
   const ref = useHeading(tabTitle)
   const heading = (
-    <h1 ref={ref} tabIndex={-1} className={styles.title}>
-      {hero ? <KeyTag size="big">{title}</KeyTag> : title}
+    <h1 ref={ref} tabIndex={-1} className={hero ? `${styles.title} ${styles.big}` : styles.title}>
+      {isAlias ? <KeyTag size="big">{title}</KeyTag> : title}
     </h1>
   )
 
   return (
-    <>
+    <div className={styles.page}>
       <header className={styles.bar}>
         {parent !== undefined && <BackButton parent={parent} />}
         {hero ? <span className={styles.title} /> : heading}
@@ -39,7 +44,12 @@ export function Page({ title, tabTitle = title, parent, actions, hero, children 
         {hero?.(heading)}
         {children}
       </main>
-    </>
+      {footer && (
+        <div className={styles.footer}>
+          <div>{footer}</div>
+        </div>
+      )}
+    </div>
   )
 }
 

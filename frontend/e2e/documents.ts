@@ -1,8 +1,16 @@
 import { randomUUID } from 'node:crypto'
+import { readFile, writeFile } from 'node:fs/promises'
+import { crc32 } from 'node:zlib'
 
-import type { APIRequestContext } from '@playwright/test'
+import type { APIRequestContext, Page } from '@playwright/test'
 
+import type { PickedFile } from './photos'
 import { expect, succeed } from './support'
+
+/** Para elegirlo en la web. */
+export function aPdf(name: string, pages: readonly string[]): PickedFile {
+  return { name, mimeType: 'application/pdf', buffer: makePdf(pages) }
+}
 
 /** Un PDF inventado, con el texto de cada página. Lo bastante sencillo para escribirlo a mano. */
 export function makePdf(pages: readonly string[]): Buffer {
@@ -45,6 +53,56 @@ function joinObjects(objects: readonly string[]): Buffer {
   return Buffer.from(body + table + end, 'latin1')
 }
 
+const OFFICE = 'http://schemas.openxmlformats.org'
+const WORD_TYPE = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+
+/** Un Word inventado con una sola frase. Con macros, por dentro dice que las lleva. */
+export function aWord(name: string, text: string, { macros = false } = {}): PickedFile {
+  const xml = '<?xml version="1.0" encoding="UTF-8"?>'
+  const main = `<w:document xmlns:w="${OFFICE}/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>`
+  const link = `Type="${OFFICE}/officeDocument/2006/relationships/officeDocument"`
+  const buffer = zip({
+    '[Content_Types].xml':
+      `${xml}<Types xmlns="${OFFICE}/package/2006/content-types">` +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      `<Override PartName="/word/document.xml" ContentType="${WORD_TYPE}.main+xml"/></Types>`,
+    '_rels/.rels':
+      `${xml}<Relationships xmlns="${OFFICE}/package/2006/relationships">` +
+      `<Relationship Id="r1" ${link} Target="word/document.xml"/></Relationships>`,
+    'word/document.xml': `${xml}${main}${text}</w:t></w:r></w:p></w:body></w:document>`,
+    ...(macros ? { 'word/vbaProject.bin': 'x' } : {}),
+  })
+  return { name, mimeType: WORD_TYPE, buffer }
+}
+
+/** Un ZIP sin comprimir. */
+function zip(files: Readonly<Record<string, string>>): Buffer {
+  const bodies: Buffer[] = []
+  const index: Buffer[] = []
+  let offset = 0
+  for (const [path, text] of Object.entries(files)) {
+    const [name, content] = [Buffer.from(path), Buffer.from(text)]
+    const about = Buffer.alloc(26)
+    about.writeUInt16LE(20, 0)
+    about.writeUInt32LE(crc32(content), 10)
+    about.writeUInt32LE(content.length, 14)
+    about.writeUInt32LE(content.length, 18)
+    about.writeUInt16LE(name.length, 22)
+    const place = Buffer.alloc(14)
+    place.writeUInt32LE(offset, 10)
+    const body = Buffer.concat([Buffer.from('PK\x03\x04'), about, name, content])
+    index.push(Buffer.concat([Buffer.from('PK\x01\x02\x14\x00'), about, place, name]))
+    bodies.push(body)
+    offset += body.length
+  }
+  const end = Buffer.alloc(18)
+  end.writeUInt16LE(index.length, 4)
+  end.writeUInt16LE(index.length, 6)
+  end.writeUInt32LE(Buffer.concat(index).length, 8)
+  end.writeUInt32LE(offset, 12)
+  return Buffer.concat([...bodies, ...index, Buffer.from('PK\x05\x06'), end])
+}
+
 interface NewDocument {
   title: string
   kind?: string
@@ -52,6 +110,9 @@ interface NewDocument {
   category?: string
   vehicles?: readonly string[]
   models?: readonly string[]
+  description?: string
+  /** Si no se dice, un PDF con estas páginas. */
+  file?: PickedFile
   /** Lo que pone en cada página. */
   pages?: readonly string[]
 }
@@ -59,15 +120,16 @@ interface NewDocument {
 export async function addDocument(own: APIRequestContext, wanted: NewDocument) {
   const { title, kind = 'manual', category = 'Motor', vehicles = [], models = [] } = wanted
   // El servidor no admite dos veces el mismo fichero: cada uno lleva algo distinto.
-  const pages = wanted.pages ?? [`Hoja ${randomUUID()}`]
+  const { file = aPdf('documento.pdf', wanted.pages ?? [`Hoja ${randomUUID()}`]) } = wanted
   const form = new FormData()
   form.append('title', title)
   form.append('kind', kind)
   form.append('category_id', await findCategory(own, category))
   for (const id of vehicles) form.append('vehicle_ids', id)
   for (const id of models) form.append('model_ids', id)
-  const file = new Uint8Array(makePdf(pages))
-  form.append('file', new Blob([file], { type: 'application/pdf' }), 'documento.pdf')
+  if (wanted.description) form.append('description', wanted.description)
+  const content = new Blob([new Uint8Array(file.buffer)], { type: file.mimeType })
+  form.append('file', content, file.name)
   const created = await succeed(own.post('/api/v1/documents', { multipart: form }))
   return (await created.json()) as { id: string }
 }
@@ -85,4 +147,62 @@ export async function waitUntilRead(own: APIRequestContext, id: string) {
     return document.preparation.state as string
   }
   await expect.poll(read, { timeout: 30_000 }).toBe('ready')
+}
+
+/** Un PDF que nadie más tiene. */
+export const aNewPdf = (name: string) =>
+  aPdf(name, [`Hoja inventada ${randomUUID()}, sin nada más`])
+
+/** Cuántos documentos del taller se llaman así, para el servidor. */
+export async function countNamed(own: APIRequestContext, text: string): Promise<number> {
+  const found = await succeed(own.post('/api/v1/document-searches', { data: { text } }))
+  return ((await found.json()) as { total: number }).total
+}
+
+/** Lo que va diciendo la página mientras se envía. Va demasiado rápido para mirarlo desde fuera. */
+export async function recordProgress(page: Page): Promise<() => Promise<string[]>> {
+  await page.evaluate(() => {
+    const seen: string[] = []
+    Object.assign(window, { seen })
+    new MutationObserver(() => {
+      const shown = document.querySelector('progress')?.previousElementSibling?.textContent
+      if (shown && seen.at(-1) !== shown) seen.push(shown)
+    }).observe(document.body, { subtree: true, childList: true, characterData: true })
+  })
+  return () => page.evaluate(() => (window as unknown as { seen: string[] }).seen)
+}
+
+/** Lo que llega al pulsar «Abrir», mirado desde fuera de la página: puede acabar en otro programa. */
+export async function whatOpens(page: Page) {
+  const opened = page
+    .context()
+    .waitForEvent('response', (response) => response.url().includes('/documents/'))
+  await page.getByRole('link', { name: 'Abrir' }).click()
+  const response = await opened
+  return { status: response.status(), type: response.headers()['content-type'] }
+}
+
+export async function whatIsDownloaded(page: Page) {
+  const downloading = page.waitForEvent('download', {
+    // Un navegador sin ventana también descarga el PDF que se acaba de abrir en otra pestaña.
+    predicate: (download) => download.url().includes('download=true'),
+  })
+  await page.getByRole('link', { name: 'Descargar' }).click()
+  return readFile(await (await downloading).path())
+}
+
+/** Tan grande que da tiempo a hacer algo mientras se envía. */
+export async function aLargePdf(path: string, megabytes: number): Promise<string> {
+  const { buffer } = aNewPdf('grande.pdf')
+  await writeFile(path, Buffer.concat([buffer, Buffer.alloc(megabytes * 1024 * 1024, '\n')]))
+  return path
+}
+
+/** Solo Chromium deja frenar la red. En los demás, con el tamaño basta. */
+export async function slowNetwork(page: Page, bytesPerSecond: number) {
+  if (page.context().browser()?.browserType().name() !== 'chromium') return
+  const session = await page.context().newCDPSession(page)
+  const [latency, downloadThroughput] = [0, -1]
+  const limits = { offline: false, latency, downloadThroughput, uploadThroughput: bytesPerSecond }
+  await session.send('Network.emulateNetworkConditions', limits)
 }

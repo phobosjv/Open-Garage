@@ -17,6 +17,11 @@ export async function loadCategories(signal?: AbortSignal): Promise<Category[]> 
   }
 }
 
+/** Todas, con su nombre completo y en su orden, para elegir una de una lista. */
+export function categoryNames(all: readonly Category[]): Record<string, string> {
+  return Object.fromEntries(all.map(({ id }) => [id, categoryPath(id, all)]))
+}
+
 /** «Frenos, Discos y pastillas»: con las que tiene por encima, para distinguir las que se llaman igual. */
 export function categoryPath(id: string, all: readonly Category[]): string {
   const category = all.find((one) => one.id === id)

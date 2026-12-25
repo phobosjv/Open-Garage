@@ -96,6 +96,7 @@ que la pantalla de inicio y los colores.
 - Cada documento muestra su título, su tipo y su categoría. Si las palabras están dentro, también
   hasta tres trozos del texto, con el número de página al lado y las palabras resaltadas. Si vienen de
   una anotación, lo dice.
+- Un toque en el documento lleva a su ficha. En un trozo con página, lo abre por ella.
 - De un cliente salen su nombre y su teléfono, con un botón para llamar.
 - **«Filtrar»** permite elegir el tipo y la categoría, que incluye sus subcategorías. Solo afecta a los
   documentos. Lo elegido se ve sobre ellos, y se quita con un toque.
@@ -139,15 +140,20 @@ Es lo que se acordó en [`vehicles`](vehicles_spec.md):
 
 ### Subir un documento
 
-- Lo primero es elegir el fichero. El título sale de su nombre, sin guiones ni extensión. Si es el que
-  pone la cámara, como «IMG_2041», se deja vacío.
+- Lo primero es elegir el fichero, o hacer una foto en las pantallas táctiles. El título sale de su
+  nombre, sin guiones ni extensión. Si es el que pone la cámara, WhatsApp o una captura de pantalla,
+  como «IMG_2041», se deja vacío.
 - **Qué es** y **de qué trata** son obligatorios. En una foto, lo primero ya viene como «Foto».
-- **Para qué coche** admite varios coches y modelos, o ninguno.
+- **Para qué coche** admite varios coches y modelos, o ninguno. Son dos botones: «Añadir coche» y
+  «Añadir modelo». Desde la ficha de un coche, ese ya viene elegido.
+- La descripción se escribe después, al corregir: así, subir uno es rápido.
 - Avisa antes de enviar si el fichero es demasiado grande o de un tipo que no se admite.
+- Se puede elegir otro fichero sin perder lo demás. Lo que se propuso para el anterior cambia, y lo que
+  haya escrito la persona, no.
 - Mientras se envía muestra cuánto lleva, y se puede cancelar. Hay que dejar la página abierta: si se
   intenta cerrar, avisa.
 - Si el taller ya lo tenía, o está compartido, ofrece verlo y, si se había elegido un coche o un
-  modelo, vincularlo. Si está en la papelera, recuperarlo.
+  modelo, vincularlo. Si está en la papelera, recuperarlo. No ofrece subirlo otra vez.
 
 ### La ficha de un documento
 
@@ -156,7 +162,9 @@ Es lo que se acordó en [`vehicles`](vehicles_spec.md):
   abren en su versión en PDF, y mientras no exista solo se pueden descargar.
 - Dice cómo va la preparación, y se actualiza sola hasta que termina. Los textos están más abajo.
 - Se corrigen el título, el tipo, la categoría, la descripción, los coches y los modelos. En uno
-  compartido por otro taller, solo los coches propios.
+  compartido por otro taller, solo los coches propios, y el botón se llama «Elegir mis coches».
+- Al corregir uno compartido se recuerda que lo ven todos los talleres (`DATA-R013`).
+- Si está en la papelera, lo dice y se puede recuperar.
 
 Hasta que llegue el visor (E9), hay dos límites:
 
@@ -167,7 +175,7 @@ Hasta que llegue el visor (E9), hay dos límites:
 ## Cuándo se ofrece volver a intentarlo
 
 Lo dejaron pendiente [`ingestion`](ingestion_spec.md) y [`search`](search_spec.md). Solo en
-documentos del propio taller:
+documentos del propio taller; en los demás sale el mismo texto, sin el botón:
 
 | Preparación | Qué ve el usuario | ¿Reintentar? |
 |---|---|---|
@@ -177,6 +185,9 @@ documentos del propio taller:
 | Lista, le falta texto | «Hay páginas que no se han podido leer. Puedes abrirlo, pero la búsqueda no encontrará lo que dicen» | Sí |
 | Fallida, dañado o con contraseña | El texto de [`ingestion`](ingestion_spec.md) | No |
 | Fallida, por otro motivo | El texto de [`ingestion`](ingestion_spec.md). Si el motivo no se conoce, «No se ha podido preparar. Vuelve a intentarlo» | Sí |
+
+Un Word o un Excel pendiente no se puede abrir todavía, y lo dice: «Preparándolo. Ya puedes descargarlo;
+abrirlo aquí y buscar por dentro llegará al terminar».
 
 Si al reintentar no queda ninguna página por leer, el servidor lo devuelve igual que estaba. Entonces
 dice «No se puede leer nada más de este documento» y deja de ofrecerlo.
@@ -223,6 +234,7 @@ web:
 | Error inesperado | «Algo ha fallado. Si se repite, avisa a quien lleva la instalación y dale este número:» y el identificador |
 | Respuesta que no viene de la aplicación | Lo mismo, sin número |
 | El fichero no cabe, antes de enviarlo | «El documento supera el máximo de 200 MB», con el valor vigente |
+| El fichero ha cambiado o se ha borrado después de elegirlo | «Ese fichero ha cambiado o ya no está. Elígelo otra vez» |
 | La foto no se puede abrir | «Este navegador no puede abrir esa foto. Prueba con una JPG» |
 | La sesión termina a mitad de algo | «Tu sesión ha terminado. Vuelve a entrar para seguir» |
 | La dirección no existe | «Esta página no existe», con un enlace al inicio |

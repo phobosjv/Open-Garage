@@ -7,6 +7,7 @@ import type {
   DocumentResponse,
   FoundDocumentResponse,
   ModelResponse,
+  PreparationResponse,
   SessionResponse,
   VehicleResponse,
 } from '../lib/api-types'
@@ -14,7 +15,7 @@ import type {
 /** Lo que ha pedido la web. */
 export interface SentRequest {
   route: string // «POST /sessions»
-  /** Una foto, tal cual. Lo demás, ya leído del JSON. */
+  /** Una foto o un formulario con un fichero, tal cual. Lo demás, ya leído del JSON. */
   body: unknown
 }
 
@@ -22,6 +23,7 @@ export const HOME_VEHICLES = 'GET /vehicles?limit=11'
 /** Lo que le sirve a un coche, en su ficha. */
 export const SHEET_DOCUMENTS = 'POST /document-searches?limit=10&offset=0'
 export const CATEGORIES = 'GET /categories?limit=100&offset=0'
+export const UPLOAD = 'POST /documents'
 
 type Reply = Response | (() => Response | Promise<Response>)
 
@@ -36,24 +38,74 @@ export function fakeApi(replies: Record<string, Reply>) {
     ...Object.entries(replies),
   ])
 
-  const fetch = vi.fn(async (url: string, init: RequestInit) => {
-    const route = `${init.method} ${url.replace('/api/v1', '')}`
-    sent.push({ route, body: readBody(init.body) })
+  const answer = async (method: string | undefined, url: string, body: RequestInit['body']) => {
+    const route = `${method} ${url.replace('/api/v1', '')}`
+    sent.push({ route, body: readBody(body) })
     const reply = answers.get(route)
     if (!reply) throw new Error(`Petición inesperada: ${route}`)
     return reply instanceof Response ? reply.clone() : reply()
-  })
+  }
+  const fetch = vi.fn((url: string, init: RequestInit) => answer(init.method, url, init.body))
   vi.stubGlobal('fetch', fetch)
+  const uploads: FakeUpload[] = []
+  vi.stubGlobal('XMLHttpRequest', function () {
+    uploads.push(new FakeUpload(answer))
+    return uploads.at(-1)
+  })
 
   return {
     sent,
     /** Cambia lo que contesta desde ahora. */
     reply: (route: string, reply: Reply) => answers.set(route, reply),
+    /** El último fichero que se está enviando. */
+    lastUpload: () => uploads.at(-1),
+  }
+}
+
+type Answer = (method: string, url: string, body: FormData) => Promise<Response>
+
+/** Lo que usa la web de XMLHttpRequest, que es lo único que dice cuánto lleva enviado. */
+class FakeUpload {
+  readonly upload: Partial<Pick<XMLHttpRequestUpload, 'onprogress' | 'onload'>> = {}
+  onload?: () => void
+  onerror?: () => void
+  onabort?: () => void
+  status = 0
+  responseText = ''
+  isAborted = false
+  private target: [method: string, url: string] = ['', '']
+
+  constructor(private readonly answer: Answer) {}
+
+  open(method: string, url: string) {
+    this.target = [method, url]
+  }
+
+  send(form: FormData) {
+    this.answer(...this.target, form)
+      .then(async (response) => {
+        this.status = response.status
+        this.responseText = await response.text()
+        if (!this.isAborted) this.onload?.()
+      })
+      .catch(() => this.onerror?.())
+  }
+
+  abort() {
+    this.isAborted = true
+    this.onabort?.()
+  }
+
+  /** Lleva enviada esa parte, de 0 a 1. */
+  progress(part: number) {
+    const event = { loaded: part * 1000, total: 1000 } as ProgressEvent
+    this.upload.onprogress?.call(this as never, event as never)
+    if (part === 1) this.upload.onload?.call(this as never, event as never)
   }
 }
 
 function readBody(body: RequestInit['body']): unknown {
-  if (!body || body instanceof Blob) return body ?? undefined
+  if (!body || body instanceof Blob || body instanceof FormData) return body ?? undefined
   return JSON.parse(String(body))
 }
 
@@ -137,15 +189,11 @@ export function aCustomer(changes: Partial<CustomerResponse> = {}): CustomerResp
   }
 }
 
-/** Un documento encontrado. `id` y `title` son los del documento. */
-export function aFound(
-  { id = 'documento-1', title = 'Manual de taller', kind = 'manual' }: Partial<DocumentResponse>,
-  changes: Partial<FoundDocumentResponse> = {},
-): FoundDocumentResponse {
-  const document: DocumentResponse = {
-    id,
-    title,
-    kind,
+export function aDocument(changes: Partial<DocumentResponse> = {}): DocumentResponse {
+  return {
+    id: 'documento-1',
+    title: 'Manual de taller',
+    kind: 'manual',
     category_id: 'motor',
     description: null,
     model_ids: [],
@@ -154,16 +202,44 @@ export function aFound(
     is_own: true,
     is_shared: false,
     is_trashed: false,
-    preparation: {
-      state: 'ready',
-      reason: null,
-      has_text: true,
-      is_partial: false,
-      has_pdf: false,
-    },
+    preparation: aPreparation(),
     created_at: '2026-12-22T10:00:00Z',
+    ...changes,
   }
-  return { document, fit: null, match_count: 0, matches: [], ...changes }
+}
+
+export function aPreparation(changes: Partial<PreparationResponse> = {}): PreparationResponse {
+  return {
+    state: 'ready',
+    reason: null,
+    has_text: true,
+    is_partial: false,
+    has_pdf: false,
+    ...changes,
+  }
+}
+
+/** Un documento encontrado. Lo primero es lo que cambia en el documento. */
+export function aFound(
+  document: Partial<DocumentResponse>,
+  changes: Partial<FoundDocumentResponse> = {},
+): FoundDocumentResponse {
+  return { document: aDocument(document), fit: null, match_count: 0, matches: [], ...changes }
+}
+
+/** Un fichero para elegirlo. `size` es lo que dice que mide, si no es verdad. */
+export function aFile(name: string, type = 'application/pdf', size?: number): File {
+  const file = new File(['x'], name, { type })
+  if (size !== undefined) Object.defineProperty(file, 'size', { value: size })
+  // jsdom no sabe leerlos por partes.
+  file.stream = () =>
+    new ReadableStream({
+      start: async (reader) => {
+        reader.enqueue(new Uint8Array(await file.arrayBuffer()))
+        reader.close()
+      },
+    })
+  return file
 }
 
 /** Una página de una lista. Sin `total`, no hay más que lo que lleva. */

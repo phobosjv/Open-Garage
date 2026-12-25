@@ -1,6 +1,8 @@
-import type { MatchResponse } from '../lib/api-types'
+import { Link } from 'react-router-dom'
+
+import type { DocumentResponse, MatchResponse } from '../lib/api-types'
 import type { Category } from '../lib/categories'
-import { describeDocument, FIT_NAMES } from '../lib/documents'
+import { describeDocument, FIT_NAMES, openUrl } from '../lib/documents'
 import type { FoundDocument } from '../lib/search'
 import styles from './DocumentList.module.css'
 
@@ -19,11 +21,14 @@ export function DocumentList({ found, categories, heading: Heading }: DocumentLi
       {fit !== null && <Heading className={styles.heading}>{FIT_NAMES[fit]}</Heading>}
       <ul role="list" className={styles.list}>
         {items.map((one) => (
-          <li key={one.id}>
-            <p className={styles.title}>{one.document.title}</p>
-            <p className={styles.kind}>{describeDocument(one.document, categories)}</p>
+          // Con «Ver más», el teclado va al primero nuevo.
+          <li key={one.id} tabIndex={-1}>
+            <Link to={`/documentos/${one.id}`} className={styles.link}>
+              <p className={styles.title}>{one.document.title}</p>
+              <p className={styles.kind}>{describeDocument(one.document, categories)}</p>
+            </Link>
             {one.matches.map((match, index) => (
-              <Match key={index} match={match} />
+              <Match key={index} document={one.document} match={match} />
             ))}
           </li>
         ))}
@@ -44,21 +49,43 @@ function groupByFit(found: readonly FoundDocument[]): Group[] {
   return groups
 }
 
-/** Un trozo del texto, con lo encontrado marcado. Es texto del documento, nunca código (WEB-R004). */
-function Match({ match: { source, page, fragments } }: { match: MatchResponse }) {
+interface MatchProps {
+  document: DocumentResponse
+  match: MatchResponse
+}
+
+/** Un trozo de lo encontrado. Si se sabe en qué página está, lleva a ella en otra pestaña. */
+function Match({ document, match }: MatchProps) {
+  const url = match.page === null ? null : openUrl(document, match.page)
+  if (url === null) {
+    return (
+      <div className={styles.match}>
+        <MatchText match={match} />
+      </div>
+    )
+  }
   return (
-    <div className={styles.match}>
+    <a href={url} target="_blank" rel="noopener" className={styles.match}>
+      <MatchText match={match} />
+    </a>
+  )
+}
+
+/** Con las palabras marcadas. Es texto del documento, nunca código (WEB-R004). */
+function MatchText({ match: { source, page, fragments } }: Pick<MatchProps, 'match'>) {
+  return (
+    <>
       {page !== null && (
         <span className={styles.page}>
           pág. <b>{page}</b>
         </span>
       )}
-      <p>
+      <span className={styles.text}>
         {source === 'annotation' && <span className={styles.source}>Anotación: </span>}
         {fragments.map(({ text, is_match }, index) =>
           is_match ? <mark key={index}>{text}</mark> : <span key={index}>{text}</span>,
         )}
-      </p>
-    </div>
+      </span>
+    </>
   )
 }

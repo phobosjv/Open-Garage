@@ -4,6 +4,7 @@ import { ButtonLink } from '../../components/Button'
 import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
 import { StartSearch } from '../../components/SearchBox'
+import { UploadLink } from '../../components/UploadLink'
 import { AddVehicle, VehicleGrid } from '../../components/VehicleCard'
 import { APP_NAME } from '../../lib/app-name'
 import { useSession } from '../../lib/session'
@@ -15,14 +16,13 @@ import styles from './HomePage.module.css'
 const SHOWN = 11
 const loadFirst = (signal: AbortSignal) => vehiclesApi.list({ limit: SHOWN }, signal)
 
-/** Falta «Subir documento», que llega en la parte siguiente de E8. */
 export function HomePage({ menu }: { menu: ReactNode }) {
   const { state } = useSession()
   const { loaded } = useLoad(loadFirst)
   const workshop = 'session' in state ? state.session.workshop.name : ''
   const hasVehicles = loaded.status === 'ready' && loaded.data.total > 0
   return (
-    <Page title={workshop} tabTitle={APP_NAME} actions={menu}>
+    <Page title={workshop} tabTitle={APP_NAME} actions={menu} footer={<UploadLink />}>
       <StartSearch label="Buscar documentos o coches" />
       <div className={styles.header}>
         <h2>Tus coches</h2>

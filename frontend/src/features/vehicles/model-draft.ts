@@ -1,5 +1,6 @@
 import type { Fuel, NewModelRequest, VehicleKind } from '../../lib/api-types'
-import { numberOrNull, textOrNull } from './form-values'
+import { textOrNull } from '../../lib/form-values'
+import { numberOrNull } from './form-values'
 
 export interface ModelDraft {
   kind: string

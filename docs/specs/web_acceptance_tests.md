@@ -212,6 +212,16 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Cuando** se vuelve dos veces atrás
 - **Entonces** se ve la primera, con sus palabras y sus resultados.
 
+### AC-118 — En la papelera
+- **Dado** un documento que está en la papelera
+- **Cuando** se abre su ficha
+- **Entonces** lo dice, y se puede recuperar ahí mismo.
+
+### AC-119 — Fallo al corregir a medias
+- **Dado** un documento del que se cambian el título y los coches, y un fallo al desvincular uno
+- **Cuando** se guarda otra vez
+- **Entonces** se termina lo que faltaba.
+
 ## Casos de error
 
 ### AC-201 — Acceso fallido
@@ -240,6 +250,7 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Cuando** se guarda y se vuelve a entrar con la misma cuenta
 - **Entonces** el formulario sigue como estaba y se puede guardar.
 - **Y** si entra otra cuenta, va al inicio y no ve nada de lo anterior.
+- **Y** al subir un documento grande pasa lo mismo: se pide entrar, no se dice que no hay conexión.
 
 ### AC-206 — Fichero que no se admite
 - **Dado** un fichero que supera el máximo, uno de un tipo no admitido y uno que solo descubre el
@@ -247,6 +258,8 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Cuando** se eligen o se envían
 - **Entonces** los dos primeros se rechazan antes de enviar nada, y el tercero, con el mensaje del
   servidor.
+- **Y** si el `admin` ha bajado el máximo después de abrir la pantalla, se aplica el nuevo, también sin
+  enviar nada.
 
 ### AC-207 — Foto que no se puede abrir
 - **Dado** un fichero que el navegador no sabe abrir como foto
@@ -259,6 +272,11 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Cuando** se abre
 - **Entonces** se dice que no se ha encontrado, igual en los dos primeros casos, y se ofrece ir al
   inicio.
+
+### AC-209 — El fichero cambia después de elegirlo
+- **Dado** un fichero elegido para subirlo
+- **Cuando** otro programa lo modifica y después se envía
+- **Entonces** se pide elegirlo otra vez, y lo demás no se pierde.
 
 ## Privacidad y seguridad
 
@@ -341,14 +359,16 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 | `WEB-R002` | AC-014, AC-116, AC-117, AC-301 |
 | `WEB-R003` | AC-303, AC-502 |
 | `WEB-R004` | AC-304, AC-305 |
-| `WEB-R005` | AC-103, AC-201, AC-202, AC-203, AC-204, AC-207 |
-| `WEB-R006` | AC-006, AC-109, AC-110, AC-111, AC-113, AC-202, AC-203, AC-205 |
+| `WEB-R005` | AC-103, AC-201, AC-202, AC-203, AC-204, AC-207, AC-209 |
+| `WEB-R006` | AC-006, AC-109, AC-110, AC-111, AC-113, AC-119, AC-202, AC-203, AC-205, AC-209 |
 | `WEB-R007` | AC-205, AC-302 |
 | `WEB-R008` | AC-009, AC-012, AC-104, AC-401, AC-402, AC-403 |
 | `WEB-R009` | AC-018, AC-110, AC-113 |
 | `DATA-R013` | AC-006 |
 | `DOC-R003` y `DOC-R008` | AC-106 |
 | `DOC-R004` | AC-015, AC-016 |
+| `DOC-R011` | AC-017, AC-107 |
+| `DOC-R012` | AC-106, AC-118 |
 | `IDN-R005` | AC-002 |
 | `ING-R009` | AC-108 |
 | `SEA-R004` | AC-013 |

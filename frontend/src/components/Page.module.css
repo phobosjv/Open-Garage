@@ -1,3 +1,9 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
 .bar,
 .content {
   width: 100%;
@@ -34,4 +40,29 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   padding: 0.25rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+.big {
+  font-size: 1.6875rem;
+  line-height: 1.15;
+}
+
+/* Con poco contenido, al final de la pantalla. Con mucho, por encima de él. */
+.footer {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  border-top: 1px solid var(--linea);
+  background: var(--chapa);
+}
+
+.footer > div {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+}
+
+/* Al moverse con el teclado, lo elegido no queda detrás. */
+:global(html):has(.footer) {
+  scroll-padding-bottom: 6rem;
 }

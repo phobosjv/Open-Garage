@@ -26,9 +26,21 @@
   overflow-wrap: anywhere;
 }
 
-/* La lista recorta sus esquinas: por fuera, el recuadro no se vería. */
+/* La lista recorta sus esquinas: por fuera, el recuadro no se vería entero. */
+.list a:focus-visible,
 .list > li:focus-visible {
   outline-offset: -3px;
+}
+
+.link {
+  display: block;
+  min-height: 2.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+.link:hover .title {
+  text-decoration: underline;
 }
 
 .title {
@@ -44,10 +56,13 @@
   display: flex;
   gap: 0.75rem;
   align-items: start;
+  min-height: 2.75rem;
   margin-top: 0.5625rem;
+  color: inherit;
+  text-decoration: none;
 }
 
-.match p {
+.text {
   flex: 1;
   min-width: 0;
   font-size: 1rem;
@@ -79,4 +94,12 @@
 
 .source {
   color: var(--gris);
+}
+
+/* El número se puede pulsar: lleva a esa página. */
+a.match .page b {
+  color: var(--mono);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.12em;
 }

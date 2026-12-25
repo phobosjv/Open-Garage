@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { failure, fakeApi, noContent, ok, unreachable } from '../test/fake-api'
-import { ApiError, onSessionProblem, request, toApiError } from './api'
+import { failure, fakeApi, noContent, ok, unreachable, UPLOAD } from '../test/fake-api'
+import { ApiError, onSessionProblem, request, toApiError, upload } from './api'
 
 const fail = (promise: Promise<unknown>) =>
   promise.then(
@@ -124,4 +124,67 @@ test('cualquier otro fallo también se puede mostrar', () => {
   const error = toApiError(new Error('detalle interno'))
   expect(error.message).not.toContain('detalle interno')
   expect(toApiError(error)).toBe(error)
+})
+
+/** Envía un formulario con un fichero, y deja ver qué dice de cuánto lleva. */
+function send() {
+  const cancel = new AbortController()
+  const onProgress = vi.fn()
+  const form = new FormData()
+  form.append('title', 'Frenos')
+  const pending = upload('/documents', form, { signal: cancel.signal, onProgress })
+  return { cancel, onProgress, form, pending }
+}
+
+/** Contesta cuando se le dice. */
+function slowReply() {
+  let answer: (response: Response) => void = () => undefined
+  const reply = () => new Promise<Response>((resolve) => (answer = resolve))
+  return { reply, answer: (response: Response) => answer(response) }
+}
+
+test('un fichero se envía tal cual, dice cuánto lleva y no tiene tope de tiempo', async () => {
+  const slow = slowReply()
+  const api = fakeApi({ [UPLOAD]: slow.reply })
+  const { onProgress, form, pending } = send()
+  expect(api.sent).toEqual([{ route: UPLOAD, body: form }])
+  api.lastUpload()?.progress(0.25)
+  await vi.advanceTimersByTimeAsync(10 * 60_000)
+  api.lastUpload()?.progress(1)
+  expect(onProgress.mock.calls.flat()).toEqual([0.25, 1, 1])
+  slow.answer(ok({ id: 'nuevo' }, 201))
+  expect(await pending).toEqual({ id: 'nuevo' })
+})
+
+test('los errores de un envío son como los demás', async () => {
+  const listener = vi.fn()
+  const stop = onSessionProblem(listener)
+  const api = fakeApi({ [UPLOAD]: failure(401, 'unauthenticated') })
+  expect((await fail(send().pending)).code).toBe('unauthenticated')
+  expect(listener).toHaveBeenCalledWith('unauthenticated')
+  stop()
+  api.reply(UPLOAD, new Response('<html>413</html>', { status: 413 }))
+  expect(await fail(send().pending)).toMatchObject({ code: 'unreadable_response', status: 413 })
+  api.reply(UPLOAD, unreachable)
+  expect((await fail(send().pending)).code).toBe('no_connection')
+})
+
+test('un envío que se cancela se corta, y tampoco es un fallo que contar', async () => {
+  const slow = slowReply()
+  const api = fakeApi({ [UPLOAD]: slow.reply })
+  const { cancel, pending } = send()
+  const failed = fail(pending)
+  cancel.abort()
+  const error: Error = await failed
+  expect(error.name).toBe('AbortError')
+  expect(api.lastUpload()?.isAborted).toBe(true)
+
+  // Si ya estaba cancelado, no llega a salir.
+  const sent = api.sent.length
+  const late = upload('/documents', new FormData(), {
+    signal: cancel.signal,
+    onProgress: vi.fn(),
+  })
+  expect((await fail(late)).name).toBe('AbortError')
+  expect(api.sent).toHaveLength(sent)
 })

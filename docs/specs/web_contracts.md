@@ -46,9 +46,9 @@ Todas bajo `/api/v1`.
 | Ficha de un coche | `GET` y `PATCH /vehicles/{id}`, `DELETE /vehicles/{id}/photo`, `POST /document-searches` con `vehicle_id` y sin palabras |
 | Formulario de un coche | `POST /vehicles`, `PATCH /vehicles/{id}`, `GET /vehicle-models`, `POST /vehicle-models`, `GET /vehicle-brands` |
 | Foto | `GET /vehicles/{id}` y `PUT /vehicles/{id}/photo` |
-| Subir | `GET /document-settings`, `GET /categories`, `GET /vehicles`, `GET /vehicle-models`, `POST /documents`; y ante un repetido, `GET` y `PATCH /documents/{id}` y `PUT /documents/{id}/vehicles/{id}` |
-| Ficha de un documento | `GET /documents/{id}`, `GET /vehicles/{id}`, `GET /vehicle-models/{id}`, `POST /documents/{id}/retries`, y enlaces a `/file` y `/pdf` |
-| Corregir un documento | `PATCH /documents/{id}`, `PUT` y `DELETE /documents/{id}/vehicles/{id}` |
+| Subir | `GET /document-settings`, `GET /categories`, `GET /vehicles`, `GET /vehicles/{id}`, `GET /vehicle-models`, `POST /documents`; y ante un repetido, `GET` y `PATCH /documents/{id}` y `PUT /documents/{id}/vehicles/{id}` |
+| Ficha de un documento | `GET /documents/{id}`, `GET /categories`, `GET /vehicles/{id}`, `GET /vehicle-models/{id}`, `POST /documents/{id}/retries`, y enlaces a `/file` y `/pdf`. En la papelera, `PATCH /documents/{id}` para recuperarlo |
+| Corregir un documento | Los `GET` de su ficha, `GET /vehicles`, `GET /vehicle-models`, `PATCH /documents/{id}`, `PUT` y `DELETE /documents/{id}/vehicles/{id}` |
 
 - Al buscar se piden los tres grupos a la vez. Con un coche elegido, solo los documentos.
 - Una búsqueda nueva cancela la anterior: nunca se muestran resultados de otras palabras.
@@ -61,8 +61,14 @@ Todas bajo `/api/v1`.
   ficha de un coche pide 10 documentos.
 - Un modelo se busca según se escribe, tras un cuarto de segundo sin pulsar nada. Son datos comunes, así
   que las palabras pueden ir en la dirección de la petición, que además no se registra (`FND-R005`).
-- Al corregir un coche solo se envía lo que ha cambiado: lo demás lo puede haber corregido otra persona
-  mientras tanto. Si no ha cambiado nada, no se envía nada.
+- Al corregir un coche o un documento solo se envía lo que ha cambiado: lo demás lo puede haber
+  corregido otra persona mientras tanto. Si no ha cambiado nada, no se envía nada.
+- Los coches de un documento se vinculan de uno en uno, después de guardar lo demás. Si falla a medias,
+  repetirlo termina lo que falta.
+- Justo antes de enviar un documento se vuelve a pedir `GET /document-settings`. Si la sesión ha
+  terminado o el fichero ya no cabe, el servidor cortaría el envío a medias, y el navegador lo tomaría
+  por un fallo de la red. También se lee el fichero entero, para saber si ha cambiado desde que se eligió:
+  cada navegador falla a su manera, y ninguno lo dice.
 - Un número se puede escribir con el punto de los miles. Si no se entiende, la web lo dice antes de
   enviarlo: «2.0» no son 20.
 
@@ -104,6 +110,10 @@ export class ApiError extends Error {
 Si el servidor no contesta en 30 segundos, es `no_connection`. No vale para subir un documento, que
 puede tardar más.
 
+Un documento se envía con `XMLHttpRequest`, porque `fetch` no dice cuánto se lleva enviado. Al cancelar o
+salir de la pantalla, el envío se corta. Cuando ya ha salido entero no se ofrece cancelar: el servidor
+puede haberlo guardado.
+
 Nada se reintenta solo, salvo las consultas de la ficha de un documento pendiente.
 
 ## Sesión
@@ -140,8 +150,11 @@ Nada más: no se usa `localStorage`, `sessionStorage` ni `IndexedDB`.
 
 Las búsquedas viven en la memoria de la página mientras la sesión sigue abierta: lo que se buscó, lo que
 llegó y la altura a la que se estaba. En la entrada del historial solo va un número, para saber cuál es
-la suya (`WEB-R002`). La caja lleva `autocomplete="off"` y `spellcheck="false"`: sin ellos, el navegador
-apuntaría lo escrito para sugerirlo, o lo mandaría a su corrector.
+la suya (`WEB-R002`). Al subir un documento desde la ficha de un coche, en ella va el identificador de
+ese coche: así sigue elegido si se recarga la página.
+
+La caja de búsqueda lleva `autocomplete="off"` y `spellcheck="false"`: sin ellos, el navegador apuntaría
+lo escrito para sugerirlo, o lo mandaría a su corrector.
 
 La copia de la aplicación no atiende ninguna dirección que empiece por `/api/`. Si lo hiciera, al abrir
 un PDF en otra pestaña aparecería la web en su lugar.

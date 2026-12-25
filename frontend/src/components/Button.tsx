@@ -19,12 +19,43 @@ interface ButtonLinkProps {
   to: string
   look?: 'main' | 'second' | 'link'
   onClick?: () => void
+  /** Lo que necesita saber la otra pantalla y no debe ir en la dirección (WEB-R002). */
+  state?: unknown
   children: ReactNode
 }
 
 /** Igual que un botón, pero lleva a otra pantalla. */
 export function ButtonLink({ look = 'link', ...rest }: ButtonLinkProps) {
   return <Link className={styles[look]} {...rest} />
+}
+
+interface FileLinkProps {
+  href: string
+  look: 'main' | 'second'
+  /** Lo guarda en el dispositivo. Si no, se abre en otra pestaña. */
+  isDownload?: boolean
+  children: ReactNode
+}
+
+/** Igual que un botón, pero lleva a un fichero. Nunca deja la web, tampoco si el fichero falla. */
+export function FileLink({ look, isDownload = false, ...rest }: FileLinkProps) {
+  const way = isDownload ? { download: '' } : { target: '_blank', rel: 'noopener' }
+  return <a className={styles[look]} {...way} {...rest} />
+}
+
+interface IconLinkProps {
+  icon: IconName
+  label: string
+  to: string
+}
+
+/** Un `IconButton` que lleva a otra pantalla. */
+export function IconLink({ icon, label, to }: IconLinkProps) {
+  return (
+    <Link to={to} className={styles.icon} aria-label={label}>
+      <Icon name={icon} />
+    </Link>
+  )
 }
 
 interface IconButtonProps extends NativeProps {

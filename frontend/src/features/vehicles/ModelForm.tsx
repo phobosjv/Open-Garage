@@ -4,6 +4,7 @@ import { Button } from '../../components/Button'
 import { SelectField, TextField } from '../../components/Field'
 import { Form } from '../../components/Form'
 import { toApiError } from '../../lib/api'
+import { bindTo, type BoundField } from '../../lib/form-values'
 import { useLoad } from '../../lib/use-load'
 import {
   engineText,
@@ -13,7 +14,6 @@ import {
   modelTitle,
   type VehicleModel,
 } from '../../lib/vehicles'
-import { bindTo, type BoundField } from './form-values'
 import { EMPTY_MODEL, modelRequestOf, type ModelDraft } from './model-draft'
 import styles from './vehicles.module.css'
 
