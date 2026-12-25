@@ -103,33 +103,118 @@ export async function upload<T>(path: string, form: FormData, options: UploadOpt
   return read<T>(await sendForm(path, form, options))
 }
 
+export interface FilePart {
+  bytes: Uint8Array<ArrayBuffer>
+  /** Lo que mide el fichero entero. */
+  total: number
+}
+
+export interface DownloadOptions {
+  signal: AbortSignal
+  /** Desde qué byte y hasta cuál, sin contar el último. Sin ella, el fichero entero. */
+  range?: readonly [begin: number, end: number]
+  /** Cuántos bytes acaban de llegar. */
+  onBytes?: (count: number) => void
+}
+
+/**
+ * Trae un fichero, o solo una parte. Puede tardar minutos: el tope de tiempo cuenta desde lo último que
+ * llegó. Falla igual que `request`.
+ */
+export async function download(path: string, options: DownloadOptions): Promise<FilePart> {
+  const { signal, range, onBytes } = options
+  const headers = range && { Range: `bytes=${range[0]}-${range[1] - 1}` }
+  return inTime(signal, async (limit) => {
+    const response = await fetch(`/api/v1${path}`, {
+      headers,
+      signal: limit.signal,
+      // El servidor ya dice que no se guarde. Sin esto, Chrome pide las partes de una en una.
+      cache: 'no-store',
+    })
+    if (!response.ok) throw await failureOf(response)
+    const bytes = await readBytes(response, (count) => {
+      limit.restart()
+      onBytes?.(count)
+    })
+    return { bytes, total: totalOf(response) ?? bytes.length }
+  })
+}
+
+async function readBytes(response: Response, onBytes: (count: number) => void) {
+  const pieces: Uint8Array<ArrayBuffer>[] = []
+  const reader = response.body?.getReader()
+  let piece = await reader?.read()
+  while (piece?.value) {
+    onBytes(piece.value.length)
+    pieces.push(piece.value)
+    piece = await reader?.read()
+  }
+  return joined(pieces)
+}
+
+function joined(pieces: readonly Uint8Array[]): Uint8Array<ArrayBuffer> {
+  const whole = new Uint8Array(pieces.reduce((size, piece) => size + piece.length, 0))
+  let at = 0
+  for (const piece of pieces) {
+    whole.set(piece, at)
+    at += piece.length
+  }
+  return whole
+}
+
+/** «bytes 0-65535/252000000». Si llega el fichero entero, no lo dice. */
+function totalOf({ headers }: Response): number | null {
+  const total = headers.get('Content-Range')?.split('/')[1]
+  return total === undefined ? null : Number(total)
+}
+
 async function read<T>(response: Response): Promise<T> {
   if (response.ok) return readBody<T>(response)
+  throw await failureOf(response)
+}
+
+/** Lo que ha fallado. Si es por la sesión, avisa además a quien la lleva. */
+async function failureOf(response: Response): Promise<ApiError> {
   const error = await readError(response)
   if (error.code === 'unauthenticated' || error.code === 'password_change_required') {
     for (const listener of sessionListeners) listener(error.code)
   }
-  throw error
+  return error
 }
 
-async function send(
+function send(
   method: Method,
   path: string,
   { query, body, signal }: RequestOptions,
 ): Promise<Response> {
+  const url = `/api/v1${path}${toSearch(query)}`
+  return inTime(signal, (limit) => fetch(url, { method, ...toContent(body), signal: limit.signal }))
+}
+
+interface Limit {
+  signal: AbortSignal
+  /** El tiempo empieza a contar otra vez. */
+  restart: () => void
+}
+
+/** Con un tope de tiempo. Lo que falle sin ser de la API, ni por haberlo cancelado, es la conexión. */
+async function inTime<T>(
+  signal: AbortSignal | undefined,
+  work: (limit: Limit) => Promise<T>,
+): Promise<T> {
   const cancel = new AbortController()
   const forward = () => cancel.abort()
   if (signal?.aborted) forward()
   signal?.addEventListener('abort', forward)
-  const timeout = setTimeout(forward, MAX_WAIT_MS)
+  let timeout = setTimeout(forward, MAX_WAIT_MS)
+  const restart = () => {
+    clearTimeout(timeout)
+    timeout = setTimeout(forward, MAX_WAIT_MS)
+  }
   try {
-    return await fetch(`/api/v1${path}${toSearch(query)}`, {
-      method,
-      ...toContent(body),
-      signal: cancel.signal,
-    })
+    return await work({ signal: cancel.signal, restart })
   } catch (cause) {
-    if (signal?.aborted) throw cause
+    if (signal?.aborted || cause instanceof ApiError) throw cause
     throw noConnection()
   } finally {
     clearTimeout(timeout)

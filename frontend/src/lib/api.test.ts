@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
-import { failure, fakeApi, noContent, ok, unreachable, UPLOAD } from '../test/fake-api'
-import { ApiError, onSessionProblem, request, toApiError, upload } from './api'
+import { aServedFile, failure, fakeApi, noContent, ok, unreachable, UPLOAD } from '../test/fake-api'
+import { ApiError, download, onSessionProblem, request, toApiError, upload } from './api'
 
 const fail = (promise: Promise<unknown>) =>
   promise.then(
@@ -187,4 +187,87 @@ test('un envío que se cancela se corta, y tampoco es un fallo que contar', asyn
   })
   expect((await fail(late)).name).toBe('AbortError')
   expect(api.sent).toHaveLength(sent)
+})
+
+const FILE = 'GET /documents/1/file'
+const textOf = (bytes: Uint8Array) => new TextDecoder().decode(bytes)
+
+/** Un fichero que llega a trozos, cuando se le dice. */
+function slowFile() {
+  let output!: ReadableStreamDefaultController<Uint8Array>
+  const body = new ReadableStream<Uint8Array>({ start: (controller) => void (output = controller) })
+  const breaks = (cause: Error) => output.error(cause)
+  return {
+    reply: (sent?: RequestInit) => {
+      sent?.signal?.addEventListener('abort', () => breaks(new DOMException('', 'AbortError')))
+      return new Response(body)
+    },
+    breaks,
+    arrives: (text: string) => output.enqueue(new TextEncoder().encode(text)),
+    ends: () => output.close(),
+  }
+}
+
+test('de un fichero trae solo la parte pedida, y dice cuánto mide entero', async () => {
+  fakeApi({ [FILE]: aServedFile('0123456789') })
+  const onBytes = vi.fn()
+  const { signal } = new AbortController()
+  const part = await download('/documents/1/file', { signal, range: [2, 5], onBytes })
+  expect(textOf(part.bytes)).toBe('234')
+  expect(part.total).toBe(10)
+  expect(onBytes.mock.calls).toEqual([[3]])
+  const whole = await download('/documents/1/file', { signal })
+  expect([textOf(whole.bytes), whole.total]).toEqual(['0123456789', 10])
+})
+
+test('un fichero no pasa por la copia del navegador, que pide sus partes de una en una', async () => {
+  const reply = vi.fn(aServedFile('0123456789'))
+  fakeApi({ [FILE]: reply })
+  await download('/documents/1/file', { signal: new AbortController().signal, range: [2, 5] })
+  expect(reply.mock.calls[0]?.[0]).toMatchObject({ cache: 'no-store' })
+})
+
+test('un fichero puede tardar minutos, mientras vaya llegando', async () => {
+  const slow = slowFile()
+  fakeApi({ [FILE]: slow.reply })
+  const pending = download('/documents/1/file', { signal: new AbortController().signal })
+  for (const piece of ['uno', 'dos', 'tres']) {
+    await vi.advanceTimersByTimeAsync(20_000)
+    slow.arrives(piece)
+  }
+  await vi.advanceTimersByTimeAsync(20_000)
+  slow.ends()
+  expect(textOf((await pending).bytes)).toBe('unodostres')
+})
+
+test('si deja de llegar o se corta a medias, es la conexión', async () => {
+  const [stuck, broken] = [slowFile(), slowFile()]
+  const api = fakeApi({ [FILE]: stuck.reply })
+  const { signal } = new AbortController()
+  const first = fail(download('/documents/1/file', { signal }))
+  stuck.arrives('uno')
+  await vi.advanceTimersByTimeAsync(30_000)
+  expect((await first).code).toBe('no_connection')
+  api.reply(FILE, broken.reply)
+  const second = fail(download('/documents/1/file', { signal }))
+  broken.arrives('uno')
+  await vi.advanceTimersByTimeAsync(0)
+  broken.breaks(new TypeError('network error'))
+  expect((await second).code).toBe('no_connection')
+})
+
+test('los errores de un fichero son como los demás, y cancelarlo no es uno', async () => {
+  const listener = vi.fn()
+  const stop = onSessionProblem(listener)
+  const api = fakeApi({ [FILE]: failure(401, 'unauthenticated') })
+  const cancel = new AbortController()
+  const get = () => fail(download('/documents/1/file', { signal: cancel.signal }))
+  expect((await get()).code).toBe('unauthenticated')
+  expect(listener).toHaveBeenCalledWith('unauthenticated')
+  stop()
+  api.reply(FILE, failure(404, 'not_found'))
+  expect((await get()).code).toBe('not_found')
+  cancel.abort()
+  api.reply(FILE, () => Promise.reject(new DOMException('Cancelado', 'AbortError')))
+  expect(((await get()) as Error).name).toBe('AbortError')
 })

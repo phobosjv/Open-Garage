@@ -1,0 +1,126 @@
+/* Lo que se desplaza. pdf.js pide que esté colocado así dentro de lo que lo contiene. */
+.box {
+  position: absolute;
+  inset: 0;
+  /* Lo que pdf.js pone encima de una página no tapa los avisos. */
+  isolation: isolate;
+  overflow: auto;
+  background: var(--hundido);
+  /* Dos dedos amplían las páginas, no la web entera. */
+  touch-action: pan-x pan-y;
+  overscroll-behavior: contain;
+}
+
+/* En un ordenador la barra ocupa sitio. Si solo estuviera cuando hace falta, al aparecer encogería la
+   página, y al encoger dejaría de hacer falta, sin parar. */
+.pages {
+  overflow-y: scroll;
+}
+
+/* La pantalla recorta: por fuera, el recuadro no se vería. */
+.box:focus-visible {
+  outline-offset: -3px;
+}
+
+/* En el centro mientras quepa. Con `margin`, al ampliar se llega también a la esquina de arriba. */
+.photo {
+  display: flex;
+  min-width: min-content;
+  min-height: 100%;
+}
+
+.photo img {
+  display: block;
+  flex: none;
+  margin: auto;
+}
+
+.loading,
+.tip,
+.notice {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  left: 0.75rem;
+  z-index: 1;
+  width: fit-content;
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--papel);
+  box-shadow: 0 0 0 1px var(--linea);
+}
+
+.tip:empty {
+  display: none;
+}
+
+.notice {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: start;
+}
+
+/* El aviso ya va en su propia tarjeta. */
+.notice > [role='alert'] {
+  padding: 0;
+  border: 0;
+}
+
+.number {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--gris);
+  border-radius: 0.625rem;
+  background: var(--papel);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.number:focus-within {
+  outline: 3px solid var(--mono);
+  outline-offset: 2px;
+}
+
+.number input {
+  box-sizing: content-box;
+  min-width: 2.25rem;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font-weight: 700;
+  text-align: right;
+}
+
+.chapters {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chapters li {
+  overflow-wrap: anywhere;
+}
+
+.chapters span {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+/* Solo para un lector de pantalla. */
+.hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

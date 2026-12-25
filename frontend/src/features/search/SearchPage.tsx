@@ -45,6 +45,7 @@ function Search({ id }: { id: string }) {
       <ResultsRegion run={run}>
         {textError === null && (
           <ResultGroups
+            searchId={id}
             criteria={criteria}
             results={results}
             categories={categories}

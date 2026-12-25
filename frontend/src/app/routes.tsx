@@ -11,6 +11,7 @@ import { PhotoPage } from '../features/vehicles/PhotoPage'
 import { EditVehiclePage, NewVehiclePage } from '../features/vehicles/VehicleFormPages'
 import { VehiclePage } from '../features/vehicles/VehiclePage'
 import { ArchivedVehiclesPage, VehiclesPage } from '../features/vehicles/VehiclesPage'
+import { ViewerPage } from '../features/viewer/ViewerPage'
 import { CrashPage } from './CrashPage'
 import { MainMenu, SignOutButton } from './MainMenu'
 import { NotFoundPage } from './NotFoundPage'
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
           { path: '/documentos/subir', element: <UploadPage /> },
           { path: '/documentos/:id', element: <DocumentPage /> },
           { path: '/documentos/:id/editar', element: <EditDocumentPage /> },
+          { path: '/documentos/:id/ver', element: <ViewerPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

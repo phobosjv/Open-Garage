@@ -44,6 +44,14 @@ async function fillIn(page: Page, file: PickedFile | string) {
   await page.getByLabel('De qué trata').selectOption('Frenos')
 }
 
+/** «Abrir» lleva al visor, y desde él se abre en otra pestaña. */
+async function openFromViewer(page: Page, id: string) {
+  await page.getByRole('link', { name: 'Abrir' }).click()
+  await expect(page).toHaveURL(`/documentos/${id}/ver`)
+  await button(page, 'Más opciones').click()
+  return whatOpens(page, 'Abrir en otra pestaña')
+}
+
 test('AC-015: se sube desde la ficha de un coche, y se ve sola cuando está lista', async ({
   page,
   account,
@@ -101,7 +109,7 @@ test('AC-016: se abre el documento, no la web, y se descarga el original', async
     const { id } = await addDocument(own, { title: file.name, file })
     await page.goto(`/documentos/${id}`)
     await expect(heading(page, file.name)).toBeVisible()
-    const opened = await whatOpens(page)
+    const opened = file === text ? await whatOpens(page) : await openFromViewer(page, id)
     expect(opened.status).toBeLessThan(400)
     expect(opened.type).toMatch(type)
     expect((await whatIsDownloaded(page)).equals(file.buffer)).toBe(true)
@@ -120,7 +128,7 @@ test('AC-016: un Word se descarga siempre, y se abre cuando está su versión en
   await expect(page.getByRole('link', { name: 'Descargar' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Abrir' })).toBeVisible({ timeout: 60_000 })
   await expect(notice(page)).toBeEmpty()
-  expect((await whatOpens(page)).type).toMatch(/^application\/pdf/)
+  expect((await openFromViewer(page, id)).type).toMatch(/^application\/pdf/)
   expect((await whatIsDownloaded(page)).equals(file.buffer)).toBe(true)
 })
 
@@ -319,7 +327,7 @@ test('AC-014: al volver de un documento, los resultados siguen ahí', async ({
   await page.getByRole('button', { name: /^Ver el documento/ }).click()
   // Lo encontrado se abre por su página.
   const found = page.getByRole('link', { name: /pág\./ })
-  await expect(found).toHaveAttribute('href', `/api/v1/documents/${id}/file#page=2`)
+  await expect(found).toHaveAttribute('href', `/documentos/${id}/ver`)
   await page.getByRole('link', { name: /^Manual de taller/ }).click()
   await expect(page.getByRole('link', { name: 'Descargar' })).toBeVisible()
   await page.goBack()

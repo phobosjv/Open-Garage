@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 
-import type { DocumentResponse, MatchResponse } from '../lib/api-types'
+import type { MatchResponse } from '../lib/api-types'
 import type { Category } from '../lib/categories'
-import { describeDocument, FIT_NAMES, openUrl } from '../lib/documents'
+import { describeDocument, FIT_NAMES, viewerPath, type ViewerLocationState } from '../lib/documents'
 import type { FoundDocument } from '../lib/search'
 import styles from './DocumentList.module.css'
 
@@ -12,10 +12,13 @@ interface DocumentListProps {
   categories: readonly Category[]
   /** El nivel de los títulos «De este coche», «De su modelo»... según dónde se ponga la lista. */
   heading: 'h2' | 'h3'
+  /** Si salen de una búsqueda, cuál: el visor marcará lo que encontró. */
+  searchId?: string
 }
 
 /** Los documentos encontrados. Si son para un coche, separados por lo que le sirven (SEA-R008). */
-export function DocumentList({ found, categories, heading: Heading }: DocumentListProps) {
+export function DocumentList(props: DocumentListProps) {
+  const { found, categories, heading: Heading, searchId } = props
   return groupByFit(found).map(({ fit, items }) => (
     <section key={fit} className={styles.group}>
       {fit !== null && <Heading className={styles.heading}>{FIT_NAMES[fit]}</Heading>}
@@ -28,7 +31,12 @@ export function DocumentList({ found, categories, heading: Heading }: DocumentLi
               <p className={styles.kind}>{describeDocument(one.document, categories)}</p>
             </Link>
             {one.matches.map((match, index) => (
-              <Match key={index} document={one.document} match={match} />
+              <Match
+                key={index}
+                match={match}
+                path={viewerPath(one.document)}
+                searchId={searchId}
+              />
             ))}
           </li>
         ))}
@@ -50,24 +58,27 @@ function groupByFit(found: readonly FoundDocument[]): Group[] {
 }
 
 interface MatchProps {
-  document: DocumentResponse
   match: MatchResponse
+  /** El visor, si el documento se ve en él. */
+  path: string | null
+  searchId?: string
 }
 
-/** Un trozo de lo encontrado. Si se sabe en qué página está, lleva a ella en otra pestaña. */
-function Match({ document, match }: MatchProps) {
-  const url = match.page === null ? null : openUrl(document, match.page)
-  if (url === null) {
+/** Un trozo de lo encontrado. Si se sabe en qué página está, el visor se abre por ella. */
+function Match({ match, path, searchId }: MatchProps) {
+  const { page } = match
+  if (path === null || page === null) {
     return (
       <div className={styles.match}>
         <MatchText match={match} />
       </div>
     )
   }
+  const state: ViewerLocationState = { page, searchId }
   return (
-    <a href={url} target="_blank" rel="noopener" className={styles.match}>
+    <Link to={path} state={state} className={styles.match}>
       <MatchText match={match} />
-    </a>
+    </Link>
   )
 }
 

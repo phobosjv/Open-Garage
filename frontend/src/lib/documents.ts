@@ -1,4 +1,4 @@
-import { request, upload, type UploadOptions } from './api'
+import { download, request, upload, type DownloadOptions, type UploadOptions } from './api'
 import type {
   DocumentChangeRequest,
   DocumentKind,
@@ -32,6 +32,9 @@ export const documentsApi = {
   unlink: (id: string, vehicleId: string) => request<void>('DELETE', linkPath(id, vehicleId)),
   /** Vuelve a la cola lo que no se pudo leer. Si no queda nada, lo devuelve igual que estaba. */
   retry: (id: string) => request<DocumentResponse>('POST', `${documentPath(id)}/retries`),
+  /** Lo que se ve de él, entero o por partes. */
+  read: (document: Openable, options: DownloadOptions) =>
+    download(`${documentPath(document.id)}/${shownFile(document) ?? 'file'}`, options),
 }
 
 /** El identificador puede venir de la dirección de la página: no se usa sin codificar. */
@@ -56,16 +59,35 @@ function toForm({ file, title, kind, categoryId, vehicleIds, modelIds }: NewDocu
 
 type Openable = Pick<DocumentResponse, 'id' | 'file' | 'preparation'>
 
-/**
- * Dónde lo abre el navegador, por esa página si se dice. Un Word o un Excel, en su versión en PDF:
- * mientras no la tenga, `null`.
- */
+/** Un Word o un Excel se ve en su versión en PDF. Mientras no la tenga, `null`. */
+function shownFile({ file, preparation }: Openable): 'file' | 'pdf' | null {
+  if (file.format !== 'docx' && file.format !== 'xlsx') return 'file'
+  return preparation.has_pdf ? 'pdf' : null
+}
+
+/** Dónde lo abre el navegador, por esa página si se dice. `null` si todavía no se puede ver. */
 export function openUrl(document: Openable, page: number | null = null): string | null {
-  const { id, file, preparation } = document
-  const isOffice = file.format === 'docx' || file.format === 'xlsx'
-  if (isOffice && !preparation.has_pdf) return null
-  const url = `/api/v1${documentPath(id)}/${isOffice ? 'pdf' : 'file'}`
+  const file = shownFile(document)
+  if (file === null) return null
+  const url = `/api/v1${documentPath(document.id)}/${file}`
   return page === null ? url : `${url}#page=${page}`
+}
+
+/** Lo que necesita saber el visor y no va en su dirección (WEB-R002). */
+export interface ViewerLocationState {
+  page?: number
+  /** La búsqueda desde la que se llega, para marcar lo que encontró. */
+  searchId?: string
+}
+
+/** El visor. `null` si no se ve en él: todavía no se puede, o es un TXT, que lo muestra el navegador. */
+export function viewerPath(document: Openable): string | null {
+  if (document.file.format === 'txt' || shownFile(document) === null) return null
+  return `/documentos/${encodeURIComponent(document.id)}/ver`
+}
+
+export function isPhoto({ file }: Pick<DocumentResponse, 'file'>): boolean {
+  return file.format === 'jpg' || file.format === 'png' || file.format === 'webp'
 }
 
 /** El fichero original, para guardarlo. */

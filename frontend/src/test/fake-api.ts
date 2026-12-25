@@ -25,7 +25,7 @@ export const SHEET_DOCUMENTS = 'POST /document-searches?limit=10&offset=0'
 export const CATEGORIES = 'GET /categories?limit=100&offset=0'
 export const UPLOAD = 'POST /documents'
 
-type Reply = Response | (() => Response | Promise<Response>)
+type Reply = Response | ((sent?: RequestInit) => Response | Promise<Response>)
 
 /** Hace de servidor. Lo que no se le ha enseñado a contestar es un fallo de la prueba. */
 export function fakeApi(replies: Record<string, Reply>) {
@@ -38,14 +38,14 @@ export function fakeApi(replies: Record<string, Reply>) {
     ...Object.entries(replies),
   ])
 
-  const answer = async (method: string | undefined, url: string, body: RequestInit['body']) => {
+  const answer = async (method: string, url: string, init: RequestInit) => {
     const route = `${method} ${url.replace('/api/v1', '')}`
-    sent.push({ route, body: readBody(body) })
+    sent.push({ route, body: readBody(init.body) })
     const reply = answers.get(route)
     if (!reply) throw new Error(`Petición inesperada: ${route}`)
-    return reply instanceof Response ? reply.clone() : reply()
+    return reply instanceof Response ? reply.clone() : reply(init)
   }
-  const fetch = vi.fn((url: string, init: RequestInit) => answer(init.method, url, init.body))
+  const fetch = vi.fn((url: string, init: RequestInit) => answer(init.method ?? 'GET', url, init))
   vi.stubGlobal('fetch', fetch)
   const uploads: FakeUpload[] = []
   vi.stubGlobal('XMLHttpRequest', function () {
@@ -62,7 +62,7 @@ export function fakeApi(replies: Record<string, Reply>) {
   }
 }
 
-type Answer = (method: string, url: string, body: FormData) => Promise<Response>
+type Answer = (method: string, url: string, init: RequestInit) => Promise<Response>
 
 /** Lo que usa la web de XMLHttpRequest, que es lo único que dice cuánto lleva enviado. */
 class FakeUpload {
@@ -82,7 +82,7 @@ class FakeUpload {
   }
 
   send(form: FormData) {
-    this.answer(...this.target, form)
+    this.answer(...this.target, { body: form })
       .then(async (response) => {
         this.status = response.status
         this.responseText = await response.text()
@@ -111,6 +111,18 @@ function readBody(body: RequestInit['body']): unknown {
 
 export function ok(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status })
+}
+
+/** Un fichero que se entrega entero o, si se pide con `Range`, por partes. Como la API. */
+export function aServedFile(content: string) {
+  return (sent?: RequestInit): Response => {
+    const range = new Headers(sent?.headers).get('Range')
+    if (range === null) return new Response(content)
+    const [begin, last] = range.replace('bytes=', '').split('-').map(Number) as [number, number]
+    const part = content.slice(begin, last + 1)
+    const about = `bytes ${begin}-${begin + part.length - 1}/${content.length}`
+    return new Response(part, { status: 206, headers: { 'Content-Range': about } })
+  }
 }
 
 export function noContent(): Response {

@@ -39,6 +39,7 @@ function countOf(total: number, { one, many }: Names): string {
 }
 
 interface GroupsProps {
+  searchId: string
   criteria: Criteria
   categories: Load<Category[]>
   /** Cambia algo de la búsqueda y la repite. */
@@ -182,7 +183,8 @@ function DocumentGroup(props: DocumentGroupProps) {
   )
 }
 
-function Documents({ criteria, categories, onChange, loaded, more }: DocumentGroupProps) {
+function Documents(props: DocumentGroupProps) {
+  const { searchId, criteria, categories, onChange, loaded, more } = props
   if (!asksForDocuments(criteria)) return <p>Escribe qué buscas, o elige un coche o un filtro.</p>
   return (
     <Loaded from={loaded}>
@@ -191,7 +193,12 @@ function Documents({ criteria, categories, onChange, loaded, more }: DocumentGro
           <NoDocuments criteria={criteria} inside={page.inside_total} onChange={onChange} />
         ) : (
           <Growing page={page} more={more}>
-            <DocumentList found={page.items} categories={namesIn(categories)} heading="h3" />
+            <DocumentList
+              found={page.items}
+              categories={namesIn(categories)}
+              heading="h3"
+              searchId={searchId}
+            />
           </Growing>
         )
       }

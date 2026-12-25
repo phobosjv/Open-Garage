@@ -162,17 +162,21 @@ export type SessionState =
 
 | Qué | Cómo |
 |---|---|
-| Cuándo se descarga | Al abrir el visor. No está en la página de inicio ni en la copia de la aplicación |
-| Qué se pide del documento | Solo las partes que hacen falta, con `Range`. Nunca el fichero entero por adelantado |
-| Letras y tablas de caracteres | Las que trae pdf.js, desde `/assets/`. Nada de otros sitios (`WEB-R003`) |
+| Cuándo se descarga | Al abrir el primer PDF. Una foto no lo necesita. No está en la página de inicio ni en la copia de la aplicación |
+| Qué se pide del documento | Solo las partes que hacen falta, con `Range`. Nunca el fichero entero por adelantado. Una foto sí se pide entera |
+| Quién lo pide | `src/lib/api.ts`, como todo lo demás, y se lo da a pdf.js. Así un corte o una sesión terminada se tratan igual que en el resto de la web |
+| Copia temporal del navegador | No se usa (`no-store`): Chrome pediría las partes de una en una |
+| Cuánto se espera | 30 segundos desde lo último que llegó |
+| Letras, tablas de caracteres e iconos | Los que trae pdf.js, desde `/assets/pdfjs-<versión>/`. Nada de otros sitios (`WEB-R003`) |
 | JavaScript del PDF, formularios y creación de código | Desactivados (`WEB-R010`) |
 | Enlaces a internet | No se pueden pulsar |
 | Política de contenido | La misma que ya hay. Si pdf.js pidiera ampliarla, no se amplía |
-| Memoria | Solo están dibujadas las páginas que se ven y las de al lado |
+| Memoria | Diez páginas dibujadas como mucho, y ninguna con más de 5 millones de puntos. Al ampliar, lo que se ve se dibuja aparte |
 
 - La página que se está viendo va en la entrada del historial, no en la dirección: así sigue al recargar.
-- Las palabras que se buscaban llegan en la memoria de la página, igual que los resultados (`WEB-R002`).
-  Si se recarga, se pierden.
+- Las palabras que se marcan son las que el servidor señaló en los trozos encontrados (`is_match`). Así la
+  web no repite sus reglas para plurales y tildes. Llegan en la memoria de la página, igual que los
+  resultados (`WEB-R002`). Si se recarga, se pierden.
 - Se resaltan sobre el texto de la página, sin cambiarlo. Un navegador que no sepa hacerlo abre igual por
   la página, sin el amarillo.
 - Las páginas son texto para un lector de pantalla cuando el PDF lo lleva.
@@ -255,7 +259,7 @@ form-action 'self'; base-uri 'none'; frame-ancestors 'none'
 
 - El navegador impide así cargar algo de otro sitio o ejecutar código que se haya colado en un texto,
   aunque fallara lo demás (`WEB-R003`, `WEB-R004`).
-- `blob:` es para enseñar la foto que se está encuadrando.
+- `blob:` es para enseñar la foto que se está encuadrando y las que se ven en el visor.
 - No se aplica a `/api/`, que ya pone la suya a cada fichero.
 - Siguen también las cabeceras que ya había. En nginx, añadir una en un apartado quita las heredadas:
   hay que repetirlas, y una prueba lo comprueba.

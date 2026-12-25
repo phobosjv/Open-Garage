@@ -38,7 +38,7 @@ function drawText(text: string): string {
   return `BT /F1 12 Tf 60 780 Td 16 TL ${shown.join(' ')} ET`
 }
 
-function joinObjects(objects: readonly string[]): Buffer {
+export function joinObjects(objects: readonly string[]): Buffer {
   let body = '%PDF-1.4\n'
   const offsets = objects.map((object, index) => {
     const offset = body.length
@@ -172,12 +172,12 @@ export async function recordProgress(page: Page): Promise<() => Promise<string[]
   return () => page.evaluate(() => (window as unknown as { seen: string[] }).seen)
 }
 
-/** Lo que llega al pulsar «Abrir», mirado desde fuera de la página: puede acabar en otro programa. */
-export async function whatOpens(page: Page) {
+/** Lo que llega al pulsar ese enlace, mirado desde fuera de la página: puede acabar en otro programa. */
+export async function whatOpens(page: Page, name = 'Abrir') {
   const opened = page
     .context()
     .waitForEvent('response', (response) => response.url().includes('/documents/'))
-  await page.getByRole('link', { name: 'Abrir' }).click()
+  await page.getByRole('link', { name, exact: true }).click()
   const response = await opened
   return { status: response.status(), type: response.headers()['content-type'] }
 }

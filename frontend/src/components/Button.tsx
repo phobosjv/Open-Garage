@@ -31,7 +31,7 @@ export function ButtonLink({ look = 'link', ...rest }: ButtonLinkProps) {
 
 interface FileLinkProps {
   href: string
-  look: 'main' | 'second'
+  look: 'main' | 'second' | 'link'
   /** Lo guarda en el dispositivo. Si no, se abre en otra pestaña. */
   isDownload?: boolean
   children: ReactNode

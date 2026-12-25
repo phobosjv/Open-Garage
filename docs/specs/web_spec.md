@@ -197,14 +197,15 @@ Muestra los PDF, los Word y Excel en su versión en PDF, y las fotos (ADR-0023).
   cuántas hay, y más opciones. Abajo, la página en la que se está y cuántas son.
 - Las páginas van seguidas y se pasan deslizando. Un toque en el número permite escribir a cuál ir.
 - Se amplía con dos dedos, con un doble toque o con los botones, y también con el teclado. Al empezar, la
-  página ocupa todo el ancho.
-- Si se llega desde una búsqueda, se abre por la página encontrada, con las palabras en amarillo. En una
-  página escaneada no se pueden marcar: el visor abre por ella, pero no sabe en qué sitio están.
+  página ocupa todo el ancho. En una pantalla grande, sin pasar de un cuarto más de su tamaño real.
+- Si se llega desde una búsqueda, se abre por la página encontrada, con las palabras en amarillo. También
+  están marcadas en las demás páginas. En una escaneada no se puede: el visor abre por ella, pero no sabe
+  en qué sitio están.
 - **«Buscar en este documento»** enseña todas las páginas y anotaciones que llevan las palabras, en orden y
   con un trozo de cada una. Un toque lleva a ella. Encuentra también lo que se ha leído con OCR. Si se
   viene de una búsqueda, ya trae sus palabras.
-- **«Índice»** sale solo si el PDF lo lleva.
-- En más opciones: descargar el original y abrirlo en otra pestaña.
+- En más opciones: el índice, solo si el PDF lo lleva; descargar el original, y abrirlo en otra pestaña.
+- Un enlace a otra página del documento funciona. Uno a internet no se puede pulsar (`WEB-R010`).
 - Una foto se ve en el mismo sitio, sin lo que habla de páginas.
 - Mientras carga, dice cuánto lleva, y se puede salir. Si se recarga la página, sigue por donde iba.
 
@@ -328,8 +329,11 @@ web:
 | La foto no se puede abrir | «Este navegador no puede abrir esa foto. Prueba con una JPG» |
 | La sesión termina a mitad de algo | «Tu sesión ha terminado. Vuelve a entrar para seguir» |
 | La dirección no existe | «Esta página no existe», con un enlace al inicio |
-| El visor no puede mostrar un documento | «No se puede mostrar aquí. Prueba a abrirlo en otra pestaña o a descargarlo», con los dos botones |
-| Un PDF con contraseña | «Este PDF tiene contraseña. Ábrelo en otra pestaña», con el botón |
+| El visor no puede mostrar un documento | «No se puede mostrar aquí. Prueba a abrirlo en otra pestaña o a descargarlo», con los dos enlaces |
+| Un PDF con contraseña | «Este PDF tiene contraseña. Ábrelo en otra pestaña», con los mismos |
+| Se corta la conexión en el visor | El aviso de que no hay conexión, con «Volver a intentarlo». Lo que ya se veía sigue ahí |
+| Falta el propio visor, por un corte o porque se ha instalado una versión nueva | «El visor no ha llegado a cargarse. Recarga la página para volver a intentarlo», con el botón |
+| Se va a una página que el documento no tiene | «Este documento tiene 60 páginas. Esta es la última» |
 | Se sale de un formulario con cambios, o con una foto sin guardar | «¿Salir sin guardar?» |
 
 ## Rendimiento

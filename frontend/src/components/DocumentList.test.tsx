@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { expect, test } from 'vitest'
 
@@ -35,17 +35,18 @@ test('AC-012: el título lleva a la ficha, y cada página encontrada, a ella', (
   const links = showList({}, [aMatch(42, 'par'), aMatch(null, 'ojo')])
   expect(links).toEqual([
     ['Manual de tallerManual, en Motor', '/documentos/documento-1', ''],
-    ['pág. 42par', '/api/v1/documents/documento-1/file#page=42', '_blank'],
+    ['pág. 42par', '/documentos/documento-1/ver', ''],
   ])
   expect(screen.getByText('ojo').closest('a')).toBeNull()
 })
 
-test('las páginas de un Word son las de su versión en PDF, si ya la tiene', () => {
+test('las páginas de un Word se ven si ya tiene su versión en PDF', () => {
   const file = { format: 'docx' as const, size_bytes: 1000, original_name: 'x.docx' }
   const ready = { file, preparation: aPreparation({ has_pdf: true }) }
-  expect(showList(ready, [aMatch(3, 'par')])[1]?.[1]).toBe(
-    '/api/v1/documents/documento-1/pdf#page=3',
-  )
+  expect(showList(ready, [aMatch(3, 'par')])[1]?.[1]).toBe('/documentos/documento-1/ver')
+  cleanup()
+  const waiting = { file, preparation: aPreparation({ has_pdf: false }) }
+  expect(showList(waiting, [aMatch(3, 'par')])).toHaveLength(1)
 })
 
 test('AC-101: al traer más, el teclado va al documento entero, no a uno de sus enlaces', () => {

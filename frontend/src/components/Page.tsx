@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 
 import { tabTitleOf } from '../lib/app-name'
@@ -53,16 +53,49 @@ export function Page(props: PageProps) {
   )
 }
 
+interface FullScreenPageProps {
+  title: string
+  tabTitle: string
+  parent: string
+  actions: ReactNode
+  /** Lo que está siempre a mano, abajo. */
+  footer: ReactNode
+  /** Ocupa lo que dejan las dos barras, y lleva su propio desplazamiento. */
+  children: ReactNode
+}
+
+/** Una pantalla que no se desplaza entera: las barras se quedan quietas. */
+export function FullScreenPage(props: FullScreenPageProps) {
+  const { title, tabTitle, parent, actions, footer, children } = props
+  const heading = useHeading(tabTitle)
+  return (
+    <div className={styles.fullScreen}>
+      <header className={styles.strip}>
+        <BackButton parent={parent} />
+        <h1 ref={heading} tabIndex={-1} className={styles.oneLine}>
+          {title}
+        </h1>
+        {actions}
+      </header>
+      <main className={styles.stage}>{children}</main>
+      <footer className={styles.strip}>{footer}</footer>
+    </div>
+  )
+}
+
 /** Al cambiar de pantalla no hay carga que avise a un lector de pantalla: se le lleva al título. */
 function useHeading(tabTitle: string) {
   const heading = useRef<HTMLHeadingElement>(null)
-  const isFirstPage = useLocation().key === 'default'
+  const { key } = useLocation()
+  // Solo cuenta al llegar: lo que se apunte después en el historial no es otra pantalla.
+  const [isFirstPage] = useState(key === 'default')
 
   useEffect(() => {
     document.title = tabTitleOf(tabTitle)
   }, [tabTitle])
 
-  useEffect(() => {
+  // Antes de que se vea: un momento después, quitaría el teclado a quien ya estuviera escribiendo.
+  useLayoutEffect(() => {
     if (isFirstPage) return
     window.scrollTo(0, 0)
     heading.current?.focus()

@@ -63,3 +63,18 @@ export function useSearchRun(id: string) {
   }
   return { run, launch }
 }
+
+/**
+ * Las palabras que esa búsqueda encontró dentro de un documento, como están escritas en él. Al recargar
+ * la página se pierden (WEB-R002).
+ */
+export function useFoundWords(searchId: string | undefined, documentId: string): readonly string[] {
+  const memory = useSearchMemory()
+  const [words] = useState(() => {
+    const run = searchId === undefined ? undefined : memory.get(searchId)
+    const found = run?.documents.data?.items.find(({ id }) => id === documentId)
+    const fragments = found?.matches.flatMap((match) => match.fragments) ?? []
+    return [...new Set(fragments.filter(({ is_match }) => is_match).map(({ text }) => text))]
+  })
+  return words
+}

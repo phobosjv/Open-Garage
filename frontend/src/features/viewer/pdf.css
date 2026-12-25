@@ -1,0 +1,12 @@
+/* Los estilos de pdf.js y lo que cambia de ellos. Llega con él, al abrir el primer PDF (ADR-0023). */
+
+@import 'pdfjs-dist/legacy/web/pdf_viewer.css';
+
+/* Encima de la página hay una copia de su texto, transparente. Así el amarillo no tapa las letras. */
+.pdfViewer .textLayer {
+  mix-blend-mode: multiply;
+}
+
+::highlight(found) {
+  background-color: #ffe14d;
+}

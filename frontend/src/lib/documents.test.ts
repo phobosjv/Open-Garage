@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 
 import { aDocument, aPreparation } from '../test/fake-api'
 import type { FileFormat } from './api-types'
-import { downloadUrl, openUrl, sizeText } from './documents'
+import { downloadUrl, isPhoto, openUrl, sizeText, viewerPath } from './documents'
 
 const FILE = '/api/v1/documents/documento-1/file'
 const PDF = '/api/v1/documents/documento-1/pdf'
@@ -25,6 +25,27 @@ test.each<[FileFormat, boolean, string | null]>([
   ['xlsx', false, null],
 ])('AC-016: qué se abre de un %s, con versión en PDF: %s', (format, hasPdf, url) => {
   expect(openUrl(aFile(format, hasPdf))).toBe(url)
+})
+
+const VIEWER = '/documentos/documento-1/ver'
+
+test.each<[FileFormat, boolean, string | null]>([
+  ['pdf', false, VIEWER],
+  ['jpg', false, VIEWER],
+  ['png', false, VIEWER],
+  ['webp', false, VIEWER],
+  ['docx', true, VIEWER],
+  ['xlsx', true, VIEWER],
+  ['docx', false, null],
+  // El navegador ya lo muestra bien.
+  ['txt', false, null],
+])('AC-016: si un %s se ve en el visor, con versión en PDF: %s', (format, hasPdf, path) => {
+  expect(viewerPath(aFile(format, hasPdf))).toBe(path)
+})
+
+test('AC-022: solo las fotos se ven como fotos', () => {
+  const formats: FileFormat[] = ['pdf', 'jpg', 'png', 'webp', 'txt', 'docx', 'xlsx']
+  expect(formats.filter((format) => isPhoto(aFile(format)))).toEqual(['jpg', 'png', 'webp'])
 })
 
 test('se abre por la página encontrada', () => {

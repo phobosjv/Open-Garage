@@ -1,7 +1,7 @@
 import { useCallback, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 
-import { Button, FileLink, IconLink } from '../../components/Button'
+import { Button, ButtonLink, FileLink, IconLink } from '../../components/Button'
 import { ErrorNotice } from '../../components/ErrorNotice'
 import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
@@ -14,6 +14,7 @@ import {
   FORMAT_NAMES,
   openUrl,
   sizeText,
+  viewerPath,
 } from '../../lib/documents'
 import { useSession } from '../../lib/session'
 import { useLoad } from '../../lib/use-load'
@@ -72,9 +73,15 @@ function DocumentSheet({ document, onChange }: DocumentSheetProps) {
 
 function FileLinks({ document }: { document: DocumentResponse }) {
   const url = openUrl(document)
+  const viewer = viewerPath(document)
   return (
     <div className={styles.pair}>
-      {url !== null && (
+      {viewer !== null && (
+        <ButtonLink look="main" to={viewer}>
+          Abrir
+        </ButtonLink>
+      )}
+      {viewer === null && url !== null && (
         <FileLink look="main" href={url}>
           Abrir
         </FileLink>

@@ -62,15 +62,22 @@ test('la ficha dice qué es, para qué sirve, cuánto ocupa y quién lo ve', asy
   expect(document.title).not.toContain('Frenos')
 })
 
-test('AC-016: se abre en otra pestaña y se descarga el original', async () => {
+test('AC-016: se abre en el visor y se descarga el original', async () => {
   openSheet()
+  const open = await link('Abrir')
+  expect(open.getAttribute('href')).toBe('/documentos/documento-1/ver')
+  expect(open.target).toBe('')
+  const download = await link('Descargar')
+  expect(download.getAttribute('href')).toBe('/api/v1/documents/documento-1/file?download=true')
+  expect(await screen.findByText(/^Es un documento general/)).toBeTruthy()
+})
+
+test('AC-016: un TXT se abre en otra pestaña', async () => {
+  openSheet({ file: { format: 'txt', size_bytes: 1000, original_name: 'x.txt' } })
   const open = await link('Abrir')
   expect(open.getAttribute('href')).toBe('/api/v1/documents/documento-1/file')
   expect(open.target).toBe('_blank')
   expect(open.rel).toContain('noopener')
-  const download = await link('Descargar')
-  expect(download.getAttribute('href')).toBe('/api/v1/documents/documento-1/file?download=true')
-  expect(await screen.findByText(/^Es un documento general/)).toBeTruthy()
 })
 
 test('AC-016: un Word sin versión en PDF solo se puede descargar', async () => {

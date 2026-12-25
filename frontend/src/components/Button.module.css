@@ -24,7 +24,8 @@
 }
 
 .main:disabled,
-.second:disabled {
+.second:disabled,
+.icon:disabled {
   opacity: 0.6;
 }
 
