@@ -32,10 +32,10 @@ import { RecoverButton, TrashActions } from './TrashActions'
 
 export function DocumentPage() {
   const { id = '' } = useParams()
-  const { loaded, setData } = useLoad(
+  const { loaded, change } = useLoad(
     useCallback((signal: AbortSignal) => documentsApi.get(id, signal), [id]),
   )
-  if (loaded.status === 'ready') return <DocumentSheet document={loaded.data} onChange={setData} />
+  if (loaded.status === 'ready') return <DocumentSheet document={loaded.data} onChange={change} />
   return (
     <Page title="Documento" parent="/">
       <Loaded from={loaded}>{() => null}</Loaded>
@@ -45,7 +45,8 @@ export function DocumentPage() {
 
 interface DocumentSheetProps {
   document: DocumentResponse
-  onChange: (document: DocumentResponse) => void
+  /** A partir de lo que haya en ese momento: lo que llega a la vez no se pisa. */
+  onChange: (update: (now: DocumentResponse) => DocumentResponse) => void
 }
 
 function DocumentSheet({ document, onChange }: DocumentSheetProps) {
@@ -79,7 +80,7 @@ function DocumentSheet({ document, onChange }: DocumentSheetProps) {
       <PreparationNotice
         document={document}
         // Pudo preguntarlo antes de compartirlo o de enviarlo a la papelera: lo demás no vale.
-        onChange={({ preparation }) => onChange({ ...document, preparation })}
+        onChange={({ preparation }) => onChange((now) => ({ ...now, preparation }))}
       />
       {document.description !== null && <p className={styles.text}>{document.description}</p>}
       <DocumentLinks document={document} editPath={canChange ? null : editPath} />
@@ -102,12 +103,11 @@ const DONE_TEXTS: Record<Done, string> = {
 function useWhatIsDone({ document, onChange }: DocumentSheetProps) {
   const [done, setDone] = useState<Done | null>(null)
   const forgetDocuments = useForgetDocuments()
-  const settle = (now: DocumentResponse, what: Done) => {
-    onChange(now)
+  const settle = (changes: Partial<DocumentResponse>, what: Done) => {
+    onChange((now) => ({ ...now, ...changes }))
     setDone(what)
   }
-  const onShared = (is_shared: boolean) =>
-    settle({ ...document, is_shared }, is_shared ? 'shared' : 'unshared')
+  const onShared = (is_shared: boolean) => settle({ is_shared }, is_shared ? 'shared' : 'unshared')
   const onTrash = async () => {
     const trashed = await documentsApi.change(document.id, { is_trashed: true })
     forgetDocuments()
