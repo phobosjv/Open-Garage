@@ -35,6 +35,8 @@ export function SignInForm({ knownUsername = '' }: { knownUsername?: string }) {
             onChange={setPassword}
             autoComplete="current-password"
             required
+            // En la ventana que pide volver a entrar, el usuario ya está puesto.
+            data-first
           />
           <Button type="submit" disabled={isSending}>
             {isSending ? 'Entrando…' : 'Entrar'}

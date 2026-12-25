@@ -377,6 +377,7 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Dado** un formulario a medias y la sesión cerrada desde otro dispositivo
 - **Cuando** se guarda y se vuelve a entrar con la misma cuenta
 - **Entonces** el formulario sigue como estaba y se puede guardar.
+- **Y** se empieza en la contraseña: el usuario ya está puesto.
 - **Y** si entra otra cuenta, va al inicio y no ve nada de lo anterior.
 - **Y** al subir un documento grande pasa lo mismo: se pide entrar, no se dice que no hay conexión.
 

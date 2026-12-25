@@ -197,6 +197,16 @@ test('AC-205: la sesión termina a mitad de un formulario y no se pierde lo escr
   expect(reloadAt.start).not.toHaveBeenCalled()
 })
 
+test('AC-205: al volver a entrar se empieza en la contraseña', async () => {
+  fakeApi({ [CURRENT]: ok(aSession()), [CHANGE]: closed() })
+  const { user } = renderApp('/cuenta/contrasena')
+  await user.type(await screen.findByLabelText('Contraseña actual'), 'la de antes, larga')
+  await user.type(field('Contraseña nueva'), 'otra frase larga')
+  await user.click(button('Cambiar la contraseña'))
+  await screen.findByRole('dialog', { name: 'Tu sesión ha terminado' })
+  expect(document.activeElement).toBe(field('Contraseña'))
+})
+
 test('AC-205: si entra otra cuenta, empieza de cero', async () => {
   const other = aSession({ account: { id: 'otra', username: 'paco', role: 'owner' } })
   fakeApi({ [CURRENT]: ok(aSession()), [CHANGE]: closed(), [OPEN]: ok(other) })
