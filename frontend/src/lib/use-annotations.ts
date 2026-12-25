@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 
 import { annotationsApi, withAnnotation, withoutAnnotation, type Annotation } from './annotations'
-import { toApiError } from './api'
+import { isNotFound } from './api'
 import { numberOrNull, textOf } from './form-values'
 import { usePages, type Page } from './use-pages'
 
@@ -45,7 +45,7 @@ export function useAnnotations(documentId: string) {
       return saved?.id ?? now.id
     } catch (cause) {
       const { id } = now
-      if (id !== null && isGone(cause)) {
+      if (id !== null && isNotFound(cause)) {
         update((page) => withoutAnnotation(page, id))
         setWriting({ ...now, id: null, isLost: true })
       }
@@ -58,7 +58,7 @@ export function useAnnotations(documentId: string) {
       await annotationsApi.remove(documentId, id)
     } catch (cause) {
       // Alguien se ha adelantado: ya está como se quería.
-      if (!isGone(cause)) throw cause
+      if (!isNotFound(cause)) throw cause
     }
     update((page) => withoutAnnotation(page, id))
   }
@@ -97,8 +97,4 @@ async function send(documentId: string, writing: Writing): Promise<Annotation | 
     ...(text !== initial.text && { text }),
     ...(draft.page !== initial.page && { page }),
   })
-}
-
-function isGone(cause: unknown): boolean {
-  return toApiError(cause).code === 'not_found'
 }

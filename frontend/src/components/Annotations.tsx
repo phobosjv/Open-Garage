@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { canDelete, type Annotation } from '../lib/annotations'
 import type { DocumentResponse } from '../lib/api-types'
+import { dayOf } from '../lib/dates'
 import { hasPages } from '../lib/documents'
-import { useSession } from '../lib/session'
+import { useRole } from '../lib/session'
 import {
   correctionOf,
   newWriting,
@@ -11,12 +12,10 @@ import {
   type Writing,
 } from '../lib/use-annotations'
 import type { Page } from '../lib/use-pages'
-import { useSending } from '../lib/use-sending'
 import { AnnotationForm } from './AnnotationForm'
 import styles from './Annotations.module.css'
 import { Button } from './Button'
-import { Dialog } from './Dialog'
-import { ErrorNotice } from './ErrorNotice'
+import { ConfirmDialog } from './ConfirmDialog'
 import { Growing } from './Growing'
 import { Loaded } from './Loaded'
 
@@ -146,10 +145,6 @@ function Note({ annotation, children }: { annotation: Annotation; children: Reac
   )
 }
 
-function dayOf(moment: string): string {
-  return new Date(moment).toLocaleDateString('es-ES', { dateStyle: 'long' })
-}
-
 interface ActionsProps {
   one: Annotation
   setWriting: (writing: Writing) => void
@@ -158,8 +153,8 @@ interface ActionsProps {
 
 /** Solo lo que esta cuenta puede hacer con ella (DOC-R015). */
 function Actions({ one, setWriting, setDoomed }: ActionsProps) {
-  const { state } = useSession()
-  if (!('session' in state) || !canDelete(one, state.session.account.role)) return null
+  const role = useRole()
+  if (role === null || !canDelete(one, role)) return null
   return (
     <div className={styles.actions}>
       {one.is_own && (
@@ -174,17 +169,16 @@ function Actions({ one, setWriting, setDoomed }: ActionsProps) {
   )
 }
 
-/** Se pregunta porque no se puede deshacer (WEB-R009). */
 function Delete({ onClose, onDelete }: { onClose: () => void; onDelete: () => Promise<void> }) {
-  const { isSending, error, send } = useSending()
   return (
-    <Dialog title="¿Borrar la anotación?" onClose={onClose}>
+    <ConfirmDialog
+      title="¿Borrar la anotación?"
+      keep="Dejarla"
+      action="Borrar anotación"
+      onConfirm={onDelete}
+      onClose={onClose}
+    >
       <p>Se borra para siempre: las anotaciones no pasan por la papelera.</p>
-      {error && <ErrorNotice error={error} />}
-      <Button onClick={onClose}>Dejarla</Button>
-      <Button look="second" disabled={isSending} onClick={() => void send(onDelete)}>
-        Borrar anotación
-      </Button>
-    </Dialog>
+    </ConfirmDialog>
   )
 }

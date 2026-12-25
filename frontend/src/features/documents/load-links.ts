@@ -1,4 +1,4 @@
-import { toApiError } from '../../lib/api'
+import { isNotFound } from '../../lib/api'
 import type { DocumentResponse } from '../../lib/api-types'
 import { modelsApi, vehiclesApi } from '../../lib/vehicles'
 import type { Links } from './document-draft'
@@ -19,7 +19,7 @@ async function ifExists<T>(pending: Promise<T>): Promise<T | null> {
   try {
     return await pending
   } catch (cause) {
-    if (toApiError(cause).code !== 'not_found') throw cause
+    if (!isNotFound(cause)) throw cause
     return null
   }
 }

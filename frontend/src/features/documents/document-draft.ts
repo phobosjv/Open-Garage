@@ -95,8 +95,13 @@ export function isSameDraft<Draft extends DocumentDraft>(one: Draft, other: Draf
 }
 
 /** Quién corrige sus datos (DOC-R011). Cualquiera puede vincularlo a sus coches. */
-export function canCorrect(document: DocumentResponse, role: Role): boolean {
+export function canCorrect(document: DocumentResponse, role: Role | null): boolean {
   return document.is_own || role === 'admin'
+}
+
+/** Quién lo comparte y quién lo elimina para siempre: el responsable de su taller (DOC-R010, DOC-R012). */
+export function canManage(document: DocumentResponse, role: Role | null): boolean {
+  return document.is_own && role !== null && role !== 'user'
 }
 
 /** Un coche o un modelo. */

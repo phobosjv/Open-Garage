@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 
 import { Button, ButtonLink, IconButton } from '../../components/Button'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Dialog } from '../../components/Dialog'
+import { DoneNotice } from '../../components/DoneNotice'
 import { ErrorNotice } from '../../components/ErrorNotice'
 import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
@@ -61,7 +63,11 @@ function VehicleSheet({ vehicle, onChange }: VehicleSheetProps) {
           onRecover={() => setArchived(false)}
         />
       ) : (
-        justDone && <RecoveredNotice />
+        justDone && (
+          <DoneNotice>
+            <p>El coche vuelve a estar con los demás.</p>
+          </DoneNotice>
+        )
       )}
       <VehicleData vehicle={vehicle} />
       <VehicleDocuments id={id} alias={vehicle.alias} />
@@ -123,23 +129,22 @@ interface RemovePhotoProps {
   onRemoved: () => void
 }
 
-/** Se pregunta porque no se puede deshacer (WEB-R009). */
 function RemovePhoto({ vehicleId, onClose, onRemoved }: RemovePhotoProps) {
-  const { isSending, error, send } = useSending()
   const remove = async () => {
     await vehiclesApi.removePhoto(vehicleId)
     onRemoved()
     onClose()
   }
   return (
-    <Dialog title="¿Quitar la foto?" onClose={onClose}>
+    <ConfirmDialog
+      title="¿Quitar la foto?"
+      keep="Dejarla"
+      action="Quitar foto"
+      onConfirm={remove}
+      onClose={onClose}
+    >
       <p>Se borra para siempre.</p>
-      {error && <ErrorNotice error={error} />}
-      <Button onClick={onClose}>Dejarla</Button>
-      <Button look="second" disabled={isSending} onClick={() => void send(remove)}>
-        Quitar foto
-      </Button>
-    </Dialog>
+    </ConfirmDialog>
   )
 }
 
@@ -161,17 +166,6 @@ function ArchivedNotice({ justDone, isSending, onRecover }: ArchivedNoticeProps)
       <Button look="link" disabled={isSending} onClick={onRecover}>
         {justDone ? 'Deshacer' : 'Recuperar'}
       </Button>
-    </div>
-  )
-}
-
-/** Recibe el teclado, porque el botón que se ha pulsado ya no está. */
-function RecoveredNotice() {
-  const notice = useRef<HTMLDivElement>(null)
-  useEffect(() => notice.current?.focus(), [])
-  return (
-    <div ref={notice} className={styles.notice} role="status" tabIndex={-1}>
-      <p>El coche vuelve a estar con los demás.</p>
     </div>
   )
 }

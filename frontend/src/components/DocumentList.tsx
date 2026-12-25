@@ -1,6 +1,7 @@
+import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 
-import type { MatchResponse } from '../lib/api-types'
+import type { DocumentResponse, MatchResponse } from '../lib/api-types'
 import type { Category } from '../lib/categories'
 import { describeDocument, FIT_NAMES, viewerPath, type ViewerLocationState } from '../lib/documents'
 import type { FoundDocument } from '../lib/search'
@@ -23,14 +24,9 @@ export function DocumentList(props: DocumentListProps) {
   return groupByFit(found).map(({ fit, items }) => (
     <section key={fit} className={styles.group}>
       {fit !== null && <Heading className={styles.heading}>{FIT_NAMES[fit]}</Heading>}
-      <ul role="list" className={styles.list}>
+      <DocumentItems>
         {items.map((one) => (
-          // Con «Ver más», el teclado va al primero nuevo.
-          <li key={one.id} tabIndex={-1}>
-            <Link to={`/documentos/${one.id}`} className={styles.link}>
-              <p className={styles.title}>{one.document.title}</p>
-              <p className={styles.kind}>{describeDocument(one.document, categories)}</p>
-            </Link>
+          <DocumentItem key={one.id} document={one.document} categories={categories}>
             {one.matches.map((match, index) => (
               <Match
                 key={index}
@@ -39,11 +35,40 @@ export function DocumentList(props: DocumentListProps) {
                 searchId={searchId}
               />
             ))}
-          </li>
+          </DocumentItem>
         ))}
-      </ul>
+      </DocumentItems>
     </section>
   ))
+}
+
+/** Una lista de documentos, hecha con `DocumentItem`. */
+export function DocumentItems({ children }: { children: ReactNode }) {
+  return (
+    <ul role="list" className={styles.list}>
+      {children}
+    </ul>
+  )
+}
+
+interface DocumentItemProps {
+  document: DocumentResponse
+  categories: readonly Category[]
+  /** Lo que va debajo de su título. */
+  children?: ReactNode
+}
+
+export function DocumentItem({ document, categories, children }: DocumentItemProps) {
+  return (
+    // Con «Ver más», el teclado va al primero nuevo.
+    <li tabIndex={-1}>
+      <Link to={`/documentos/${document.id}`} className={styles.link}>
+        <p className={styles.title}>{document.title}</p>
+        <p className={styles.kind}>{describeDocument(document, categories)}</p>
+      </Link>
+      {children}
+    </li>
+  )
 }
 
 type Group = Pick<FoundDocument, 'fit'> & { items: FoundDocument[] }

@@ -203,3 +203,21 @@ function smallTargets(page: Page): Promise<string[]> {
       .map(({ target, box }) => `${target.outerHTML.slice(0, 90)} ${box.width} × ${box.height}`)
   })
 }
+
+/** Otra persona del taller de `own`, sin ser responsable, con la contraseña ya cambiada. */
+export async function addColleague(
+  own: APIRequestContext,
+  playwright: PlaywrightWorkerArgs['playwright'],
+  baseURL: string | undefined,
+): Promise<Omit<Account, 'workshop'>> {
+  const username = `prueba-${randomUUID().slice(0, 8)}`
+  const created = await succeed(own.post('/api/v1/accounts', { data: { username } }))
+  const { temporary_password: temporary } = (await created.json()) as { temporary_password: string }
+  const password = `una frase inventada ${randomUUID()}`
+  const api = await playwright.request.newContext({ baseURL })
+  await succeed(api.post('/api/v1/sessions', { data: { username, password: temporary } }))
+  const change = { current_password: temporary, new_password: password }
+  await succeed(api.put('/api/v1/accounts/me/password', { data: change }))
+  await api.dispose()
+  return { username, password }
+}

@@ -159,11 +159,14 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Entonces** ve antes qué verán los demás, y al confirmar, la ficha dice que lo ven todos los talleres.
 - **Cuando** deja de compartirlo y lo confirma
 - **Entonces** vuelve a decir que solo lo ve su taller.
+- **Y** de una foto dice que se comparte sin la ubicación, y de lo demás, que se conservan los datos
+  internos.
 
 ### AC-025 — Papelera
 - **Dado** un documento del taller
 - **Cuando** se envía a la papelera
 - **Entonces** no se pregunta, se ofrece «Deshacer», y deja de salir en la búsqueda y al explorar.
+- **Y** al volver a la búsqueda de la que se venía, tampoco sale.
 - **Y** está en la papelera, y desde ahí se recupera.
 
 ### AC-026 — Eliminar para siempre
@@ -327,6 +330,8 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Cuando** se elige enviarlo a la papelera
 - **Entonces** al responsable se le ofrece dejar de compartirlo, y a los demás se les dice a quién
   pedirlo. No se envía sin ese paso.
+- **Y** si falla después de dejar de compartirlo, la ficha dice que ya solo lo ve su taller, y se puede
+  repetir.
 
 ### AC-125 — Ya lo comparte otro
 - **Dado** un documento cuyo fichero ya comparte otro taller
@@ -526,8 +531,8 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 
 | Regla | Criterios |
 |---|---|
-| `WEB-R001` | AC-107, AC-122, AC-124, AC-206, AC-208 |
-| `WEB-R002` | AC-014, AC-019, AC-116, AC-117, AC-301, AC-307 |
+| `WEB-R001` | AC-024, AC-026, AC-107, AC-122, AC-124, AC-206, AC-208 |
+| `WEB-R002` | AC-014, AC-019, AC-025, AC-116, AC-117, AC-301, AC-307 |
 | `WEB-R003` | AC-303, AC-306, AC-502 |
 | `WEB-R004` | AC-304, AC-305, AC-306 |
 | `WEB-R005` | AC-103, AC-201, AC-202, AC-203, AC-204, AC-207, AC-209, AC-210, AC-211 |
@@ -540,11 +545,12 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 | `DATA-R013` | AC-006, AC-024 |
 | `DOC-R003` y `DOC-R008` | AC-106 |
 | `DOC-R004` | AC-015, AC-016 |
-| `DOC-R005` y `DOC-R010` | AC-024, AC-125 |
+| `DOC-R005` y `DOC-R010` | AC-024, AC-124, AC-125 |
 | `DOC-R006` y `DOC-R015` | AC-023, AC-122, AC-123 |
 | `DOC-R011` | AC-017, AC-107 |
 | `DOC-R012` | AC-025, AC-026, AC-106, AC-118, AC-124 |
 | `DOC-R013` | AC-030 |
+| `DOC-R016` | AC-024 |
 | `IDN-R005` | AC-002 |
 | `ING-R009` | AC-108 |
 | `SEA-R004` | AC-013 |

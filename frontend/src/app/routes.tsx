@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router-dom'
 
 import { DocumentPage } from '../features/documents/DocumentPage'
 import { EditDocumentPage } from '../features/documents/EditDocumentPage'
+import { TrashPage } from '../features/documents/TrashPage'
 import { UploadPage } from '../features/documents/UploadPage'
 import { HomePage } from '../features/home/HomePage'
 import { SearchPage } from '../features/search/SearchPage'
@@ -42,6 +43,7 @@ export const routes: RouteObject[] = [
           { path: '/documentos/:id', element: <DocumentPage /> },
           { path: '/documentos/:id/editar', element: <EditDocumentPage /> },
           { path: '/documentos/:id/ver', element: <ViewerPage /> },
+          { path: '/papelera', element: <TrashPage /> },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

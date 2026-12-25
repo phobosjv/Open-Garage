@@ -87,6 +87,11 @@
   gap: 0 1.5rem;
 }
 
+/* Si algo falla, lo dice encima de sus botones y a todo lo ancho. */
+.add > [role='alert'] {
+  flex: 1 0 100%;
+}
+
 .notes {
   color: var(--gris);
   font-size: 0.9375rem;
@@ -128,6 +133,15 @@
 /* Vacío, no ocupa su hueco en la columna. */
 .empty {
   position: absolute;
+}
+
+/* En un móvil pequeño y con la letra muy grande no caben junto al de volver: uno pasa debajo. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.375rem;
+  justify-content: end;
+  min-width: 0;
 }
 
 .quiet {

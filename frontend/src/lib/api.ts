@@ -51,6 +51,11 @@ export class ApiError extends Error {
   }
 }
 
+/** Lo que se pedía no existe, o ya no. */
+export function isNotFound(cause: unknown): boolean {
+  return toApiError(cause).code === 'not_found'
+}
+
 const NO_CONNECTION =
   'No hay conexión con el servidor. Comprueba que estás en la red del taller o que Tailscale ' +
   'está activado.'

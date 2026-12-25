@@ -2,7 +2,7 @@ import { Button } from '../../components/Button'
 import { ErrorNotice } from '../../components/ErrorNotice'
 import type { DocumentChangeRequest, DocumentResponse } from '../../lib/api-types'
 import { DOCUMENT_KIND_NAMES, documentsApi } from '../../lib/documents'
-import { useSession } from '../../lib/session'
+import { useRole } from '../../lib/session'
 import { useSending } from '../../lib/use-sending'
 import { modelTitle } from '../../lib/vehicles'
 import { canCorrect, without, type Links } from './document-draft'
@@ -18,9 +18,8 @@ interface RepeatedDocumentProps {
 
 /** El fichero ya está: se ofrece verlo y lo que se puede hacer con él, sin subirlo otra vez (DOC-R003). */
 export function RepeatedDocument({ message, document, links, onDone }: RepeatedDocumentProps) {
-  const { state } = useSession()
   const { isSending, error, send } = useSending()
-  const canChange = 'session' in state && canCorrect(document, state.session.account.role)
+  const canChange = canCorrect(document, useRole())
   const missing = missingLinks(document, links, canChange)
   const action = actionName(document, missing)
   const use = async () => {

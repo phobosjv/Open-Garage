@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 
 import { request, type ApiError } from './api'
-import type { SessionResponse } from './api-types'
+import type { Role, SessionResponse } from './api-types'
 
 export type Session = SessionResponse
 
@@ -44,4 +44,10 @@ export function useSession(): SessionContextValue {
   const value = useContext(SessionContext)
   if (!value) throw new Error('useSession se usa dentro de SessionProvider')
   return value
+}
+
+/** Quién mira, para no ofrecerle lo que se le va a rechazar (WEB-R001). Sin sesión, `null`. */
+export function useRole(): Role | null {
+  const { state } = useSession()
+  return 'session' in state ? state.session.account.role : null
 }

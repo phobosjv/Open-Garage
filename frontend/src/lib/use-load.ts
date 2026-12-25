@@ -55,12 +55,15 @@ export function useLoad<T>(loader: Loader<T>, memory?: Memory<T>) {
     setLast(null)
     setAttempt(attempt + 1)
   }
+  /** A partir de lo que haya en ese momento: puede haber varios cambios a la vez. */
+  const change = (update: (now: T) => T) =>
+    setLast((now) => {
+      if (now?.loader !== loader || now.outcome.status !== 'ready') return now
+      return { loader, outcome: { status: 'ready', data: update(now.outcome.data) } }
+    })
   /** Lo que ha contestado el servidor después de un cambio, para no pedirlo todo otra vez. */
-  const setData = (data: T) => {
-    const value = { loader, outcome: { status: 'ready', data } as const }
-    setLast((current) => (current?.loader === loader ? value : current))
-  }
-  return { loaded: toLoad(outcome, retry), setData }
+  const setData = (data: T) => change(() => data)
+  return { loaded: toLoad(outcome, retry), setData, change }
 }
 
 function toLoad<T>(outcome: Outcome<T> | null, retry: () => void): Load<T> {

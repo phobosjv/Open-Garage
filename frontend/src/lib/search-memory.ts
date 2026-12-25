@@ -64,6 +64,17 @@ export function useSearchRun(id: string) {
   return { run, launch }
 }
 
+/**
+ * Para cuando cambia qué documentos se encuentran: al volver a una búsqueda se piden otra vez. Si no,
+ * uno que se acaba de enviar a la papelera seguiría saliendo.
+ */
+export function useForgetDocuments(): () => void {
+  const memory = useSearchMemory()
+  return () => {
+    for (const { documents } of memory.values()) delete documents.data
+  }
+}
+
 interface WhatWasFound {
   /** Lo que se había escrito. */
   text: string

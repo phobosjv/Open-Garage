@@ -16,19 +16,27 @@ export function usePages<P extends Page<{ id: string }>>(
   memory?: Memory<P>,
 ) {
   const loadFirst = useCallback((signal: AbortSignal) => loadPage(0, signal), [loadPage])
-  const { loaded, setData } = useLoad(loadFirst, memory)
+  const { loaded, setData, change } = useLoad(loadFirst, memory)
   const { isSending, error, send } = useSending(loadPage)
 
   const loadMore = () =>
     send(async () => {
       if (loaded.status !== 'ready') return
-      const { items } = loaded.data
-      const next = await loadPage(items.length)
-      // Si entre medias se ha añadido algo, la página siguiente empieza por lo que ya se veía.
-      const known = new Set(items.map(({ id }) => id))
-      const fresh = next.items.filter(({ id }) => !known.has(id))
-      setData({ ...next, items: [...items, ...fresh] })
+      const next = await loadPage(loaded.data.items.length)
+      change(({ items }) => {
+        // Si entre medias se ha añadido algo, la página siguiente empieza por lo que ya se veía.
+        const known = new Set(items.map(({ id }) => id))
+        const fresh = next.items.filter(({ id }) => !known.has(id))
+        return { ...next, items: [...items, ...fresh] }
+      })
     })
 
-  return { loaded, setData, more: { isLoading: isSending, error, load: loadMore } }
+  /** Quita de la lista uno que ya no está en ella. */
+  const remove = (id: string) =>
+    change((page) => {
+      const items = page.items.filter((one) => one.id !== id)
+      return { ...page, items, total: page.total - (page.items.length - items.length) }
+    })
+
+  return { loaded, setData, remove, more: { isLoading: isSending, error, load: loadMore } }
 }

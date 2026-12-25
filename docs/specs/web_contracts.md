@@ -57,11 +57,11 @@ Todas bajo `/api/v1`.
 | Formulario de un coche | `POST /vehicles`, `PATCH /vehicles/{id}`, `GET /vehicle-models`, `POST /vehicle-models`, `GET /vehicle-brands` |
 | Foto | `GET /vehicles/{id}` y `PUT /vehicles/{id}/photo` |
 | Subir | `GET /document-settings`, `GET /categories`, `GET /vehicles`, `GET /vehicles/{id}`, `GET /vehicle-models`, `POST /documents`; y ante un repetido, `GET` y `PATCH /documents/{id}` y `PUT /documents/{id}/vehicles/{id}` |
-| Ficha de un documento | `GET /documents/{id}`, las anotaciones, `GET /categories`, `GET /vehicles/{id}`, `GET /vehicle-models/{id}`, `POST /documents/{id}/retries`, y enlaces a `/file` y `/pdf`. En la papelera, `PATCH /documents/{id}` para recuperarlo |
+| Ficha de un documento | `GET /documents/{id}`, las anotaciones, `GET /categories`, `GET /vehicles/{id}`, `GET /vehicle-models/{id}`, `POST /documents/{id}/retries`, y enlaces a `/file` y `/pdf`. Compartir y la papelera, más abajo |
 | Visor | `GET /documents/{id}`, `/file` o `/pdf` por partes, `POST /documents/{id}/searches` y las anotaciones |
 | Anotaciones | `GET` y `POST /documents/{id}/annotations`, `PATCH` y `DELETE /documents/{id}/annotations/{id}` |
-| Compartir | `PUT` y `DELETE /documents/{id}/sharing` |
-| Papelera | `GET /documents?trashed=true`, `PATCH` y `DELETE /documents/{id}` |
+| Compartir | `GET /categories` y `GET /vehicle-models/{id}` para enseñar qué se verá, y `PUT` y `DELETE /documents/{id}/sharing` |
+| Papelera | `GET /documents?trashed=true`, `GET /categories`, `PATCH` y `DELETE /documents/{id}` |
 | Explorar | `GET /categories`, `GET /category-document-counts`, `GET /documents` con `category_id` y, si se elige, `own` o `shared` |
 | Clientes | `GET` y `POST /customers`, `GET`, `PATCH` y `DELETE /customers/{id}`, `GET /vehicles?customer_id=…`, también con `archived=true` |
 | Cliente de un coche | `GET /customers`, `GET /customers/{id}`, `POST /customers`, y `customer_id` en `POST /vehicles` y `PATCH /vehicles/{id}` |
@@ -83,6 +83,12 @@ Todas bajo `/api/v1`.
   corregido otra persona mientras tanto. Si no ha cambiado nada, no se envía nada.
 - Los coches de un documento se vinculan de uno en uno, después de guardar lo demás. Si falla a medias,
   repetirlo termina lo que falta.
+- Dejar de compartir un documento y enviarlo a la papelera son dos peticiones seguidas: `DELETE` de
+  `/sharing` y `PATCH`. Repetir la primera no es un fallo.
+- Si al eliminar un documento o una anotación el servidor responde `not_found`, otra persona se ha
+  adelantado, y se da por hecho.
+- De lo que contesta el servidor mientras se prepara un documento solo se usa `preparation`: pudo salir
+  antes de compartirlo o de enviarlo a la papelera.
 - Justo antes de enviar un documento se vuelve a pedir `GET /document-settings`. Si la sesión ha
   terminado o el fichero ya no cabe, el servidor cortaría el envío a medias, y el navegador lo tomaría
   por un fallo de la red. También se lee el fichero entero, para saber si ha cambiado desde que se eligió:

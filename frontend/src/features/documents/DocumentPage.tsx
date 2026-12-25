@@ -1,12 +1,13 @@
-import { useCallback, type ReactNode } from 'react'
+import { useCallback, useState } from 'react'
 import { useParams } from 'react-router-dom'
 
-import { Button, ButtonLink, FileLink, IconLink } from '../../components/Button'
-import { ErrorNotice } from '../../components/ErrorNotice'
+import { ButtonLink, FileLink, IconLink } from '../../components/Button'
+import { DoneNotice } from '../../components/DoneNotice'
 import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
 import type { DocumentResponse } from '../../lib/api-types'
 import { loadCategories } from '../../lib/categories'
+import { dayOf } from '../../lib/dates'
 import {
   describeDocument,
   documentsApi,
@@ -16,14 +17,18 @@ import {
   sizeText,
   viewerPath,
 } from '../../lib/documents'
-import { useSession } from '../../lib/session'
+import { useGoBack } from '../../lib/navigation'
+import { useForgetDocuments } from '../../lib/search-memory'
+import { useRole } from '../../lib/session'
 import { useLoad } from '../../lib/use-load'
-import { useSending } from '../../lib/use-sending'
+import { Datum } from './Datum'
 import { canCorrect } from './document-draft'
 import { DocumentAnnotations } from './DocumentAnnotations'
 import { DocumentLinks } from './DocumentLinks'
+import { DocumentMenu } from './DocumentMenu'
 import styles from './documents.module.css'
 import { PreparationNotice } from './PreparationNotice'
+import { RecoverButton, TrashActions } from './TrashActions'
 
 export function DocumentPage() {
   const { id = '' } = useParams()
@@ -44,9 +49,9 @@ interface DocumentSheetProps {
 }
 
 function DocumentSheet({ document, onChange }: DocumentSheetProps) {
-  const { state } = useSession()
   const { loaded: categories } = useLoad(loadCategories)
-  const canChange = 'session' in state && canCorrect(document, state.session.account.role)
+  const canChange = canCorrect(document, useRole())
+  const { done, onShared, onTrash, onRecovered } = useWhatIsDone({ document, onChange })
   const known = categories.status === 'ready' ? categories.data : []
   const editPath = `/documentos/${document.id}/editar`
   return (
@@ -54,7 +59,14 @@ function DocumentSheet({ document, onChange }: DocumentSheetProps) {
       title={document.title}
       tabTitle="Documento"
       parent="/"
-      actions={canChange && <IconLink icon="edit" label="Corregir datos" to={editPath} />}
+      actions={
+        <div className={styles.actions}>
+          {canChange && <IconLink icon="edit" label="Corregir datos" to={editPath} />}
+          {document.is_own && !document.is_trashed && (
+            <DocumentMenu {...{ document, onShared, onTrash }} />
+          )}
+        </div>
+      }
       hero={(heading) => (
         <div>
           {heading}
@@ -63,14 +75,46 @@ function DocumentSheet({ document, onChange }: DocumentSheetProps) {
       )}
     >
       <FileLinks document={document} />
-      {document.is_trashed && <TrashedNotice id={document.id} onRecovered={onChange} />}
-      <PreparationNotice document={document} onChange={onChange} />
+      <StateNotice {...{ document, done, onRecovered }} />
+      <PreparationNotice
+        document={document}
+        // Pudo preguntarlo antes de compartirlo o de enviarlo a la papelera: lo demás no vale.
+        onChange={({ preparation }) => onChange({ ...document, preparation })}
+      />
       {document.description !== null && <p className={styles.text}>{document.description}</p>}
       <DocumentLinks document={document} editPath={canChange ? null : editPath} />
       <FileData document={document} />
       <DocumentAnnotations document={document} />
     </Page>
   )
+}
+
+type Done = 'shared' | 'unshared' | 'trashed' | 'recovered'
+
+const DONE_TEXTS: Record<Done, string> = {
+  shared: 'Ahora lo ven todos los talleres.',
+  unshared: 'Ya solo lo ve tu taller.',
+  trashed: 'Enviado a la papelera. Ya no sale al buscar ni en la ficha de sus coches.',
+  recovered: 'El documento vuelve a estar con los demás.',
+}
+
+/** Lo último que se ha hecho con él desde aquí, y cómo se apunta. */
+function useWhatIsDone({ document, onChange }: DocumentSheetProps) {
+  const [done, setDone] = useState<Done | null>(null)
+  const forgetDocuments = useForgetDocuments()
+  const settle = (now: DocumentResponse, what: Done) => {
+    onChange(now)
+    setDone(what)
+  }
+  const onShared = (is_shared: boolean) =>
+    settle({ ...document, is_shared }, is_shared ? 'shared' : 'unshared')
+  const onTrash = async () => {
+    const trashed = await documentsApi.change(document.id, { is_trashed: true })
+    forgetDocuments()
+    settle(trashed, 'trashed')
+  }
+  const onRecovered = (recovered: DocumentResponse) => settle(recovered, 'recovered')
+  return { done, onShared, onTrash, onRecovered }
 }
 
 function FileLinks({ document }: { document: DocumentResponse }) {
@@ -95,46 +139,49 @@ function FileLinks({ document }: { document: DocumentResponse }) {
   )
 }
 
-interface TrashedNoticeProps {
-  id: string
+interface StateNoticeProps {
+  document: DocumentResponse
+  done: Done | null
   onRecovered: (document: DocumentResponse) => void
 }
 
-/** Ya no sale al buscar ni en la ficha de sus coches. La papelera entera llega en E9. */
-function TrashedNotice({ id, onRecovered }: TrashedNoticeProps) {
-  const { isSending, error, send } = useSending()
-  const recover = async () => onRecovered(await documentsApi.change(id, { is_trashed: false }))
+/** Lo que se acaba de hacer, o que está en la papelera. */
+function StateNotice({ document, done, onRecovered }: StateNoticeProps) {
+  const goBack = useGoBack('/papelera')
+  if (document.is_trashed && done !== 'trashed') {
+    return (
+      <div className={styles.notice}>
+        <p>Este documento está en la papelera.</p>
+        <TrashActions document={document} onRecovered={onRecovered} onDeleted={goBack} />
+      </div>
+    )
+  }
+  if (done === null) return null
   return (
-    <div className={styles.notice}>
-      <p>Este documento está en la papelera.</p>
-      {error && <ErrorNotice error={error} />}
-      <Button look="link" disabled={isSending} onClick={() => void send(recover)}>
-        Recuperar
-      </Button>
-    </div>
+    <DoneNotice key={done}>
+      <p>{DONE_TEXTS[done]}</p>
+      {done === 'trashed' && (
+        <div className={styles.add}>
+          <RecoverButton id={document.id} onRecovered={onRecovered}>
+            Deshacer
+          </RecoverButton>
+          <ButtonLink to="/papelera">Ver la papelera</ButtonLink>
+        </div>
+      )}
+    </DoneNotice>
   )
 }
 
 function FileData({ document }: { document: DocumentResponse }) {
   const { file, created_at } = document
-  const uploadedOn = new Date(created_at).toLocaleDateString('es-ES', { dateStyle: 'long' })
   return (
     <dl className={styles.data}>
       <Datum name="Fichero">
         {FORMAT_NAMES[file.format]}, {sizeText(file.size_bytes)}
       </Datum>
-      <Datum name="Subido">{uploadedOn}</Datum>
+      <Datum name="Subido">{dayOf(created_at)}</Datum>
       <Datum name="Quién lo ve">{audienceText(document)}</Datum>
     </dl>
-  )
-}
-
-function Datum({ name, children }: { name: string; children: ReactNode }) {
-  return (
-    <div>
-      <dt>{name}</dt>
-      <dd>{children}</dd>
-    </div>
   )
 }
 

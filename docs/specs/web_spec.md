@@ -63,6 +63,8 @@ Aclaraciones:
 - **`WEB-R002`.** Al volver de un documento, los resultados siguen ahí. Si se recarga la página, no.
   Si se ha hecho otra búsqueda entre medias, cada una sigue en su sitio. El navegador tampoco apunta lo
   que se escribe en sus sugerencias ni lo manda a un corrector.
+  Si se ha enviado un documento a la papelera o se ha recuperado, se piden otra vez: así, uno que ya no
+  está no sigue saliendo.
   La dirección sí lleva el identificador del coche o del documento que se está viendo: no dice nada
   de él, y quien no tenga permiso no lo ve.
 - **`WEB-R003`.** Sin internet, la red del taller basta (`CLAUDE.md`, objetivo 3). Y nadie de fuera se
@@ -186,7 +188,8 @@ Es lo que se acordó en [`vehicles`](vehicles_spec.md):
 - Se corrigen el título, el tipo, la categoría, la descripción, los coches y los modelos. En uno
   compartido por otro taller, solo los coches propios, y el botón se llama «Elegir mis coches».
 - Al corregir uno compartido se recuerda que lo ven todos los talleres (`DATA-R013`).
-- Si está en la papelera, lo dice y se puede recuperar.
+- En «Más opciones» están compartirlo y enviarlo a la papelera, si es del taller.
+- Si está en la papelera, lo dice, y se puede hacer lo mismo que desde ella.
 - Debajo de sus datos salen sus anotaciones.
 
 ### El visor
@@ -228,11 +231,11 @@ Muestra los PDF, los Word y Excel en su versión en PDF, y las fotos (ADR-0023).
 
 ### Compartir
 
-Solo le sale al responsable, en la ficha de un documento de su taller.
+Solo le sale al responsable, en «Más opciones» de la ficha de un documento de su taller.
 
 - **Compartir** pregunta antes. Enseña qué verán los demás talleres: el título, la descripción, el tipo,
   la categoría y los modelos. Y recuerda que no debe llevar datos de clientes ni matrículas
-  (`DATA-R013`).
+  (`DATA-R013`). Si eso no llega a cargarse, no deja compartirlo a ciegas.
 - Si es una foto, dice que se comparte sin la ubicación. En los demás formatos avisa de que se conservan
   los datos internos, como el autor de un PDF (`DOC-R016`).
 - **Dejar de compartir** también pregunta. Los demás dejarán de verlo, pero lo que alguien ya haya
@@ -242,14 +245,18 @@ Solo le sale al responsable, en la ficha de un documento de su taller.
 ### La papelera
 
 - Desde la ficha de un documento del taller, «Enviar a la papelera». No se pregunta: se hace y se ofrece
-  «Deshacer», igual que al archivar un coche.
-- Uno compartido hay que dejar de compartirlo antes. Al responsable se le ofrece ahí mismo; a los demás se
-  les dice que lo pidan.
+  «Deshacer», igual que al archivar un coche. Más tarde, su ficha dice que está en la papelera y ofrece
+  «Recuperar».
+- Uno compartido hay que dejar de compartirlo antes. Al responsable se le ofrece ahí mismo, las dos cosas
+  de una vez; a los demás se les dice que lo pidan. Si falla a medias, se queda sin compartir y fuera de
+  la papelera, la ficha lo dice así, y repetirlo termina lo que falta.
 - La lista muestra los documentos que hay, del más reciente al más antiguo según cuándo se subieron, y
-  cada uno se puede recuperar.
+  cada uno se puede recuperar. Al recuperar o eliminar uno, el aviso sale en el sitio que tenía: quien va
+  limpiando la lista no pierde por dónde iba.
 - **Eliminar para siempre** sale solo al responsable. Pregunta antes y dice qué se pierde: el fichero, sus
   anotaciones y sus vínculos. Y que, si alguna vez se compartió, otros talleres pueden haberlo usado
   (`DOC-R012`).
+- Al eliminarlo desde su ficha, se vuelve a la pantalla anterior.
 - No se vacía sola, y lo dice.
 
 ### Explorar

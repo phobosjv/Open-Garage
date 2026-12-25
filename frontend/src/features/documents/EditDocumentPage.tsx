@@ -12,7 +12,7 @@ import { loadCategories, type Category } from '../../lib/categories'
 import { documentsApi } from '../../lib/documents'
 import { bindTo } from '../../lib/form-values'
 import { useGoBack } from '../../lib/navigation'
-import { useSession } from '../../lib/session'
+import { useRole } from '../../lib/session'
 import { useLoad } from '../../lib/use-load'
 import {
   canCorrect,
@@ -29,11 +29,9 @@ import { loadLinks } from './load-links'
 
 export function EditDocumentPage() {
   const { id = '' } = useParams()
-  const { state } = useSession()
+  const role = useRole()
   const { loaded } = useLoad(useCallback((signal: AbortSignal) => loadToEdit(id, signal), [id]))
-  const canChange =
-    loaded.status !== 'ready' ||
-    ('session' in state && canCorrect(loaded.data.document, state.session.account.role))
+  const canChange = loaded.status !== 'ready' || canCorrect(loaded.data.document, role)
   return (
     <Page title={canChange ? 'Corregir datos' : 'Elegir mis coches'} parent={`/documentos/${id}`}>
       <Loaded from={loaded}>{(data) => <EditForm {...data} canChange={canChange} />}</Loaded>

@@ -4,7 +4,7 @@ import { useLocation } from 'react-router-dom'
 import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
 import type { UploadLocationState } from '../../components/UploadLink'
-import { toApiError } from '../../lib/api'
+import { isNotFound } from '../../lib/api'
 import { loadCategories } from '../../lib/categories'
 import { documentsApi } from '../../lib/documents'
 import { useLoad } from '../../lib/use-load'
@@ -37,7 +37,7 @@ async function findVehicle(id: string, signal: AbortSignal): Promise<Vehicle | n
   try {
     return await vehiclesApi.get(id, signal)
   } catch (cause) {
-    if (toApiError(cause).code !== 'not_found') throw cause
+    if (!isNotFound(cause)) throw cause
     return null
   }
 }

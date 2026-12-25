@@ -1,4 +1,11 @@
-import { download, request, upload, type DownloadOptions, type UploadOptions } from './api'
+import {
+  download,
+  request,
+  upload,
+  type DownloadOptions,
+  type Query,
+  type UploadOptions,
+} from './api'
 import type {
   DocumentChangeRequest,
   DocumentKind,
@@ -8,6 +15,7 @@ import type {
   SettingsResponse,
 } from './api-types'
 import type { Category } from './categories'
+import type { Page } from './use-pages'
 
 export interface NewDocument {
   file: File
@@ -21,12 +29,20 @@ export interface NewDocument {
 export const documentsApi = {
   settings: (signal?: AbortSignal) =>
     request<SettingsResponse>('GET', '/document-settings', { signal }),
+  /** Los que cumplan todo lo que se pide, del último que se subió al primero. */
+  list: (query: Query, signal?: AbortSignal) =>
+    request<Page<DocumentResponse>>('GET', '/documents', { query, signal }),
   get: (id: string, signal?: AbortSignal) =>
     request<DocumentResponse>('GET', documentPath(id), { signal }),
   upload: (document: NewDocument, options: UploadOptions) =>
     upload<DocumentResponse>('/documents', toForm(document), options),
   change: (id: string, body: DocumentChangeRequest) =>
     request<DocumentResponse>('PATCH', documentPath(id), { body }),
+  /** Con todos los talleres, y dejar de compartirlo. Repetirlo no es un fallo. */
+  share: (id: string) => request<void>('PUT', `${documentPath(id)}/sharing`),
+  unshare: (id: string) => request<void>('DELETE', `${documentPath(id)}/sharing`),
+  /** Para siempre, y solo si está en la papelera. */
+  remove: (id: string) => request<void>('DELETE', documentPath(id)),
   /** Vincular a un coche y desvincularlo. Repetirlo no es un fallo. */
   link: (id: string, vehicleId: string) => request<void>('PUT', linkPath(id, vehicleId)),
   unlink: (id: string, vehicleId: string) => request<void>('DELETE', linkPath(id, vehicleId)),

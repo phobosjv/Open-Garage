@@ -1,0 +1,10 @@
+.notice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  justify-items: start;
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--mono-suave);
+  overflow-wrap: anywhere;
+}
