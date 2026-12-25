@@ -426,6 +426,7 @@ IdentityTransaction = Callable[[], AbstractContextManager[IdentityStore]]
 | `AccountRepository.find_owner` | No pide taller: solo para que el `admin` restablezca una contraseña. No devuelve otros roles |
 | `SessionRepository.find_active` | La sesión con su cuenta y su taller. `None` si ha caducado o si alguno está desactivado |
 | `PasswordHasher.verify` | `False` solo si la contraseña es otra. Un hash dañado es un error, no un acceso fallido |
+| `PasswordHasher.hash`, `verify` | Dos a la vez como mucho, entre las dos. Las demás esperan (`IDN-R016`) |
 | `PasswordHasher.needs_rehash` | Si se calculó con un coste distinto del actual. En ese caso se actualiza al entrar |
 | `IdentityTransaction` | Hay dos: una para escribir y otra solo para leer, que no espera a quien escribe. La sesión se comprueba en cada petición con la segunda |
 

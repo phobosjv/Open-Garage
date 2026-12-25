@@ -69,8 +69,9 @@ propia cuenta ni restablecerse la contraseña: para eso está cambiarla, que pid
 | `IDN-R013` | Cada acción de administración y su anotación en `audit_log` se guardan juntas o no se guarda ninguna. |
 | `IDN-R014` | La sesión se prolonga con el uso y caduca si deja de usarse. |
 | `IDN-R015` | De una contraseña se exige longitud, no símbolos. No puede ser la actual ni el nombre de usuario. |
+| `IDN-R016` | La API comprueba o guarda dos contraseñas a la vez como mucho. Las demás esperan su turno: no se rechaza a nadie. |
 
-Tres motivos que no son evidentes:
+Cuatro motivos que no son evidentes:
 
 - **`IDN-R003`.** `SEC-R003` dice que el `admin` crea a los responsables, sin aclarar si solo
   al principio. Si pudiera añadirlos a un taller en marcha, podría crearse una cuenta en él
@@ -80,6 +81,9 @@ Tres motivos que no son evidentes:
 - **`IDN-R011`.** Las copias de seguridad incluyen estas tablas. Con la huella, quien lea una
   copia no puede hacerse pasar por nadie. El nombre también se protege porque a veces se
   escribe ahí la contraseña por error.
+- **`IDN-R016`.** Cada contraseña ocupa 64 MiB mientras se comprueba, también la de un nombre que no
+  existe. Sin un tope, cuatro accesos a la vez dejaban sin memoria a una API limitada a 320 MB, y para
+  provocarlo no hacía falta tener cuenta. Medido el 2026-12-25.
 
 ## Excepciones a reglas existentes
 

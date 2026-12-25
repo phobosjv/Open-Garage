@@ -127,6 +127,12 @@
 - **Cuando** se vuelven a desactivar
 - **Entonces** responde 200 y `audit_log` no guarda otra anotación.
 
+### AC-113 — Muchos accesos a la vez
+- **Dado** diez personas, con cuenta o sin ella
+- **Cuando** entran a la vez con nombres distintos
+- **Entonces** las contraseñas se comprueban de dos en dos y todas reciben su respuesta.
+- **Y** la API no se queda sin memoria.
+
 ## Casos de error
 
 ### AC-201 — Un acceso fallido no da pistas
@@ -236,6 +242,7 @@
 |---|---|
 | Reglas de contraseñas, nombres, esperas y permisos | `backend/tests/unit/`, sin base de datos (`TEST-R003`) |
 | AC-001 a AC-301 | `backend/tests/integration/`, con SQLite real y un reloj simulado |
+| AC-113 | El turno, en `backend/tests/unit/`. La memoria, a mano, con un tope de 320 MB. Hecha el 2026-12-25: 40 accesos a la vez, 213 MB |
 | AC-401 | A mano, en el servidor. Hecha el 2026-12-22: 0,2 segundos |
 
 ## Trazabilidad
@@ -257,6 +264,7 @@
 | `IDN-R013` | AC-008, AC-211 |
 | `IDN-R014` | AC-101 |
 | `IDN-R015` | AC-207 |
+| `IDN-R016` | AC-113 |
 | `SEC-R001` | AC-210, AC-214 |
 | `SEC-R002` | AC-002, AC-003 |
 | `SEC-R003` | AC-004, AC-006 |

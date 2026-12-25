@@ -1,7 +1,14 @@
-"""Argon2id y huellas (SEC-R001, IDN-R011)."""
+"""Argon2id y huellas (SEC-R001, IDN-R011, IDN-R016)."""
 
 from __future__ import annotations
 
+import time
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
+from threading import Lock
+
+import argon2
 import pytest
 from argon2.exceptions import InvalidHashError
 
@@ -42,6 +49,47 @@ def test_hash_with_another_cost_has_to_be_updated(cheap: Argon2PasswordHasher) -
 def test_damaged_hash_is_not_taken_for_a_wrong_password(cheap: Argon2PasswordHasher) -> None:
     with pytest.raises(InvalidHashError):
         cheap.verify("dato-estropeado", PASSWORD)
+
+
+class CountingArgon2:
+    """En vez de calcular, apunta cuantas hay a la vez."""
+
+    def __init__(self, *_: int) -> None:
+        self.most = self._now = 0
+        self._lock = Lock()
+
+    def hash(self, password: str) -> str:
+        with self._counted():
+            return password
+
+    def verify(self, password_hash: str, password: str) -> bool:
+        with self._counted():
+            return password_hash == password
+
+    @contextmanager
+    def _counted(self) -> Iterator[None]:
+        with self._lock:
+            self._now += 1
+            self.most = max(self.most, self._now)
+        time.sleep(0.02)
+        yield
+        with self._lock:
+            self._now -= 1
+
+
+def test_only_two_passwords_are_worked_on_at_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """AC-113: las demas esperan su turno, y todas reciben su respuesta."""
+    argon = CountingArgon2()
+    monkeypatch.setattr(argon2, "PasswordHasher", lambda *_: argon)
+    hasher = Argon2PasswordHasher()
+
+    with ThreadPoolExecutor(10) as people:
+        checks = [people.submit(hasher.verify, PASSWORD, PASSWORD) for _ in range(5)]
+        changes = [people.submit(hasher.hash, PASSWORD) for _ in range(5)]
+
+    assert all(check.result() for check in checks)
+    assert [change.result() for change in changes] == [PASSWORD] * 5
+    assert argon.most == 2
 
 
 def test_fingerprint_depends_on_the_text_and_on_the_key() -> None:
