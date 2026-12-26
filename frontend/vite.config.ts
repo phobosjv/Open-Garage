@@ -86,9 +86,12 @@ export default defineConfig({
         navigateFallback: null,
         runtimeCaching: [
           {
-            // Sin la excepción, al abrir un PDF en otra pestaña saldría la web en su lugar.
+            // Sin las excepciones, al abrir un PDF en otra pestaña saldría la web en su lugar, o se
+            // quedaría a medias a los 5 segundos.
             urlPattern: ({ request, url }) =>
-              request.mode === 'navigate' && !url.pathname.startsWith('/api/'),
+              request.mode === 'navigate' &&
+              !url.pathname.startsWith('/api/') &&
+              !url.pathname.endsWith('.pdf'),
             handler: pageFromServer,
           },
         ],

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { Button, ButtonLink, IconButton } from '../components/Button'
+import { Button, ButtonLink, FileLink, IconButton } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { ErrorNotice } from '../components/ErrorNotice'
 import { useSession } from '../lib/session'
@@ -24,6 +24,9 @@ function MenuDialog({ onClose }: { onClose: () => void }) {
       <ButtonLink to="/coches">Tus coches</ButtonLink>
       <ButtonLink to="/explorar">Explorar</ButtonLink>
       <ButtonLink to="/papelera">Papelera</ButtonLink>
+      <FileLink look="link" href="/manual-de-uso.pdf">
+        Manual de uso
+      </FileLink>
       <ButtonLink to="/cuenta/contrasena">Cambiar la contraseña</ButtonLink>
       <SignOutButton />
     </Dialog>

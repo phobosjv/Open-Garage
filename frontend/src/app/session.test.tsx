@@ -254,6 +254,16 @@ test('la pestaña dice qué pantalla es, sin el nombre del taller', async () => 
   await home()
 })
 
+test('AC-031: el manual se abre desde el menú, sin salir de la web', async () => {
+  fakeApi({ [CURRENT]: ok(aSession()) })
+  const { user } = renderApp()
+  await home()
+  await user.click(button('Menú'))
+  const link = screen.getByRole<HTMLAnchorElement>('link', { name: 'Manual de uso' })
+  expect(link.getAttribute('href')).toBe('/manual-de-uso.pdf')
+  expect(link.target).toBe('_blank')
+})
+
 test('AC-204: si falla la propia web, no se queda en blanco', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => {})
   fakeApi({ [CURRENT]: ok({ ...aSession(), workshop: null }) })

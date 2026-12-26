@@ -96,8 +96,10 @@ que la pantalla de inicio y los colores.
   «Añadir coche». «Todos» lleva a la lista completa.
 - Un coche sin foto muestra «Poner foto» en su lugar, que lleva directamente a ponerla.
 - Abajo, siempre a mano, «Subir documento».
-- En el menú: tus coches, tus clientes, explorar, la papelera, cambiar la contraseña y salir, con el
-  nombre de la cuenta.
+- En el menú: tus coches, tus clientes, explorar, la papelera, el manual de uso, cambiar la contraseña y
+  salir, con el nombre de la cuenta.
+- **El manual de uso** se abre en otra pestaña, en PDF. Es el mismo para todas las cuentas y no lleva nada
+  de administración ni de instalación (`DOCS-R003`).
 
 ### Buscar
 
@@ -407,6 +409,8 @@ La segunda entrega:
 - **E11.** Que el `admin` cambie el nombre de la aplicación y le ponga un logo. Lo pidió el propietario
   el 2026-12-24. Son de toda la instalación, no de cada taller, porque se ven antes de entrar. Mientras
   tanto, el nombre está en `frontend/src/lib/app-name.ts`.
+- **E11.** El manual de administración: instalar el servidor, actualizarlo y administrarlo. Va aparte del
+  de uso, y solo lo ofrece la web al `admin`. Lo pidió el propietario el 2026-12-25.
 - **E12.** Que se pueda instalar y avise de que hay una versión nueva. Al instalarla, su icono y su
   nombre serán los que haya puesto el `admin`.
 - **Rellenar un coche con fotos.** Lo pidió el propietario el 2026-12-25. Falta su especificación, y

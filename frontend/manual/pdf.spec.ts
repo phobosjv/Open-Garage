@@ -7,7 +7,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 
 const MANUAL = new URL('../../docs/manual/manual.html', import.meta.url)
-const FINISHED = new URL('generado/open-garage-manual.pdf', MANUAL)
+/** De ahí lo sirve la web, que lo enlaza desde el menú. */
+const FINISHED = new URL('../public/manual-de-uso.pdf', import.meta.url)
 
 test('el manual, en PDF', async ({ page }) => {
   await page.goto(MANUAL.href)

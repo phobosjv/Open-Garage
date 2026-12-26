@@ -56,7 +56,9 @@ Una petición = una unidad de trabajo. Tras cada incremento, espera revisión.
 
 ## Manual de uso (`DOCS-R003`)
 
-Quien usa la aplicación tiene un manual en PDF, que sale de `docs/manual/`.
+Quien usa la aplicación tiene un manual en PDF, que sale de `docs/manual/` y se abre desde el menú de la
+web. El PDF se guarda en `frontend/public/`: no lo produce la construcción (`GIT-R003`), porque las
+capturas necesitan la aplicación en marcha.
 
 - Un cambio en lo que una persona ve o hace en la web lo actualiza **en el mismo cambio**, y se vuelve a
   generar el PDF con `npm run manual`.

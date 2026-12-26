@@ -123,9 +123,10 @@ E2E_USERNAME=<administrador> E2E_PASSWORD=<contraseña> npm run e2e
 ```
 
 El manual de uso está en `docs/manual/`. `npm run manual`, con esas mismas variables, hace las capturas
-y deja el PDF en `docs/manual/generado/`. **También crea un taller inventado: nunca contra tu
-instalación.** Si solo cambia el texto, `npm run manual -- --project=pdf --no-deps` aprovecha las
-capturas que ya hay.
+y deja el PDF en `frontend/public/`, de donde lo abre el menú de la web. El PDF se guarda en git: al
+construir la imagen no hay una aplicación en marcha a la que hacerle capturas. **También crea un taller
+inventado: nunca contra tu instalación.** Si solo cambia el texto, las capturas que ya hay sirven:
+`npm run manual -- --project=pdf --no-deps`.
 
 La documentación interactiva de la API está en `http://localhost:8000/api/docs`, solo en
 desarrollo.

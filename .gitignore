@@ -21,7 +21,7 @@ dist/
 test-results/
 playwright-report/
 
-# Manual en PDF y sus capturas: se generan con `npm run manual`
+# Las capturas del manual, que hace `npm run manual`. El PDF está en frontend/public/ y sí se guarda
 docs/manual/generado/
 
 # Datos de la aplicación (nunca se versionan)

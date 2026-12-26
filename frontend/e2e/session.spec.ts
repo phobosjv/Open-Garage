@@ -213,6 +213,30 @@ test('AC-305: cabeceras de cada tipo de respuesta', async ({ page, request, base
   expect((await request.get('/assets/no-existe.js')).status()).toBe(404)
 })
 
+test('AC-031: el manual se abre desde el menú, entero y sin la copia guardada', async ({
+  page,
+  account,
+}) => {
+  await page.goto('/')
+  await signIn(page, account)
+  await expect(page.getByRole('heading', { name: account.workshop })).toBeVisible()
+  // Con la copia de la aplicación ya en marcha, que corta lo que tarda más de 5 segundos.
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready
+  })
+  await page.reload()
+  await page.getByRole('button', { name: 'Menú' }).click()
+  const opened = page.context().waitForEvent('response', (r) => r.url().endsWith('.pdf'))
+  await page.getByRole('link', { name: 'Manual de uso' }).click()
+  const response = await opened
+  expect(response.fromServiceWorker()).toBe(false)
+  expect(response.headers()['content-type']).toBe('application/pdf')
+  await expect(page.getByRole('dialog')).toBeVisible()
+
+  const manual = await page.request.get(response.url())
+  expect((await manual.body()).subarray(0, 5).toString()).toBe('%PDF-')
+})
+
 test('AC-601: la primera visita no descarga más de 300 KB', async ({ page, baseURL }) => {
   test.skip(isDevServer(baseURL), 'El de desarrollo no comprime')
   let bytes = 0

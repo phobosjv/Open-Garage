@@ -200,6 +200,12 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Entonces** se le dice qué se pierde y qué va a la papelera. Al confirmar, el coche desaparece y el
   documento está en ella.
 
+### AC-031 — El manual
+- **Dado** cualquier cuenta con la sesión abierta
+- **Cuando** elige «Manual de uso» en el menú
+- **Entonces** el manual se abre en otra pestaña, y la web sigue donde estaba.
+- **Y** llega entero aunque tarde más de 5 segundos.
+
 ## Casos límite
 
 ### AC-101 — Listas largas
@@ -563,6 +569,6 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 | `VEH-R009` y `VEH-R010` | AC-008, AC-009, AC-114, AC-207 |
 | `WKS-R004` | AC-208 |
 
-AC-001, AC-003, AC-004, AC-005, AC-010, AC-017, AC-020, AC-021, AC-022, AC-027, AC-101, AC-102, AC-105,
-AC-112, AC-115, AC-120, AC-121, AC-126, AC-501 y AC-601 a AC-604 comprueban los apartados «Pantallas» y
-«Rendimiento» de la especificación, y los contratos.
+AC-001, AC-003, AC-004, AC-005, AC-010, AC-017, AC-020, AC-021, AC-022, AC-027, AC-031, AC-101,
+AC-102, AC-105, AC-112, AC-115, AC-120, AC-121, AC-126, AC-501 y AC-601 a AC-604 comprueban los
+apartados «Pantallas» y «Rendimiento» de la especificación, y los contratos.

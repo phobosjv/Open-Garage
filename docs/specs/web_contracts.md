@@ -39,6 +39,8 @@ Las ocho últimas son de la segunda entrega.
   coche elegido para buscar o para subir (`WEB-R002`).
 - «Volver» lleva a la pantalla anterior. Si no la hay, porque se llegó escribiendo la dirección o
   acabando de entrar, lleva a la que tiene por encima: de la ficha de un coche, a la lista.
+- `/manual-de-uso.pdf` no es una pantalla: es el manual, tal cual. No exige sesión, porque no lleva
+  ningún dato de nadie.
 - El título de la pestaña es el de la pantalla, sin el alias ni el título del documento: quedaría en
   el historial.
 
