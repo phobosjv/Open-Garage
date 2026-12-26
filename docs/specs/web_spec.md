@@ -97,7 +97,8 @@ que la pantalla de inicio y los colores.
 - Un coche sin foto muestra «Poner foto» en su lugar, que lleva directamente a ponerla.
 - Abajo, siempre a mano, «Subir documento».
 - En el menú: tus coches, tus clientes, explorar, la papelera, el manual de uso, cambiar la contraseña y
-  salir, con el nombre de la cuenta.
+  salir, con el nombre de la cuenta. Quien lleva el taller o la instalación ve además lo suyo
+  ([`admin`](admin_spec.md)).
 - **El manual de uso** se abre en otra pestaña, en PDF. Es el mismo para todas las cuentas y no lleva nada
   de administración ni de instalación (`DOCS-R003`).
 
@@ -405,7 +406,6 @@ La segunda entrega:
 
 ## Pendiente para otros módulos
 
-- **E11.** Crear talleres y cuentas desde la web. Hasta entonces no hay pantalla para hacerlo.
 - **E11.** Que el `admin` cambie el nombre de la aplicación y le ponga un logo. Lo pidió el propietario
   el 2026-12-24. Son de toda la instalación, no de cada taller, porque se ven antes de entrar. Mientras
   tanto, el nombre está en `frontend/src/lib/app-name.ts`.

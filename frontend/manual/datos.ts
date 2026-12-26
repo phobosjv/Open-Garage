@@ -26,6 +26,21 @@ export async function choosePassword(own: APIRequestContext, { username, passwor
   await succeed(own.put('/api/v1/accounts/me/password', { data: change }))
 }
 
+/** Dos compañeras de Marta: Lola ya ha entrado, y Rosa aún tiene la contraseña temporal. */
+export async function addColleagues(
+  own: APIRequestContext,
+  { username: marta }: Account,
+  newDevice: () => Promise<APIRequestContext>,
+) {
+  const [lola, rosa] = ['lola', 'rosa'].map((name) => marta.replace('marta', name))
+  await succeed(own.post('/api/v1/accounts', { data: { username: rosa } }))
+  const created = await succeed(own.post('/api/v1/accounts', { data: { username: lola } }))
+  const { temporary_password: password } = await created.json()
+  const device = await newDevice()
+  await choosePassword(device, { username: lola!, password, workshop: '' })
+  await device.dispose()
+}
+
 const GENERAL: readonly (readonly [title: string, kind: string, category: string])[] = [
   ['Aceites y capacidades', 'datasheet', 'Aceites, líquidos y capacidades'],
   ['Cuadro de luces', 'diagram', 'Esquemas eléctricos'],

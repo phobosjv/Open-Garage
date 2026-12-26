@@ -1,0 +1,84 @@
+.field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.field legend {
+  margin-bottom: 0.375rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+}
+
+.option {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  padding: 0.75rem 0.875rem;
+  border: 1.5px solid var(--gris);
+  border-radius: 0.625rem;
+  background: var(--papel);
+}
+
+.option:has(:checked) {
+  border-color: var(--mono);
+}
+
+.option:has(:focus-visible) {
+  outline: 3px solid var(--mono);
+  outline-offset: 1px;
+}
+
+/* El círculo. Elegida, el borde es más ancho: también se distingue con los colores del sistema. */
+.option::before {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  border: 2px solid var(--gris);
+  border-radius: 50%;
+  content: '';
+}
+
+.option:has(:checked)::before {
+  border: 0.4375rem solid var(--mono);
+}
+
+/* Ocupa todo el recuadro, para que se pueda tocar en cualquier parte. */
+.option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* Con la letra muy grande no caben los dos, y el texto pasa debajo del círculo. */
+.text {
+  flex: 1 1 9rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.option label {
+  font-weight: 600;
+}
+
+.option p,
+.hint {
+  color: var(--gris);
+  font-size: 0.9375rem;
+}
+
+.hint {
+  margin-top: 0.375rem;
+}

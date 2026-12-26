@@ -1,5 +1,7 @@
 import type { RouteObject } from 'react-router-dom'
 
+import { AccountsPage } from '../features/accounts/AccountsPage'
+import { NewAccountPage } from '../features/accounts/NewAccountPage'
 import { AdminPage } from '../features/admin/AdminPage'
 import { NewWorkshopPage } from '../features/admin/NewWorkshopPage'
 import { WorkshopPage } from '../features/admin/WorkshopPage'
@@ -51,6 +53,14 @@ export const routes: RouteObject[] = [
           { path: '/documentos/:id/editar', element: <EditDocumentPage /> },
           { path: '/documentos/:id/ver', element: <ViewerPage /> },
           { path: '/papelera', element: <TrashPage /> },
+          {
+            path: '/cuentas',
+            element: <RequireRole roles={['owner', 'admin']} />,
+            children: [
+              { index: true, element: <AccountsPage /> },
+              { path: 'nueva', element: <NewAccountPage /> },
+            ],
+          },
           {
             path: '/administracion',
             element: <RequireRole roles={['admin']} />,

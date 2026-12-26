@@ -31,6 +31,13 @@ export function usePages<P extends Page<{ id: string }>>(
       })
     })
 
+  /** Cambia uno de la lista, a partir de lo que haya en ese momento. */
+  const update = (id: string, changes: Partial<P['items'][number]>) =>
+    change((page) => {
+      const items = page.items.map((one) => (one.id === id ? { ...one, ...changes } : one))
+      return { ...page, items }
+    })
+
   /** Quita de la lista uno que ya no está en ella. */
   const remove = (id: string) =>
     change((page) => {
@@ -38,5 +45,5 @@ export function usePages<P extends Page<{ id: string }>>(
       return { ...page, items, total: page.total - (page.items.length - items.length) }
     })
 
-  return { loaded, setData, remove, more: { isLoading: isSending, error, load: loadMore } }
+  return { loaded, setData, update, remove, more: { isLoading: isSending, error, load: loadMore } }
 }

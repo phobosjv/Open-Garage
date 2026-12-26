@@ -8,23 +8,29 @@ import { fileURLToPath } from 'node:url'
 import type { Locator, Page } from '@playwright/test'
 
 import { expect, signIn, test as base } from '../e2e/support'
-import { choosePassword, fillWorkshop, openWorkshop } from './datos'
+import { addColleagues, choosePassword, fillWorkshop, openWorkshop } from './datos'
 import { drawCar, drawGuide } from './dibujos'
 
 const FOLDER = fileURLToPath(new URL('../../docs/manual/generado/capturas/', import.meta.url))
 
 interface Workshop extends Awaited<ReturnType<typeof fillWorkshop>> {
   signedIn: { cookies: []; origins: [] }
+  /** El usuario de la cuenta que se añade delante de la cámara. */
+  newcomer: string
 }
 
 const test = base.extend<object, { workshop: Workshop }>({
   workshop: [
     async ({ admin, browser, playwright }, deliver, { project }) => {
-      const own = await playwright.request.newContext({ baseURL: project.use.baseURL })
-      await choosePassword(own, await openWorkshop(admin))
+      const newDevice = () => playwright.request.newContext({ baseURL: project.use.baseURL })
+      const own = await newDevice()
+      const owner = await openWorkshop(admin)
+      await choosePassword(own, owner)
+      await addColleagues(own, owner, newDevice)
       const filled = await fillWorkshop(own, browser)
       const signedIn = (await own.storageState()) as Workshop['signedIn']
-      await deliver({ ...filled, signedIn })
+      const newcomer = owner.username.replace('marta', 'nico')
+      await deliver({ ...filled, signedIn, newcomer })
       await own.dispose()
     },
     { scope: 'worker', timeout: 120_000 },
@@ -249,4 +255,35 @@ test('la papelera', async ({ page }) => {
   await link(page, 'Ver la papelera').click()
   await expect(button(page, 'Recuperar')).toBeVisible()
   await shoot(page, 'papelera', [button(page, 'Recuperar'), button(page, 'Eliminar para siempre')])
+})
+
+test('las cuentas del taller', async ({ page }) => {
+  await page.goto('/cuentas')
+  const lola = page.getByRole('listitem').filter({ hasText: 'lola' })
+  await shoot(page, 'cuentas', [
+    button(lola, 'Restablecer contraseña'),
+    button(lola, 'Desactivar'),
+    link(page, 'Añadir cuenta'),
+  ])
+})
+
+/** Las capturas usan la dirección de este equipo, que una invitación no lleva: se hace pasar por esta. */
+const ADDRESS = 'https://taller.ejemplo'
+
+test('añadir una cuenta', async ({ browser, workshop, baseURL }, { project }) => {
+  const page = await browser.newPage({ ...project.use, storageState: workshop.signedIn })
+  await page.route(`${ADDRESS}/**`, async (route) => {
+    const url = route.request().url().replace(ADDRESS, baseURL!)
+    await route.fulfill({ response: await route.fetch({ url }) })
+  })
+  await page.goto(`${ADDRESS}/cuentas/nueva`)
+  await page.getByLabel('Usuario').fill(workshop.newcomer)
+  await shoot(page, 'cuenta-nueva', [
+    page.getByLabel('Usuario'),
+    page.getByRole('radio', { name: 'Usar el taller' }),
+  ])
+  await button(page, 'Crear cuenta').click()
+  await expect(page.getByText(ADDRESS)).toBeVisible()
+  await shoot(page, 'invitacion', [button(page, 'Copiar')])
+  await page.close()
 })

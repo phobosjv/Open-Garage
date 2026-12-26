@@ -63,7 +63,7 @@ export function invitationText(invitation: Invitation, address: string | null): 
 
 ## Lo que hay que saber
 
-- Los talleres y sus responsables se piden de 50 en 50, con «Ver más».
+- Los talleres, sus responsables y las cuentas de un taller se piden de 50 en 50, con «Ver más».
 - Si al crear algo el servidor no contesta, o contesta algo que no es de la API, puede haberse creado. Al
   restablecer una contraseña no hace falta avisar: repetirlo da otra que también vale.
 - Si el `admin` le cambia el nombre a su propio taller, el inicio lo enseña ya, sin volver a preguntar
@@ -76,7 +76,7 @@ frontend/src/
 ├── features/
 │   ├── admin/              # administración y talleres
 │   └── accounts/           # las cuentas de tu taller
-├── components/             # la invitación, que usan los dos
+├── components/             # la invitación y el campo de usuario, que usan los dos
 └── lib/                    # invitationText y las llamadas a la API
 ```
 

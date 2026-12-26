@@ -77,11 +77,12 @@ que no existe.
 ### Las cuentas de tu taller
 
 - La lista, por nombre de usuario, con «Ver más». Cada una dice si es responsable, si está desactivada y
-  si aún no ha cambiado la contraseña temporal. La propia dice «Tú».
-- **Añadir cuenta** pide el usuario y si será responsable, y explica qué puede hacer quien lo es. Al
-  terminar enseña la invitación.
+  si aún no ha cambiado la contraseña temporal. La propia dice «Tú», y una `admin`, que lo es.
+- **Añadir cuenta** pide el usuario y si será responsable, y explica qué puede hacer quien lo es. Avisa de
+  que después no se puede cambiar: la API no lo permite. Al terminar enseña la invitación.
 - En cada cuenta: restablecer la contraseña, y desactivarla o reactivarla. No en la propia, que cambia su
-  contraseña desde el menú, ni en una `admin`.
+  contraseña desde el menú, ni en una `admin`. Restablecerla solo se ofrece si la cuenta está activa.
+- Reactivar no pregunta: no echa a nadie.
 
 ### La invitación
 
@@ -135,7 +136,7 @@ El mensaje del servidor, junto a su campo (`WEB-R005`). Los que pone la web:
 De la parte 1:
 
 1. Talleres, con su responsable y la invitación. **Hecho.**
-2. Las cuentas de tu taller, y su capítulo en el manual de uso.
+2. Las cuentas de tu taller, y su capítulo en el manual de uso. **Hecho.**
 3. El manual de administración.
 
 ## Pendiente para las demás partes

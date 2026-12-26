@@ -54,8 +54,13 @@ export function useOwnWorkshopId(): string | null {
   return 'session' in state ? state.session.workshop.id : null
 }
 
-/** Quién mira, para no ofrecerle lo que se le va a rechazar (WEB-R001). Sin sesión, `null`. */
-export function useRole(): Role | null {
+/** La cuenta de quien mira. Sin sesión, `null`. */
+export function useOwnAccount(): Session['account'] | null {
   const { state } = useSession()
-  return 'session' in state ? state.session.account.role : null
+  return 'session' in state ? state.session.account : null
+}
+
+/** Su rol, para no ofrecerle lo que se le va a rechazar (WEB-R001). Sin sesión, `null`. */
+export function useRole(): Role | null {
+  return useOwnAccount()?.role ?? null
 }

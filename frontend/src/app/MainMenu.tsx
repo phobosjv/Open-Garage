@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button, ButtonLink, FileLink, IconButton } from '../components/Button'
 import { Dialog } from '../components/Dialog'
 import { ErrorNotice } from '../components/ErrorNotice'
-import { useRole, useSession } from '../lib/session'
+import { useOwnAccount, useSession } from '../lib/session'
 import { useSending } from '../lib/use-sending'
 
 export function MainMenu() {
@@ -17,15 +17,14 @@ export function MainMenu() {
 }
 
 function MenuDialog({ onClose }: { onClose: () => void }) {
-  const { state } = useSession()
-  const username = 'session' in state ? state.session.account.username : ''
-  const isAdmin = useRole() === 'admin'
+  const { username = '', role = 'user' } = useOwnAccount() ?? {}
   return (
     <Dialog title={username} onClose={onClose}>
       <ButtonLink to="/coches">Tus coches</ButtonLink>
       <ButtonLink to="/explorar">Explorar</ButtonLink>
       <ButtonLink to="/papelera">Papelera</ButtonLink>
-      {isAdmin && <ButtonLink to="/administracion">Administración</ButtonLink>}
+      {role !== 'user' && <ButtonLink to="/cuentas">Cuentas de tu taller</ButtonLink>}
+      {role === 'admin' && <ButtonLink to="/administracion">Administración</ButtonLink>}
       <FileLink look="link" href="/manual-de-uso.pdf">
         Manual de uso
       </FileLink>

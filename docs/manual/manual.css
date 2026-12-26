@@ -38,7 +38,7 @@
 
   @right-top {
     width: 9mm;
-    height: 11mm;
+    height: 10mm;
     margin-left: 6mm;
     background: #1d4e89;
     color: #fff;
@@ -82,67 +82,73 @@
 @page c2 {
   @right-top {
     content: "2";
-    margin-top: 26.5mm;
+    margin-top: 25.5mm;
   }
 }
 @page c3 {
   @right-top {
     content: "3";
-    margin-top: 39mm;
+    margin-top: 37mm;
   }
 }
 @page c4 {
   @right-top {
     content: "4";
-    margin-top: 51.5mm;
+    margin-top: 48.5mm;
   }
 }
 @page c5 {
   @right-top {
     content: "5";
-    margin-top: 64mm;
+    margin-top: 60mm;
   }
 }
 @page c6 {
   @right-top {
     content: "6";
-    margin-top: 76.5mm;
+    margin-top: 71.5mm;
   }
 }
 @page c7 {
   @right-top {
     content: "7";
-    margin-top: 89mm;
+    margin-top: 83mm;
   }
 }
 @page c8 {
   @right-top {
     content: "8";
-    margin-top: 101.5mm;
+    margin-top: 94.5mm;
   }
 }
 @page c9 {
   @right-top {
     content: "9";
-    margin-top: 114mm;
+    margin-top: 106mm;
   }
 }
 @page c10 {
   @right-top {
     content: "10";
-    margin-top: 126.5mm;
+    margin-top: 117.5mm;
   }
 }
 @page c11 {
   @right-top {
     content: "11";
-    margin-top: 139mm;
+    margin-top: 129mm;
   }
 }
 @page c12 {
   @right-top {
     content: "12";
-    margin-top: 151.5mm;
+    margin-top: 140.5mm;
+  }
+}
+@page c13 {
+  @right-top {
+    content: "13";
+    margin-top: 152mm;
   }
 }
 
@@ -308,7 +314,7 @@ a {
   display: flex;
   gap: 3mm;
   align-items: center;
-  height: 11mm;
+  height: 10mm;
   margin: 0 0 1.5mm;
 }
 
@@ -324,11 +330,11 @@ a {
 
 .indice .numero {
   width: 9mm;
-  height: 11mm;
+  height: 10mm;
   margin-left: 3mm;
   background: var(--mono);
   color: #fff;
-  font: 700 13pt/11mm "Barlow Semi Condensed";
+  font: 700 13pt/10mm "Barlow Semi Condensed";
   text-align: center;
 }
 
@@ -380,6 +386,9 @@ a {
 }
 .c12 {
   page: c12;
+}
+.c13 {
+  page: c13;
 }
 
 /* Una explicación con su captura al lado. */

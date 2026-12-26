@@ -22,8 +22,8 @@
       <ol id="indice"></ol>
       <p class="nota">
         Los números amarillos de las capturas son los de la explicación que
-        tienen al lado. Los coches y los documentos que salen en ellas son
-        inventados.
+        tienen al lado. Las personas, los coches y los documentos que salen en
+        ellas son inventados.
       </p>
     </nav>
 
@@ -104,6 +104,11 @@
             <td>No</td>
             <td>Sí</td>
           </tr>
+          <tr>
+            <th scope="row">Llevar las cuentas del taller</th>
+            <td>No</td>
+            <td>Sí</td>
+          </tr>
         </tbody>
       </table>
     </section>
@@ -173,8 +178,8 @@
       <h2>Si la olvidas</h2>
       <p>
         Pide una nueva a la persona responsable de tu taller. Si la responsable
-        eres tú, a quien te dio el acceso. Nadie puede ver la que tenías, solo
-        ponerte otra.
+        eres tú, a otra que también lo sea o a quien te dio el acceso. Nadie
+        puede ver la que tenías, solo ponerte otra.
       </p>
     </section>
 
@@ -188,7 +193,8 @@
           <ol class="pasos">
             <li>
               El menú: tus coches, explorar, la papelera, este manual, cambiar
-              la contraseña y salir. Arriba dice con qué cuenta has entrado.
+              la contraseña y salir. A la persona responsable le salen también
+              las cuentas del taller. Arriba dice con qué cuenta has entrado.
             </li>
             <li>La caja para buscar documentos y coches.</li>
             <li>Todos los documentos, ordenados por de qué tratan.</li>
@@ -684,7 +690,102 @@
       </aside>
     </section>
 
-    <section class="capitulo c11" id="problemas">
+    <section class="capitulo c11" id="cuentas">
+      <h1>Las cuentas de tu taller</h1>
+      <p class="entrada">
+        Este capítulo es para la persona <b>responsable</b>. A las demás no les
+        sale esta pantalla.
+      </p>
+      <div class="tarea">
+        <div>
+          <h2>Quién puede entrar</h2>
+          <p>
+            En <i>Menú</i>, <i>Cuentas de tu taller</i>. De cada una dice si es
+            responsable, si está desactivada y si aún no ha cambiado la
+            contraseña temporal.
+          </p>
+          <ol class="pasos">
+            <li>
+              Si alguien olvida su contraseña, <i>Restablecer contraseña</i> le
+              da otra temporal. La anterior deja de servir.
+            </li>
+            <li>
+              Si alguien deja el taller, <i>Desactivar</i>. Ya no puede entrar
+              y, si está dentro, sale en ese momento.
+            </li>
+            <li>Para dar acceso a otra persona.</li>
+          </ol>
+          <p>
+            Las cuentas no se borran. Lo que hizo quien ya no está se queda en
+            el taller, y su cuenta se puede reactivar.
+          </p>
+        </div>
+        <img
+          src="generado/capturas/cuentas.png"
+          alt="Las cuentas de un taller"
+        />
+      </div>
+
+      <div class="tarea">
+        <div>
+          <h2>Añadir una cuenta</h2>
+          <ol class="pasos">
+            <li>
+              El <b>usuario</b> con el que entrará. No puede haber dos iguales,
+              tampoco en otro taller.
+            </li>
+            <li>
+              Qué podrá hacer. Quien sea <b>responsable</b> podrá lo mismo que
+              tú, y eso no se puede cambiar después.
+            </li>
+          </ol>
+          <p>
+            Conviene que haya dos responsables: si una persona olvida su
+            contraseña, la otra se la cambia.
+          </p>
+        </div>
+        <img
+          src="generado/capturas/cuenta-nueva.png"
+          alt="El formulario para añadir una cuenta"
+          class="alta-7"
+        />
+      </div>
+
+      <div class="tarea">
+        <div>
+          <h2>Pasarle la invitación</h2>
+          <p>
+            Al crear la cuenta, o al restablecer su contraseña, sale lo que
+            necesita esa persona para entrar: la dirección, su usuario y una
+            contraseña temporal, que vale 7 días.
+          </p>
+          <ol class="pasos">
+            <li>
+              <i>Copiar</i> la deja lista para pegarla en un mensaje. En un
+              móvil puede salir también <i>Enviar</i>.
+            </li>
+          </ol>
+          <p>
+            Mándasela solo a esa persona, no a un grupo. Al entrar por primera
+            vez elegirá su propia contraseña, que tú no verás.
+          </p>
+        </div>
+        <img
+          src="generado/capturas/invitacion.png"
+          alt="La invitación para una cuenta nueva"
+          class="alta-7"
+        />
+      </div>
+      <aside class="ojo">
+        <h3>La invitación solo se ve una vez</h3>
+        <p>
+          Al salir de la pantalla no queda guardada en ningún sitio. Si se
+          pierde, restablece la contraseña y saldrá otra.
+        </p>
+      </aside>
+    </section>
+
+    <section class="capitulo c12" id="problemas">
       <h1>Si algo no va como esperas</h1>
       <dl class="problemas">
         <dt>No me deja entrar y dice que espere</dt>
@@ -729,7 +830,7 @@
       </dl>
     </section>
 
-    <section class="capitulo c12" id="mas-adelante">
+    <section class="capitulo c13" id="mas-adelante">
       <h1>Lo que llegará más adelante</h1>
       <p>
         Open Garage sigue creciendo. Esto está previsto y todavía no se puede
@@ -738,11 +839,6 @@
       <ul>
         <li><b>Clientes:</b> apuntar de quién es cada coche y su teléfono.</li>
         <li><b>Eliminar para siempre un coche</b> archivado.</li>
-        <li>
-          <b>Las cuentas de tu taller:</b> que la persona responsable las cree y
-          ponga contraseñas nuevas. Mientras tanto, se piden a quien te dio el
-          acceso.
-        </li>
         <li><b>Códigos de avería</b> (OBD2), con su significado.</li>
         <li>
           <b>Usarla sin conexión</b> con el servidor, instalada en el móvil.

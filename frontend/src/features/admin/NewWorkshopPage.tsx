@@ -7,8 +7,9 @@ import { Form } from '../../components/Form'
 import { InvitationCard } from '../../components/Invitation'
 import { Page } from '../../components/Page'
 import { UnsavedChanges } from '../../components/UnsavedChanges'
+import { UsernameField } from '../../components/UsernameField'
 import type { NewWorkshopResponse } from '../../lib/api-types'
-import { bindTo, type BoundField } from '../../lib/form-values'
+import { bindTo } from '../../lib/form-values'
 import { creationError, invitationFor } from '../../lib/invitations'
 import { useGoBack } from '../../lib/navigation'
 import { workshopsApi } from '../../lib/workshops'
@@ -65,7 +66,7 @@ function NewWorkshopForm({ onCreated }: { onCreated: (created: NewWorkshopRespon
         {(isSending) => (
           <>
             <TextField label="Nombre del taller" {...bind('name')} autoComplete="off" required />
-            <OwnerField {...bind('owner_username')} />
+            <UsernameField label="Usuario de su responsable" {...bind('owner_username')} />
             <Button type="submit" disabled={isSending}>
               {isSending ? 'Creando…' : 'Crear taller'}
             </Button>
@@ -74,20 +75,5 @@ function NewWorkshopForm({ onCreated }: { onCreated: (created: NewWorkshopRespon
       </Form>
       <UnsavedChanges hasChanges={() => Object.values(draft).some((text) => text !== '')} />
     </>
-  )
-}
-
-function OwnerField(field: BoundField) {
-  return (
-    <TextField
-      {...field}
-      label="Usuario de su responsable"
-      hint="Con el que entrará. De 3 a 32 letras sin tilde ni ñ, números, puntos o guiones."
-      autoCapitalize="none"
-      autoComplete="off"
-      autoCorrect="off"
-      spellCheck={false}
-      required
-    />
   )
 }
