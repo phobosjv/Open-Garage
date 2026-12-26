@@ -236,7 +236,7 @@ tabla de cola.
 | `WKS-R002` | El taller se toma siempre de la sesión. Ningún parámetro de la petición puede elegirlo. |
 | `WKS-R003` | Los repositorios de datos privados exigen el taller como argumento obligatorio, sin valor por defecto. |
 | `WKS-R004` | Pedir un dato de otro taller responde «no encontrado», igual que si no existiera. Los avisos de duplicado tampoco revelan que existe en otro taller. Excepción: el nombre de usuario, único en toda la instalación (`IDN-R002`). |
-| `WKS-R005` | El rol `admin` no da acceso desde la aplicación a los datos privados de otros talleres. Excepción: puede restablecer la contraseña de un `owner`, y queda registrado (`IDN-R006`). |
+| `WKS-R005` | El rol `admin` no da acceso desde la aplicación a los datos privados de otros talleres. Excepciones: puede restablecer la contraseña de un `owner` (`IDN-R006`), y exportar, importar y restaurar copias de seguridad, que llevan todos los talleres (ADR-0024). Todo queda registrado. |
 | `WKS-R006` | Búsqueda, exploración, visor, descarga y asistente aplican el mismo filtro de visibilidad: lo del propio taller más lo compartido. |
 
 ### Persistencia
@@ -274,7 +274,7 @@ tabla de cola.
 | `SEC-R007` | Desde fuera se entra solo por la red privada de Tailscale (ADR-0015). Nunca con `tailscale funnel` ni con otro túnel público. `SESSION_COOKIE_SECURE=true`. |
 | `SEC-R008` | Las rutas de fichero se validan contra `STORAGE_ROOT`. Ningún parámetro de usuario construye una ruta directamente (path traversal). |
 | `SEC-R014` | La IA externa está desactivada por defecto. Solo la activa el administrador, la interfaz avisa cuando se usa y **nunca** se pasa de local a externa de forma automática (ADR-0011). |
-| `SEC-R015` | Las claves de API viven solo en `.env`. Nunca en la base de datos, los logs, las copias de seguridad, las respuestas de la API ni el navegador. El panel muestra si hay clave, no su valor. |
+| `SEC-R015` | Las claves de API viven solo en `.env`. Nunca en la base de datos, los logs, las copias de seguridad, las respuestas de la API ni el navegador. El panel muestra si hay clave, no su valor. Excepción: el permiso de Google Drive, que se renueva solo, vive en un fichero propio del servidor, con esas mismas garantías (ADR-0024). |
 | `FND-R004` | Todo error sale con el formato de `API-R003`. Un error inesperado devuelve un identificador de petición, nunca el detalle interno. |
 | `FND-R005` | Los registros no incluyen los parámetros de la dirección, el cuerpo, las cookies ni las cabeceras de autenticación. |
 | `SEA-R006` | Lo que se busca no se guarda, no aparece en los registros y no va en la dirección de la página. |
@@ -284,7 +284,7 @@ tabla de cola.
 | `DATA-R002` | El VIN, la matrícula y los datos de clientes son sensibles: no aparecen en logs ni en nombres de fichero. |
 | `DATA-R003` | Los ficheros se referencian con **ruta relativa** a `STORAGE_ROOT`, para poder mover el almacén a un disco externo sin migrar datos. |
 | `DATA-R004` | *Lineage*: todo texto indexado registra su origen (`native` / `ocr`), el motor, su versión y la fecha. |
-| `DATA-R005` | Retención: sin borrado automático. Borrado lógico y purga manual por administrador. Excepciones: `DATA-R014`, `TAX-R007`, `VEH-R007`, `VEH-R008`, `VEH-R009`, `DOC-R012` y `DOC-R015`. |
+| `DATA-R005` | Retención: sin borrado automático. Borrado lógico y purga manual por administrador. Excepciones: `DATA-R014`, `TAX-R007`, `VEH-R007`, `VEH-R008`, `VEH-R009`, `DOC-R012`, `DOC-R015` y la rotación de copias de seguridad (`OPS-R002`). |
 | `DATA-R006` | Deduplicación por `sha256`. Ante duplicado se avisa y se ofrece vincular, no duplicar. |
 | `DATA-R011` | A un proveedor externo solo se envían la conversación y los fragmentos necesarios de documentos **compartidos**. Nunca documentos privados ni completos, VIN, matrícula, alias, anotaciones ni datos de clientes o usuarios. |
 | `DATA-R012` | Los embeddings se generan siempre en local: hacerlo fuera enviaría todo el archivo documental. |

@@ -45,7 +45,7 @@ Crear un contexto nuevo **exige un ADR**.
 | `WKS-R002` | El taller se toma siempre de la sesión. Ningún parámetro de la petición puede elegirlo. |
 | `WKS-R003` | Los repositorios de datos privados exigen el taller como argumento obligatorio, sin valor por defecto. |
 | `WKS-R004` | Pedir un dato de otro taller responde «no encontrado», igual que si no existiera. Los avisos de duplicado tampoco revelan que existe en otro taller. Excepción: el nombre de usuario, único en toda la instalación (`IDN-R002`). |
-| `WKS-R005` | El rol `admin` no da acceso desde la aplicación a los datos privados de otros talleres. Excepción: puede restablecer la contraseña de un `owner`, y queda registrado (`IDN-R006`). |
+| `WKS-R005` | El rol `admin` no da acceso desde la aplicación a los datos privados de otros talleres. Excepciones: puede restablecer la contraseña de un `owner` (`IDN-R006`), y exportar, importar y restaurar copias de seguridad, que llevan todos los talleres (ADR-0024). Todo queda registrado. |
 | `WKS-R006` | Búsqueda, exploración, visor, descarga y asistente aplican el mismo filtro de visibilidad: lo del propio taller más lo compartido. |
 
 **Privado:** clientes, coches concretos, documentos no compartidos, anotaciones, vínculos

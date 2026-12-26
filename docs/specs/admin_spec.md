@@ -19,7 +19,7 @@ Se entrega por partes. Aquí se detalla la primera; cada una de las demás se de
 | 1 | Talleres, sus responsables y las cuentas de cada taller. El manual de administración | Está hecha, salvo una ruta |
 | 2 | Lo común a todos los talleres: categorías, modelos y tamaño máximo de un documento | Está hecha |
 | 3 | El nombre de la aplicación y su logo | Falta |
-| 4 | El estado del sistema y las copias de seguridad | Falta casi toda. Tendrá su propia especificación, `ops` |
+| 4 | Las copias de seguridad, en [`ops_spec.md`](ops_spec.md). Después, el estado del sistema | Falta |
 
 ## Fuera de alcance
 
@@ -28,7 +28,7 @@ Se entrega por partes. Aquí se detalla la primera; cada una de las demás se de
 - Pasar una cuenta, un coche o un documento de un taller a otro (`IDN-R001`).
 - Borrar talleres o cuentas: se desactivan (`IDN-R008`).
 - Enviar correos o mensajes desde el servidor.
-- Consultar `audit_log` desde la web. Se decidirá con la parte 4.
+- Consultar `audit_log` desde la web. Se decidirá con el estado del sistema.
 
 ## Quién ve cada cosa
 
@@ -151,8 +151,9 @@ De la parte 1:
   `VEH-R007`). El `admin` no ve de quién es.
 - **Parte 3.** El nombre y el logo se ven antes de entrar. Habrá que decidir qué formatos se admiten y qué
   icono sale al instalar la aplicación en un móvil (E12).
-- **Parte 4.** Qué se copia, dónde y cada cuánto. Restaurar una copia lo hace siempre una persona, nunca
-  la aplicación por su cuenta.
+- **Parte 4.** Las copias están en [`ops_spec.md`](ops_spec.md) (ADR-0024). Restaurar una copia lo hace
+  siempre una persona, nunca la aplicación por su cuenta. Falta el estado del sistema: el espacio, la cola
+  y los servicios en marcha.
 
 ## Preguntas abiertas
 
