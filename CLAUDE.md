@@ -113,11 +113,12 @@ taller-docs/
 ├── backend/
 │   ├── alembic/
 │   ├── src/app/
-│   │   ├── main.py · cli.py · config.py · container.py
+│   │   ├── main.py · cli.py · config.py · container.py · container_<ctx>.py
 │   │   ├── shared/         # errores, eventos, tipos comunes
 │   │   ├── platform/       # db, migraciones, auditoría, http, sesión, estado, filestore, ocr, llm, logging
 │   │   ├── contexts/<ctx>/{domain,application,ports,adapters}
-│   │   └── worker/         # poller de cola + handlers
+│   │   ├── worker/         # poller de cola + handlers
+│   │   └── backup_service/ # copias de seguridad: a su hora y lo que pide la web (ADR-0024)
 │   └── tests/{unit,integration,contract,e2e}
 └── frontend/
     ├── e2e/                    # recorridos completos con Playwright
@@ -137,7 +138,8 @@ taller-docs/
 - `ports/` — contratos de entrada/salida del contexto.
 - `adapters/` — implementaciones concretas: HTTP, repositorios, clientes externos.
 
-Composición e inyección explícita en `container.py`. Sin service locator ni
+Composición e inyección explícita en `container.py` y, si no cabe, en
+`container_<contexto>.py`, que `Container` hereda (`ARCH-R005`). Sin service locator ni
 singletons ocultos.
 
 **`ARCH-R001`** — Un import de framework dentro de `domain/` rompe el build

@@ -11,6 +11,7 @@ Qué significa cada cosa, en [`ops_spec.md`](ops_spec.md).
 |---|---|---|
 | `BACKUP_TARGET_PATH` | Ya existía. Dónde se guardan las copias. Puede ser otro disco | `./data/backups` |
 | `BACKUP_HOUR` | Hora de la copia diaria, de 0 a 23, en la hora del servidor (`TZ`) | 3 |
+| `TZ` | La zona horaria del servidor: la de `BACKUP_HOUR` y la de las fechas que se ven. `.env.example` trae `Europe/Madrid`. Una que no existe para el arranque con un error claro | `UTC` |
 | `BACKUP_ENCRYPTION_KEY` | La clave de cifrado. Al menos 32 caracteres | No se sube ni se exporta nada (`OPS-R005`). La copia del servidor se hace igual |
 | `COPIAS_MEMORY` | Tope de memoria del servicio `copias` | `256m` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | El acceso propio de Google para Drive (ver «Google Drive con rclone») | No se puede conectar Drive |
@@ -22,12 +23,14 @@ Qué significa cada cosa, en [`ops_spec.md`](ops_spec.md).
 
 ## El servicio `copias`
 
-En `docker-compose.yml`, con la misma imagen que la API y el worker más rclone (etapa `copias` del
-`Dockerfile`):
+En `docker-compose.yml`, con su propia etapa del `Dockerfile`, `copias`: las mismas capas que la API, sin
+LibreOffice, y con rclone desde que se conecta Drive.
 
 - Nombre fijo, `taller-copias`, para que solo haya uno (`OPS-R010`).
 - Monta `./data` (la base de datos y `secretos/`), `STORAGE_ROOT` y `BACKUP_TARGET_PATH`, como los demás.
-- Sale a internet y no publica ningún puerto (`FND-R006`). Tope de memoria `COPIAS_MEMORY`.
+- No publica ningún puerto (`FND-R006`). Tope de memoria `COPIAS_MEMORY`. Hasta la pieza que conecta
+  Drive no tiene red, como el worker; desde ella, solo salida a internet.
+- Cada minuto mira si toca la copia diaria. Al arrancar, antes de nada, vacía `haciendose/` y rota.
 - Espera a `migrate`, como la API y el worker.
 - La API y el worker también montan `BACKUP_TARGET_PATH`: la API deja los encargos y los ficheros
   importados, y los dos miran si hay mantenimiento.
@@ -332,7 +335,8 @@ class BackupStore(Protocol):
     def begin(self, backup_id: str) -> PendingBackup: ...
     def manifest(self, backup_id: str) -> Manifest: ...  # BackupFailedError(DAMAGED) si no vale
     def remove(self, backup_id: str) -> None: ...
-    def remove_unused_files(self) -> int: ...
+    def remove_unused_files(self) -> int: ...  # nunca mientras se hace una copia
+    def discard_unfinished(self) -> None: ...  # lo que dejó a medias un corte
 
 
 class PendingBackup(Protocol):

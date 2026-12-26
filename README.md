@@ -138,8 +138,11 @@ desarrollo.
 
 Los ficheros viven en `STORAGE_ROOT` y se referencian con rutas relativas, así que
 puedes mover el almacén a un disco externo cambiando esa variable, sin migrar nada.
-Las copias de seguridad se hacen por ahora a mano, con la aplicación parada: cómo, y cómo
-volver atrás, está en el manual de administración. Hacerlas desde la web llegará con E11.
+Cada día, a la hora de `BACKUP_HOUR` en la zona de `TZ`, el servicio `copias` copia la base de
+datos y los documentos en `BACKUP_TARGET_PATH`, sin parar nada. Guarda las de la última semana y
+una de la anterior (ADR-0024). Recuperarlas, exportarlas y el espejo cifrado en Google Drive
+llegarán desde la web; mientras, cómo hacer una copia a mano y volver atrás está en el manual de
+administración.
 
 ## Acceso desde el móvil y desde fuera de casa
 

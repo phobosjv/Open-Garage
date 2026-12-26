@@ -392,10 +392,39 @@ tailscale serve status</pre>
         y no hay copia, no se puede recuperar.
       </p>
 
-      <h2>Hacer una copia</h2>
+      <h2>Las copias de cada día</h2>
       <p>
-        Todavía se hace a mano. Mientras dura, nadie puede usar la aplicación.
+        Cada día a las 3:00 la aplicación copia la base de datos y los
+        documentos en <code>data/backups/copias</code>, sin parar nada. Guarda
+        las de la última semana y una de la anterior, y borra las demás. Un
+        documento que no cambia se guarda una sola vez, aunque esté en muchas
+        copias. Si a esa hora el servidor está apagado, la hace al encenderlo.
       </p>
+      <p>Para ver las que hay:</p>
+      <pre>ls data/backups/copias</pre>
+      <p>
+        Si una falla, lo dice su registro, y lo vuelve a intentar cada hora.
+        <code>storage_full</code> es que no queda sitio, y
+        <code>target_unavailable</code>, que no puede escribir en la carpeta.
+      </p>
+      <pre>docker compose logs copias --tail 20</pre>
+      <p>
+        La hora usa la zona de <code>TZ</code>, en <code>.env</code>. Si tu
+        <code>.env</code> es de una versión anterior, añádele esta línea; sin
+        ella, la hora es la de Greenwich:
+      </p>
+      <pre>TZ=Europe/Madrid</pre>
+      <div class="ojo">
+        <p>
+          <b>Estas copias están en el mismo disco.</b> Si se estropea, se
+          pierden con él. Recuperarlas desde la web y subirlas solas a Google
+          Drive llegará pronto. Hasta entonces, haz también la copia a mano de
+          vez en cuando y llévatela a otro sitio.
+        </p>
+      </div>
+
+      <h2>Hacer una copia a mano</h2>
+      <p>Mientras dura, nadie puede usar la aplicación.</p>
       <pre>
 docker compose down
 sudo cp -a data ../copia-open-garage
@@ -484,8 +513,28 @@ sudo chown -R 1000:1000 data</pre>
           <tr>
             <th scope="row"><code>BACKUP_TARGET_PATH</code></th>
             <td>
-              La carpeta de las copias que hace la aplicación antes de
-              actualizar la base de datos.
+              La carpeta de las copias: las de cada día y las que hace antes de
+              actualizar la base de datos. Mejor en otro disco.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row"><code>BACKUP_HOUR</code></th>
+            <td>
+              La hora de la copia de cada día, de 0 a 23. Si no está, a las 3.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row"><code>TZ</code></th>
+            <td>
+              La zona horaria del servidor, por ejemplo
+              <code>Europe/Madrid</code>. Es la de la hora de las copias.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row"><code>COPIAS_MEMORY</code></th>
+            <td>
+              La memoria que pueden gastar las copias, como mucho. Con
+              <code>256m</code> sobra.
             </td>
           </tr>
           <tr>
@@ -550,8 +599,9 @@ sudo find data/storage -mindepth 1 -delete</pre>
       <h2>Ver cómo está</h2>
       <p>
         La primera orden dice qué está en marcha: tienen que salir
-        <code>api</code>, <code>web</code> y <code>worker</code>. La segunda, lo
-        último que ha pasado. Ahí no quedan contraseñas ni lo que se busca.
+        <code>api</code>, <code>copias</code>, <code>web</code> y
+        <code>worker</code>. La segunda, lo último que ha pasado. Ahí no quedan
+        contraseñas ni lo que se busca.
       </p>
       <pre>
 docker compose ps
@@ -632,7 +682,8 @@ docker compose exec api python -m app.cli rebuild-search-index</pre>
       </p>
       <ul>
         <li>
-          <b>Copias de seguridad</b> desde la web y a su hora, y el estado del
+          <b>Copias de seguridad desde la web:</b> recuperarlas, exportarlas e
+          importarlas, y subirlas cifradas a Google Drive. Y el estado del
           servidor.
         </li>
         <li>

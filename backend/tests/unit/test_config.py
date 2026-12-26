@@ -82,3 +82,30 @@ def test_impossible_upload_limit_stops_startup(megabytes: int) -> None:
     """Mejor al arrancar que en la primera subida (DOC-R009)."""
     with pytest.raises(ValidationError):
         Settings(secret_key=SESSION_KEY, max_upload_mb=megabytes)
+
+
+@pytest.mark.parametrize("hour", [-1, 24])
+def test_impossible_backup_hour_stops_startup(hour: int) -> None:
+    with pytest.raises(ValidationError):
+        Settings(secret_key=SESSION_KEY, backup_hour=hour)
+
+
+def test_server_zone_is_utc_unless_told(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert Settings(secret_key=SESSION_KEY).zone.key == "UTC"
+    monkeypatch.setenv("TZ", "Europe/Madrid")
+    assert Settings(secret_key=SESSION_KEY).zone.key == "Europe/Madrid"
+
+
+@pytest.mark.parametrize("zone", ["Europa/Madrid", "../etc/passwd"])
+def test_unknown_zone_stops_startup_saying_which(
+    monkeypatch: pytest.MonkeyPatch, zone: str
+) -> None:
+    monkeypatch.setenv("SECRET_KEY", SESSION_KEY)
+    monkeypatch.setenv("TZ", zone)
+    get_settings.cache_clear()
+
+    with pytest.raises(SystemExit) as stopped:
+        get_settings()
+
+    assert "TZ" in str(stopped.value)
+    assert "Europe/Madrid" in str(stopped.value)

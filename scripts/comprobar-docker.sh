@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Comprueba con Docker los criterios de E1 que los tests no pueden cubrir:
 # AC-001, AC-002, AC-103, AC-104, AC-202, AC-205, AC-208, AC-301, AC-403 y FND-R006.
-# De documents, AC-117. De ingestion, AC-006 y AC-301.
+# De documents, AC-117. De ingestion, AC-006 y AC-301. De ops, AC-001.
 # Con CON_NAVEGADOR=1, también los recorridos de la web. Piden Node 24, las dependencias de
 # frontend/ y un navegador: npx playwright install chromium.
 #
@@ -39,7 +39,8 @@ en_api() {
 }
 
 clave=$(head -c 48 /dev/urandom | base64 | tr -d '\n/+=')
-sed "s/^SECRET_KEY=.*/SECRET_KEY=$clave/" .env.example > .env
+# Con la hora a 0, la primera copia diaria se hace nada más arrancar.
+sed -e "s/^SECRET_KEY=.*/SECRET_KEY=$clave/" -e "s/^BACKUP_HOUR=.*/BACKUP_HOUR=0/" .env.example > .env
 mkdir -p data/storage data/backups
 $SUDO chown -R 1000:1000 data
 
@@ -54,6 +55,13 @@ if docker ps --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME" \
     fallo "FND-R006: hay puertos abiertos a la red"
 fi
 echo "OK     FND-R006: ningún puerto abierto a la red"
+
+copia_diaria() { compgen -G "data/backups/copias/*-diaria/lista.json" >/dev/null; }
+for _ in $(seq 60); do copia_diaria && break; sleep 1; done
+copia_diaria || fallo "AC-001 de ops: no se ha hecho la copia diaria"
+[[ $(docker inspect -f '{{.HostConfig.NetworkMode}} {{.HostConfig.Memory}}' taller-copias) \
+    == "none $((256 * 1024 ** 2))" ]] || fallo "ops: las copias tienen red, o memoria sin tope"
+echo "OK     AC-001 de ops: la copia diaria se hace sola, sin red y con tope de memoria"
 
 curl -s -o /dev/null -H "Cookie: session=SESIONFALSA" "http://127.0.0.1:8080/api/x?q=1234ABC"
 if docker compose logs | grep -E "1234ABC|SESIONFALSA"; then
@@ -143,6 +151,11 @@ docker compose stop worker >/dev/null 2>&1
 [[ $(docker inspect -f '{{.State.ExitCode}}' taller-worker) == 0 ]] \
     || fallo "AC-103: el worker no se detiene limpiamente"
 echo "OK     AC-103: el worker se detiene limpiamente"
+
+docker compose stop copias >/dev/null 2>&1
+[[ $(docker inspect -f '{{.State.ExitCode}}' taller-copias) == 0 ]] \
+    || fallo "ops: el servicio de copias no se detiene limpiamente"
+echo "OK     ops: el servicio de copias se detiene limpiamente"
 
 en_api "import sqlite3, pathlib
 pathlib.Path('/data/storage/marca').write_text('ok')

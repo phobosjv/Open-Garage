@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from functools import lru_cache
 from pathlib import Path
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field, SecretStr, ValidationError
+from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_core import ErrorDetails
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -31,6 +32,10 @@ class Settings(BaseSettings):
     database_path: Path = Path("./data/taller.db")
     storage_root: Path = Path("./data/storage")
     backup_target_path: Path = Path("./data/backups")
+    # La hora de la copia diaria, en la del servidor (OPS-R001).
+    backup_hour: int = Field(default=3, ge=0, le=23)
+    # La zona horaria del servidor. Es la misma variable que leen el sistema y los programas.
+    tz: str = "UTC"
 
     ocr_enabled: bool = True
     ocr_langs: str = "spa+eng"
@@ -51,6 +56,19 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
     session_cookie_secure: bool = True
+
+    @field_validator("tz")
+    @classmethod
+    def _known_zone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ZoneInfoNotFoundError, ValueError) as error:
+            raise ValueError("zona horaria desconocida, por ejemplo Europe/Madrid") from error
+        return value
+
+    @property
+    def zone(self) -> ZoneInfo:
+        return ZoneInfo(self.tz)
 
     @property
     def database_url(self) -> str:

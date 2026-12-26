@@ -72,7 +72,7 @@ Todo, solo el `admin`. Un `owner` o un `user` no ven la pantalla y la API les re
 | `OPS-R009` | Restaurar comprueba la copia antes de tocar nada. Mientras dura, la web está en mantenimiento. Al acabar, la base de datos se pone al día y todas las sesiones se cierran. |
 | `OPS-R010` | Se hace un encargo cada vez. Los demás esperan, en el orden en que se pidieron. |
 | `OPS-R011` | Los encargos, el estado del destino y la lista de copias viven junto a las copias, fuera de la base de datos principal. |
-| `OPS-R012` | Sin internet o sin Drive, la copia diaria se hace igual. Una subida que falla se reintenta a la hora. De un fallo se guarda un motivo de una lista cerrada, nunca el texto del error. |
+| `OPS-R012` | Sin internet o sin Drive, la copia diaria se hace igual. Una copia diaria o una subida que falla se reintenta a la hora. De un fallo se guarda un motivo de una lista cerrada, nunca el texto del error. |
 | `OPS-R013` | Se guarda solo la última exportación, y se borra a las 24 horas. |
 | `OPS-R014` | Exportar, importar, traer de Drive, conectar o desconectar Drive y restaurar quedan en `audit_log` (`DATA-R009`). |
 
@@ -104,7 +104,8 @@ Aclaraciones:
   volverían a valer, también las de alguien a quien se quitó el acceso después: por eso se cierran todas.
 - **`OPS-R011`.** Restaurar sustituye la base de datos. Si los encargos estuvieran en ella, se perdería el
   propio encargo de restaurar, y la lista de copias volvería a la del día de la copia.
-- **`OPS-R012`.** El texto de un error de rclone puede llevar parte del permiso de Drive.
+- **`OPS-R012`.** El texto de un error de rclone puede llevar parte del permiso de Drive. Reintentar a la
+  hora, y no cada minuto, es para que un disco lleno no llene también los registros.
 - **`OPS-R014`.** El `audit_log` está en la base de datos. La restauración se apunta en la ya restaurada,
   al terminar, para que no se pierda.
 

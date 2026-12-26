@@ -14,7 +14,7 @@ Las dependencias apuntan **siempre hacia dentro**. Nunca al revés.
 | `ARCH-R002` | Un contexto no importa el `domain/` ni los `adapters/` de otro. Se comunican por casos de uso públicos o por eventos de dominio. |
 | `ARCH-R003` | Todo recurso externo (BD, disco, OCR, LLM, HTTP saliente) se consume a través de un puerto. Nunca directamente desde un caso de uso. |
 | `ARCH-R004` | El worker no comparte proceso con la API. Se comunican por la tabla de cola. |
-| `ARCH-R005` | La composición e inyección de dependencias vive en `container.py`. Sin service locator ni singletons ocultos. |
+| `ARCH-R005` | La composición e inyección de dependencias vive en `container.py`. Si no cabe, la de un contexto va en `container_<contexto>.py`, que `Container` hereda. Sin service locator ni singletons ocultos. |
 | `ARCH-R006` | Los routers HTTP no contienen lógica de negocio: validan, delegan en un caso de uso y traducen el resultado. |
 | `ARCH-R007` | Los repositorios devuelven **entidades de dominio**, no filas ni modelos ORM. |
 | `ARCH-R008` | Toda funcionalidad opcional (IA, fuentes externas, OCR) degrada con elegancia: si el adaptador no está disponible, la aplicación sigue funcionando y lo informa. |

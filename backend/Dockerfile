@@ -1,4 +1,4 @@
-# Las dos imágenes del backend: `api` y `worker`. El código es el mismo; cambian los programas.
+# Las imágenes del backend: `api`, `worker` y `copias`. El código es el mismo; cambian los programas.
 
 FROM python:3.12-slim AS system
 
@@ -45,6 +45,15 @@ COPY src/ ./src/
 USER taller
 
 CMD ["python", "-m", "app.worker.main"]
+
+
+# Las copias de seguridad (ADR-0024). Las mismas capas que la API: no necesita LibreOffice.
+FROM system AS copias
+
+COPY src/ ./src/
+USER taller
+
+CMD ["python", "-m", "app.backup_service.main"]
 
 
 # La última, para que sea la que se construye si no se dice cuál.

@@ -88,3 +88,15 @@ class BackupStore(Protocol):
     def begin(self, backup_id: str) -> PendingBackup: ...
 
     def manifest(self, backup_id: str) -> Manifest: ...
+
+    def remove(self, backup_id: str) -> None:
+        """Sale de la lista de una vez. No falla si ya no estaba."""
+
+    def remove_unused_files(self) -> int:
+        """Los contenidos que no usa ninguna copia, y devuelve cuantos. Nunca mientras se hace una.
+
+        Lanza BackupFailedError(DAMAGED), sin borrar nada, si no puede leer la lista de una copia.
+        """
+
+    def discard_unfinished(self) -> None:
+        """Lo que dejo a medias una copia o un borrado cortados."""

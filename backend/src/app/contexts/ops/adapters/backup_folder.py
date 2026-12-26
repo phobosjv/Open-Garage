@@ -124,6 +124,47 @@ class LocalBackupStore:
         except (ValueError, KeyError, TypeError, AttributeError) as error:
             raise BackupFailedError(FailureReason.DAMAGED) from error
 
+    def remove(self, backup_id: str) -> None:
+        """Primero sale de la lista, de una vez; luego se borra. Si se corta, no queda a medias."""
+        Backup.from_id(backup_id)
+        folder = self._root / COPIES_DIR / backup_id
+        if not folder.is_dir():
+            return
+        with _target_errors():
+            leaving = self._root / UNFINISHED_DIR / f"{backup_id}-borrando"
+            leaving.parent.mkdir(exist_ok=True)
+            folder.replace(leaving)
+            _save_names(folder.parent, self._root)
+            shutil.rmtree(leaving)
+
+    def remove_unused_files(self) -> int:
+        """Los contenidos que no usa ninguna copia. Nunca mientras se hace una.
+
+        Si la lista de una copia no se puede leer, no se borra nada: no se sabe que usa.
+        """
+        used = {
+            sha256 for backup in self.list() for sha256 in self.manifest(backup.id).files.values()
+        }
+        removed = 0
+        with _target_errors():
+            for path in sorted((self._root / CONTENTS_DIR).glob("*/*/*")):
+                if path.is_file() and path.name not in used:
+                    path.unlink()
+                    removed += 1
+            for folder in sorted((self._root / CONTENTS_DIR).glob("*/*"), reverse=True):
+                if folder.is_dir() and not any(folder.iterdir()):
+                    folder.rmdir()
+        return removed
+
+    def discard_unfinished(self) -> None:
+        """Lo que dejo una copia cortada, o un borrado. Al arrancar, antes de nada (OPS-R003)."""
+        folder = self._root / UNFINISHED_DIR
+        if not folder.is_dir():
+            return
+        with _target_errors():
+            for each in folder.iterdir():
+                shutil.rmtree(each)
+
 
 class LocalPendingBackup:
     def __init__(self, root: Path, folder: Path) -> None:

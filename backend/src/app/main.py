@@ -51,6 +51,7 @@ from app.platform.auth import SessionCookieMiddleware
 from app.platform.health import check_database, check_storage, create_health_router
 from app.platform.http import install_http_conventions
 from app.platform.logging import configure_logging
+from app.shared.version import APP_VERSION
 
 
 def create_app(settings: Settings | None = None, container: Container | None = None) -> FastAPI:
@@ -64,7 +65,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     app = FastAPI(
         title="Open Garage",
         description="Repositorio local de documentacion tecnica de automocion",
-        version="0.1.0",
+        version=APP_VERSION,
         docs_url="/api/docs" if docs else None,
         redoc_url=None,
         openapi_url="/api/openapi.json" if docs else None,

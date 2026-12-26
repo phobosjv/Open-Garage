@@ -61,6 +61,20 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # Hace la copia de seguridad de cada día y rota (ADR-0024). Hasta que se conecte Drive, sin red.
+  copias:
+    <<: *backend
+    build:
+      context: ./backend
+      target: copias
+    container_name: taller-copias
+    restart: unless-stopped
+    network_mode: none
+    mem_limit: ${COPIAS_MEMORY:-256m}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
   web:
     build:
       context: ./frontend
