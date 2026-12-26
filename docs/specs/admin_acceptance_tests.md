@@ -38,6 +38,7 @@ Son los de la parte 1. Los de las demás se añaden al detallar cada una.
 - **Entonces** se le pregunta antes, diciendo que se cerrará su sesión, y al confirmar ve una invitación
   nueva.
 - **Y** la contraseña anterior deja de servir.
+- **Y** con la cuenta o el taller desactivados no se ofrece.
 
 ### AC-006 — Añadir una cuenta a tu taller
 - **Dado** un responsable

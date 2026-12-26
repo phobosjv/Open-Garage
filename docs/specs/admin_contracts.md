@@ -37,27 +37,8 @@ Todas bajo `/api/v1`.
 
 ## Ruta nueva
 
-Es de `identity`, y al implementarla pasa a [`identity_contracts.md`](identity_contracts.md).
-
-### `GET /api/v1/workshops/{workshop_id}`
-
-Consultar un taller. Solo `admin`. **200**, un taller como los de la lista:
-
-```json
-{
-  "id": "0d3b7c1e-93a4-4f0e-8a55-6b1f0c9e2d47",
-  "name": "Taller Sur",
-  "is_active": true,
-  "created_at": "2026-12-22T10:00:00Z"
-}
-```
-
-| Código | `error.code` | Cuándo |
-|---|---|---|
-| 403 | `permission_denied` | Lo pide quien no es `admin` |
-| 404 | `not_found` | No existe |
-
-No dice nada de lo que guarda el taller (`WKS-R005`, `ADM-R003`).
+`GET /workshops/{id}`, que se añade para la pantalla de un taller. Es de `identity`, y está en
+[`identity_contracts.md`](identity_contracts.md).
 
 ## La invitación
 
@@ -74,10 +55,19 @@ export function invitationText(invitation: Invitation, address: string | null): 
 
 - `address` es el origen de la página, como `https://taller.ejemplo`. Es `null` con `localhost`,
   `127.0.0.1` y `[::1]`.
-- La fecha se escribe en la hora del dispositivo.
+- La fecha lleva también la hora, en la del dispositivo: quien lo intentara más tarde ese mismo día no
+  sabría por qué no puede entrar.
 - «Copiar» usa `navigator.clipboard`, y «Enviar», `navigator.share`. Los dos exigen HTTPS o el propio
   equipo. El que no exista no se ofrece.
 - Cerrar el menú de compartir sin elegir nada no es un error.
+
+## Lo que hay que saber
+
+- Los talleres y sus responsables se piden de 50 en 50, con «Ver más».
+- Si al crear algo el servidor no contesta, o contesta algo que no es de la API, puede haberse creado. Al
+  restablecer una contraseña no hace falta avisar: repetirlo da otra que también vale.
+- Si el `admin` le cambia el nombre a su propio taller, el inicio lo enseña ya, sin volver a preguntar
+  quién es.
 
 ## Organización del código
 

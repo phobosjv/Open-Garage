@@ -60,7 +60,7 @@ que no existe.
 ### Administración
 
 - Una lista con lo que se puede administrar. En esta parte, «Talleres» y «Manual de administración». Las
-  siguientes añaden lo suyo.
+  siguientes añaden lo suyo. Lo que aún no existe no sale.
 
 ### Talleres
 
@@ -70,7 +70,8 @@ que no existe.
 - **La pantalla de un taller** enseña su nombre, desde cuándo existe, si está activo y sus responsables.
   Desde ella se le cambia el nombre, se desactiva y se reactiva.
 - **Restablecer la contraseña** de un responsable enseña una invitación nueva. Es para quien la ha
-  olvidado y no tiene en su taller otro responsable que se la cambie.
+  olvidado y no tiene en su taller otro responsable que se la cambie. Solo se ofrece si la cuenta y el
+  taller están activos: si no, la invitación no serviría para entrar.
 - El `admin` no puede desactivar su propio taller: no se le ofrece.
 
 ### Las cuentas de tu taller
@@ -91,11 +92,11 @@ que no existe.
   https://taller.ejemplo
   Usuario: paco
   Contraseña temporal: k7mf-q2xr-9hdt-w4pb
-  Vale hasta el 2 de enero. Al entrar, te pedirá elegir la tuya.
+  Vale hasta el 2 de enero, a las 10:05. Al entrar, te pedirá elegir la tuya.
   ```
 
-- «Copiar» la deja lista para pegar. En un móvil, «Enviar» abre además el menú de compartir del
-  dispositivo. Si el navegador no permite ninguna de las dos, el texto se puede seleccionar.
+- «Copiar» la deja lista para pegar. Si el dispositivo tiene un menú de compartir, como los móviles,
+  «Enviar» lo abre. Si el navegador no permite ninguna de las dos, el texto se puede seleccionar.
 - La dirección es la que está usando quien invita. Si es la del propio equipo, como `localhost`, a los
   demás no les sirve: no se pone, y se avisa de que hay que añadirla.
 - Avisa de que no se volverá a ver. Si se pierde, se restablece y sale otra.
@@ -121,18 +122,19 @@ El mensaje del servidor, junto a su campo (`WEB-R005`). Los que pone la web:
 |---|---|
 | Se corta la conexión justo al crear un taller o una cuenta | «No se sabe si ha llegado a crearse. Míralo en la lista antes de repetirlo; si está, restablece su contraseña», con un enlace a la lista |
 | No se ha podido copiar | «No se ha podido copiar. Selecciona el texto y cópialo tú» |
+| No se ha podido enviar | «No se ha podido enviar. Copia el texto y pásaselo tú» |
 
 ## Dependencias
 
 - Usa la API de `identity`. Le añade una ruta: consultar un taller, para que su pantalla se pueda abrir
-  directamente. Está en [`admin_contracts.md`](admin_contracts.md).
+  directamente. Está en [`identity_contracts.md`](identity_contracts.md).
 - No necesita ninguna librería, ninguna tabla ni ningún trabajo en cola.
 
 ## Orden de construcción
 
 De la parte 1:
 
-1. Talleres, con su responsable y la invitación.
+1. Talleres, con su responsable y la invitación. **Hecho.**
 2. Las cuentas de tu taller, y su capítulo en el manual de uso.
 3. El manual de administración.
 

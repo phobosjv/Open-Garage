@@ -167,7 +167,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Un taller */
+        get: operations["get_workshop_api_v1_workshops__workshop_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1821,6 +1822,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["NewWorkshopResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_workshop_api_v1_workshops__workshop_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workshop_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkshopResponse"];
                 };
             };
             /** @description Error */

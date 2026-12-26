@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
 
 import type { DocumentResponse, MatchResponse } from '../lib/api-types'
 import type { Category } from '../lib/categories'
@@ -7,6 +6,7 @@ import { describeDocument, FIT_NAMES, viewerPath, type ViewerLocationState } fro
 import type { FoundDocument } from '../lib/search'
 import styles from './DocumentList.module.css'
 import { MatchText } from './MatchText'
+import { Row, Rows } from './Rows'
 
 interface DocumentListProps {
   /** En el orden de la API: los que sirven para el coche por lo mismo vienen seguidos. */
@@ -43,13 +43,7 @@ export function DocumentList(props: DocumentListProps) {
 }
 
 /** Una lista de documentos, hecha con `DocumentItem`. */
-export function DocumentItems({ children }: { children: ReactNode }) {
-  return (
-    <ul role="list" className={styles.list}>
-      {children}
-    </ul>
-  )
-}
+export const DocumentItems = Rows
 
 interface DocumentItemProps {
   document: DocumentResponse
@@ -59,15 +53,11 @@ interface DocumentItemProps {
 }
 
 export function DocumentItem({ document, categories, children }: DocumentItemProps) {
+  const { id, title } = document
   return (
-    // Con «Ver más», el teclado va al primero nuevo.
-    <li tabIndex={-1}>
-      <Link to={`/documentos/${document.id}`} className={styles.link}>
-        <p className={styles.title}>{document.title}</p>
-        <p className={styles.kind}>{describeDocument(document, categories)}</p>
-      </Link>
+    <Row to={`/documentos/${id}`} title={title} note={describeDocument(document, categories)}>
       {children}
-    </li>
+    </Row>
   )
 }
 

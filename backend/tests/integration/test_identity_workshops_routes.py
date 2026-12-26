@@ -136,6 +136,22 @@ def test_workshops_are_given_by_name_and_in_pages(admin: TestClient) -> None:
     assert last == {"total": 3, "limit": 2, "offset": 2}
 
 
+def test_one_workshop_is_given_as_in_the_list(admin: TestClient, paco: Account) -> None:
+    """AC-302 de `admin`: su nombre y su estado, y nada de lo que guarda."""
+    one = admin.get(f"{WORKSHOPS}/{paco.workshop_id}")
+
+    listed = admin.get(WORKSHOPS).json()["items"]
+    assert one.status_code == 200
+    assert [one.json()] == [each for each in listed if each["id"] == paco.workshop_id]
+
+
+def test_asking_for_an_unknown_workshop_is_not_found(admin: TestClient) -> None:
+    missing = admin.get(f"{WORKSHOPS}/no-existe")
+
+    assert _error(missing) == (404, "not_found", {})
+    assert missing.json()["error"]["message"] == "No se encontró el taller"
+
+
 def test_admin_only_sees_the_owners_of_another_workshop(
     admin: TestClient, add_account: AddAccount, paco: Account
 ) -> None:
@@ -263,7 +279,8 @@ def test_unknown_workshop_is_not_found(admin: TestClient) -> None:
 
 @pytest.mark.parametrize("role", [Role.USER, Role.OWNER])
 @pytest.mark.parametrize(
-    ("method", "path"), [("GET", ""), ("POST", ""), ("PATCH", "/1"), ("GET", "/1/owners")]
+    ("method", "path"),
+    [("GET", ""), ("POST", ""), ("GET", "/1"), ("PATCH", "/1"), ("GET", "/1/owners")],
 )
 def test_only_the_admin_manages_workshops(
     signed_in: SignIn, add_account: AddAccount, paco: Account, role: Role, method: str, path: str

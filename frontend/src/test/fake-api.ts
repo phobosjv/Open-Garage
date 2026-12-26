@@ -2,6 +2,7 @@ import { vi } from 'vitest'
 
 import type { ErrorCode } from '../lib/api'
 import type {
+  AccountResponse,
   AnnotationResponse,
   CategoryResponse,
   CustomerResponse,
@@ -11,6 +12,7 @@ import type {
   PreparationResponse,
   SessionResponse,
   VehicleResponse,
+  WorkshopResponse,
 } from '../lib/api-types'
 
 /** Lo que ha pedido la web. */
@@ -151,6 +153,33 @@ export function aSession(changes: Partial<SessionResponse> = {}): SessionRespons
     account: { id: '9a1e6f0b-2c55-4d0c-8e21-7d4b3a5c6f18', username: 'lola', role: 'user' },
     workshop: { id: '0d3b7c1e-93a4-4f0e-8a55-6b1f0c9e2d47', name: 'Taller Sur' },
     must_change_password: false,
+    ...changes,
+  }
+}
+
+/** La de quien administra la instalación. Su taller es el de `aSession`. */
+export function anAdminSession(): SessionResponse {
+  return aSession({ account: { id: 'ana', username: 'ana', role: 'admin' } })
+}
+
+export function aWorkshop(changes: Partial<WorkshopResponse> = {}): WorkshopResponse {
+  return {
+    id: 'taller-1',
+    name: 'Motos Luz',
+    is_active: true,
+    created_at: '2026-12-22T10:00:00Z',
+    ...changes,
+  }
+}
+
+export function anAccount(changes: Partial<AccountResponse> = {}): AccountResponse {
+  return {
+    id: 'paco',
+    username: 'paco',
+    role: 'owner',
+    is_active: true,
+    must_change_password: false,
+    created_at: '2026-12-22T10:00:00Z',
     ...changes,
   }
 }

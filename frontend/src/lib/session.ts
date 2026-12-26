@@ -20,6 +20,8 @@ export interface SessionActions {
   signOut: () => Promise<void>
   /** Sin `current`, usa la temporal con la que se acaba de entrar. */
   changePassword: (next: string, current?: string) => Promise<void>
+  /** El taller propio se llama ahora así: se acaba de cambiar desde aquí. */
+  noteWorkshopName: (name: string) => void
   /** Si se recuerda la contraseña temporal recién escrita, para no pedirla otra vez. */
   remembersPassword: () => boolean
 }
@@ -44,6 +46,12 @@ export function useSession(): SessionContextValue {
   const value = useContext(SessionContext)
   if (!value) throw new Error('useSession se usa dentro de SessionProvider')
   return value
+}
+
+/** El taller de quien mira. Sin sesión, `null`. */
+export function useOwnWorkshopId(): string | null {
+  const { state } = useSession()
+  return 'session' in state ? state.session.workshop.id : null
 }
 
 /** Quién mira, para no ofrecerle lo que se le va a rechazar (WEB-R001). Sin sesión, `null`. */

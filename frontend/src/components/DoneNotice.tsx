@@ -2,6 +2,11 @@ import type { ReactNode } from 'react'
 
 import styles from './DoneNotice.module.css'
 
+/** Algo que hay que saber de lo que se está viendo. */
+export function Notice({ children }: { children: ReactNode }) {
+  return <div className={styles.notice}>{children}</div>
+}
+
 /** Lo que se acaba de hacer. Recibe el teclado, porque lo que se ha pulsado puede no estar ya. */
 export function DoneNotice({ children }: { children: ReactNode }) {
   return (

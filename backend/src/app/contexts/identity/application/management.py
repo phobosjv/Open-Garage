@@ -141,6 +141,11 @@ class Workshops:
         with self._read() as store:
             return store.workshops.list_page(page)
 
+    def get(self, actor: Principal, workshop_id: str) -> Workshop:
+        actor.require_role(Role.ADMIN)
+        with self._read() as store:
+            return _find_workshop(store, workshop_id)
+
     def list_owners(self, actor: Principal, workshop_id: str, page: Page) -> PagedResult[Account]:
         actor.require_role(Role.ADMIN)
         with self._read() as store:

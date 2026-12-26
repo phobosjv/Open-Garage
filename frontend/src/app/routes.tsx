@@ -1,5 +1,9 @@
 import type { RouteObject } from 'react-router-dom'
 
+import { AdminPage } from '../features/admin/AdminPage'
+import { NewWorkshopPage } from '../features/admin/NewWorkshopPage'
+import { WorkshopPage } from '../features/admin/WorkshopPage'
+import { WorkshopsPage } from '../features/admin/WorkshopsPage'
 import { DocumentPage } from '../features/documents/DocumentPage'
 import { EditDocumentPage } from '../features/documents/EditDocumentPage'
 import { TrashPage } from '../features/documents/TrashPage'
@@ -17,6 +21,7 @@ import { ViewerPage } from '../features/viewer/ViewerPage'
 import { CrashPage } from './CrashPage'
 import { MainMenu, SignOutButton } from './MainMenu'
 import { NotFoundPage } from './NotFoundPage'
+import { RequireRole } from './RequireRole'
 import { RequireSession, Root } from './Root'
 
 export const routes: RouteObject[] = [
@@ -46,6 +51,16 @@ export const routes: RouteObject[] = [
           { path: '/documentos/:id/editar', element: <EditDocumentPage /> },
           { path: '/documentos/:id/ver', element: <ViewerPage /> },
           { path: '/papelera', element: <TrashPage /> },
+          {
+            path: '/administracion',
+            element: <RequireRole roles={['admin']} />,
+            children: [
+              { index: true, element: <AdminPage /> },
+              { path: 'talleres', element: <WorkshopsPage /> },
+              { path: 'talleres/nuevo', element: <NewWorkshopPage /> },
+              { path: 'talleres/:id', element: <WorkshopPage /> },
+            ],
+          },
           { path: '*', element: <NotFoundPage /> },
         ],
       },

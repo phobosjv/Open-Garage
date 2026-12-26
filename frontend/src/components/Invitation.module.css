@@ -1,0 +1,25 @@
+.invitation {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.875rem;
+}
+
+/* Tal como se va a copiar. */
+.text {
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--papel);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+/* Si no cabe, pasa entera a la línea siguiente: partida, el guion parecería de separar sílabas. */
+.password {
+  display: inline-block;
+}
+
+.failed {
+  color: var(--piloto);
+  font-weight: 500;
+}

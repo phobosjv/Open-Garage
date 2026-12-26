@@ -68,6 +68,12 @@ class SessionStore implements SessionActions {
     if ('session' in this.state) this.change({ status: 'open', session: this.state.session })
   }
 
+  readonly noteWorkshopName = (name: string) => {
+    if (!('session' in this.state)) return
+    const { session } = this.state
+    this.change({ ...this.state, session: { ...session, workshop: { ...session.workshop, name } } })
+  }
+
   readonly remembersPassword = () => this.typedPassword !== null
 
   /** Lo que cuenta la API en cualquier petición. Si ya no había sesión, no cambia nada. */

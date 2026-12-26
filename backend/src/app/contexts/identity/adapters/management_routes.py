@@ -163,6 +163,10 @@ def create_workshops_router(workshops: Workshops) -> APIRouter:
             temporary_password_expires_at=password.expires_at,
         )
 
+    @router.get("/{workshop_id}", summary="Un taller")
+    def get_workshop(actor: _Admin, workshop_id: str) -> WorkshopResponse:
+        return _describe_workshop(workshops.get(actor, workshop_id))
+
     @router.patch("/{workshop_id}", summary="Renombrar, desactivar o reactivar un taller")
     def change_workshop(
         actor: _Admin, workshop_id: str, body: WorkshopChangeRequest

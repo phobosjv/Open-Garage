@@ -49,6 +49,7 @@ Se suman a los de `cimientos_contracts.md`.
 | `POST /api/v1/accounts/{account_id}/password-resets` | `owner`, `admin` |
 | `GET /api/v1/workshops` | `admin` |
 | `POST /api/v1/workshops` | `admin` |
+| `GET /api/v1/workshops/{workshop_id}` | `admin` |
 | `PATCH /api/v1/workshops/{workshop_id}` | `admin` |
 | `GET /api/v1/workshops/{workshop_id}/owners` | `admin` |
 
@@ -225,6 +226,11 @@ Crear un taller con su primer responsable.
 | 422 | `validation_error` | Alguno de los dos no es válido |
 
 `details.fields` dice cuál: `body.name` o `body.owner_username`.
+
+### `GET /api/v1/workshops/{workshop_id}`
+
+Consultar un taller. **200**: el taller, igual que en la lista. No dice nada de lo que guarda
+(`WKS-R005`). Si no existe, 404 `not_found`.
 
 ### `PATCH /api/v1/workshops/{workshop_id}`
 

@@ -36,6 +36,7 @@ WRITE_ACCOUNTS: dict[str, Operation] = {
 }
 READ_WORKSHOPS: dict[str, Operation] = {
     "list_workshops": lambda app, actor, _: app.workshops.list_page(actor, Page()),
+    "get_workshop": lambda app, actor, target: app.workshops.get(actor, target.workshop_id),
     "list_owners": lambda app, actor, target: app.workshops.list_owners(
         actor, target.workshop_id, Page()
     ),
