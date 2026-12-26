@@ -312,6 +312,11 @@ dice «No se puede leer nada más de este documento» y deja de ofrecerlo.
 - **La etiqueta de llavero.** El alias de cada coche va en una etiqueta como las que cuelgan de sus
   llaves. Es lo único decorativo, y siempre significa «un coche del taller».
 - **Letra.** Barlow, incluida en la aplicación (ADR-0021).
+- **Cada control, según lo que hace.** El botón principal, uno por pantalla; el secundario, para
+  otra acción o para el paso siguiente al terminar o fallar algo. Un atajo a otra lista es una ficha
+  azul; una acción dentro de una ficha, texto azul sin subrayar. Las opciones de un menú son filas
+  enteras: las que llevan a otra pantalla terminan en ›, y las que quitan algo van en rojo, aparte y
+  al final. Solo va subrayado un enlace dentro de una frase.
 - **Textos.** En español, tuteando, sin nombres internos. Un botón se llama igual que lo que hace.
 
 ## Accesibilidad

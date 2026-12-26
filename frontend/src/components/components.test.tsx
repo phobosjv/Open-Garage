@@ -10,6 +10,7 @@ import { Dialog } from './Dialog'
 import { ErrorNotice } from './ErrorNotice'
 import { PasswordField, TextField } from './Field'
 import { Form } from './Form'
+import { OptionButton, OptionFile, OptionLink, Options, OptionText } from './Options'
 import { Page } from './Page'
 
 const problem = (details = {}) =>
@@ -147,4 +148,42 @@ test('volver lleva a la pantalla anterior, o a la de arriba si se llegó por la 
   render(<RouterProvider router={direct} />)
   await userEvent.click(screen.getByRole('button', { name: 'Volver' }))
   expect(direct.state.location.pathname).toBe('/coches')
+})
+
+test('cada opción de un menú es una fila, y se anuncia solo por su nombre', () => {
+  const menu = (
+    <Options>
+      <OptionLink to="/coches">Tus coches</OptionLink>
+      <OptionFile href="/manual-de-uso.pdf">Manual de uso</OptionFile>
+      <OptionFile href="/documentos/1/file" isDownload>
+        Descargar
+      </OptionFile>
+      <OptionText depth={1}>Sin página</OptionText>
+    </Options>
+  )
+  render(<RouterProvider router={createMemoryRouter([{ path: '/', element: menu }])} />)
+  expect(screen.getAllByRole('listitem')).toHaveLength(4)
+  expect(screen.getByRole('link', { name: 'Tus coches' }).getAttribute('href')).toBe('/coches')
+  const manual = screen.getByRole('link', { name: 'Manual de uso' })
+  expect([manual.getAttribute('target'), manual.getAttribute('rel')]).toEqual([
+    '_blank',
+    'noopener',
+  ])
+  expect(screen.getByRole('link', { name: 'Descargar' }).hasAttribute('download')).toBe(true)
+})
+
+test('una opción que quita algo se pulsa como las demás, salvo si está desactivada', async () => {
+  const onClick = vi.fn()
+  const option = (disabled: boolean) => (
+    <Options>
+      <OptionButton isDangerous disabled={disabled} onClick={onClick}>
+        Quitar foto
+      </OptionButton>
+    </Options>
+  )
+  const { rerender } = render(option(false))
+  await userEvent.click(screen.getByRole('button', { name: 'Quitar foto' }))
+  rerender(option(true))
+  await userEvent.click(screen.getByRole('button', { name: 'Quitar foto' }))
+  expect(onClick).toHaveBeenCalledTimes(1)
 })

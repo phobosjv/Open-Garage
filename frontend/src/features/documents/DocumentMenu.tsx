@@ -1,8 +1,9 @@
 import { useState } from 'react'
 
-import { Button, IconButton } from '../../components/Button'
+import { IconButton } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
 import { ErrorNotice } from '../../components/ErrorNotice'
+import { OptionButton, Options } from '../../components/Options'
 import type { DocumentResponse } from '../../lib/api-types'
 import { documentsApi } from '../../lib/documents'
 import { useRole } from '../../lib/session'
@@ -47,17 +48,21 @@ function Menu({ document, onTrash, onAsk, onClose }: InDialog<MenuProps>) {
     <Dialog title="Más opciones" onClose={onClose}>
       {error && <ErrorNotice error={error} />}
       {isManager && (
-        <Button look="link" onClick={() => onAsk('sharing')}>
-          {is_shared ? 'Dejar de compartir' : 'Compartir'}
-        </Button>
+        <Options>
+          <OptionButton onClick={() => onAsk('sharing')}>
+            {is_shared ? 'Dejar de compartir' : 'Compartir'}
+          </OptionButton>
+        </Options>
       )}
-      <Button
-        look="link"
-        disabled={isSending}
-        onClick={() => (is_shared ? onAsk('trash') : void send(onTrash))}
-      >
-        Enviar a la papelera
-      </Button>
+      <Options>
+        <OptionButton
+          isDangerous
+          disabled={isSending}
+          onClick={() => (is_shared ? onAsk('trash') : void send(onTrash))}
+        >
+          Enviar a la papelera
+        </OptionButton>
+      </Options>
     </Dialog>
   )
 }

@@ -1,11 +1,11 @@
 import { useState } from 'react'
 
-import { Button, FileLink, IconButton } from '../../components/Button'
+import { FileLink, IconButton } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
+import { OptionButton, OptionFile, Options, OptionText } from '../../components/Options'
 import type { DocumentResponse } from '../../lib/api-types'
 import { downloadUrl, openUrl } from '../../lib/documents'
 import type { Chapter } from './pdf'
-import styles from './viewer.module.css'
 
 export interface MoreOptionsProps {
   document: DocumentResponse
@@ -24,12 +24,12 @@ export function MoreOptions({ document, page, chapters = [], onChapter }: MoreOp
       <IconButton icon="more" label="Más opciones" onClick={() => setOpen('menu')} />
       {open === 'menu' && (
         <Dialog title="Más opciones" onClose={close}>
-          {chapters.length > 0 && (
-            <Button look="link" onClick={() => setOpen('chapters')}>
-              Índice
-            </Button>
-          )}
-          <DocumentLinks document={document} page={page} />
+          <Options>
+            {chapters.length > 0 && (
+              <OptionButton onClick={() => setOpen('chapters')}>Índice</OptionButton>
+            )}
+            <FileOptions document={document} page={page} />
+          </Options>
         </Dialog>
       )}
       {open === 'chapters' && (
@@ -43,6 +43,20 @@ export function MoreOptions({ document, page, chapters = [], onChapter }: MoreOp
           />
         </Dialog>
       )}
+    </>
+  )
+}
+
+type FileProps = Pick<MoreOptionsProps, 'document' | 'page'>
+
+function FileOptions({ document, page }: FileProps) {
+  const url = openUrl(document, page)
+  return (
+    <>
+      {url !== null && <OptionFile href={url}>Abrir en otra pestaña</OptionFile>}
+      <OptionFile href={downloadUrl(document.id)} isDownload>
+        Descargar
+      </OptionFile>
     </>
   )
 }
@@ -71,19 +85,20 @@ interface ChaptersProps {
 
 function Chapters({ chapters, onChoose }: ChaptersProps) {
   return (
-    <ul role="list" className={styles.chapters}>
-      {chapters.map((chapter, index) => (
+    <Options>
+      {chapters.map((chapter, index) => {
         // Los que cuelgan de otro, más adentro. A partir de ahí ya no cabría el título.
-        <li key={index} style={{ paddingLeft: `${Math.min(chapter.level, 4)}rem` }}>
-          {chapter.target === null ? (
-            <span>{chapter.title}</span>
-          ) : (
-            <Button look="link" onClick={() => onChoose(chapter)}>
-              {chapter.title}
-            </Button>
-          )}
-        </li>
-      ))}
-    </ul>
+        const depth = Math.min(chapter.level, 4)
+        return chapter.target === null ? (
+          <OptionText key={index} depth={depth}>
+            {chapter.title}
+          </OptionText>
+        ) : (
+          <OptionButton key={index} depth={depth} onClick={() => onChoose(chapter)}>
+            {chapter.title}
+          </OptionButton>
+        )
+      })}
+    </Options>
   )
 }

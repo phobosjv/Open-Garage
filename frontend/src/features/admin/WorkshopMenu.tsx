@@ -5,6 +5,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Dialog } from '../../components/Dialog'
 import { TextField } from '../../components/Field'
 import { Form } from '../../components/Form'
+import { OptionButton, Options } from '../../components/Options'
 import type { Workshop } from '../../lib/workshops'
 
 interface WorkshopMenuProps {
@@ -23,13 +24,15 @@ export function WorkshopMenu({ workshop, isOwn, onRename, onDeactivate }: Worksh
       <IconButton icon="more" label="Más opciones" onClick={() => setOpen('menu')} />
       {open === 'menu' && (
         <Dialog title="Más opciones" onClose={close}>
-          <Button look="link" onClick={() => setOpen('rename')}>
-            Cambiar el nombre
-          </Button>
+          <Options>
+            <OptionButton onClick={() => setOpen('rename')}>Cambiar el nombre</OptionButton>
+          </Options>
           {workshop.is_active && !isOwn && (
-            <Button look="link" onClick={() => setOpen('deactivate')}>
-              Desactivar
-            </Button>
+            <Options>
+              <OptionButton isDangerous onClick={() => setOpen('deactivate')}>
+                Desactivar
+              </OptionButton>
+            </Options>
           )}
         </Dialog>
       )}

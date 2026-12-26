@@ -1,12 +1,13 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 
-import { Button, ButtonLink, IconButton } from '../../components/Button'
+import { Button, IconButton } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Dialog } from '../../components/Dialog'
 import { DoneNotice } from '../../components/DoneNotice'
 import { ErrorNotice } from '../../components/ErrorNotice'
 import { Loaded } from '../../components/Loaded'
+import { OptionButton, OptionLink, Options } from '../../components/Options'
 import { Page } from '../../components/Page'
 import { UploadLink } from '../../components/UploadLink'
 import { AddPhoto, VehiclePhoto } from '../../components/VehicleCard'
@@ -90,6 +91,7 @@ interface ActionsProps {
 function Actions({ vehicle, onArchive, onPhotoRemoved }: ActionsProps) {
   const [open, setOpen] = useState<'menu' | 'remove-photo' | null>(null)
   const close = () => setOpen(null)
+  const hasPhoto = vehicle.photo_url !== null
   const archive = () => {
     close()
     onArchive(!vehicle.is_archived)
@@ -99,18 +101,20 @@ function Actions({ vehicle, onArchive, onPhotoRemoved }: ActionsProps) {
       <IconButton icon="more" label="Más opciones" onClick={() => setOpen('menu')} />
       {open === 'menu' && (
         <Dialog title={vehicle.alias} onClose={close}>
-          <ButtonLink to={`/coches/${vehicle.id}/editar`}>Corregir datos</ButtonLink>
-          {vehicle.photo_url !== null && (
-            <>
-              <ButtonLink to={`/coches/${vehicle.id}/foto`}>Cambiar foto</ButtonLink>
-              <Button look="link" onClick={() => setOpen('remove-photo')}>
+          <Options>
+            <OptionLink to={`/coches/${vehicle.id}/editar`}>Corregir datos</OptionLink>
+            {hasPhoto && <OptionLink to={`/coches/${vehicle.id}/foto`}>Cambiar foto</OptionLink>}
+            <OptionButton onClick={archive}>
+              {vehicle.is_archived ? 'Recuperar' : 'Archivar'}
+            </OptionButton>
+          </Options>
+          {hasPhoto && (
+            <Options>
+              <OptionButton isDangerous onClick={() => setOpen('remove-photo')}>
                 Quitar foto
-              </Button>
-            </>
+              </OptionButton>
+            </Options>
           )}
-          <Button look="link" onClick={archive}>
-            {vehicle.is_archived ? 'Recuperar' : 'Archivar'}
-          </Button>
         </Dialog>
       )}
       {open === 'remove-photo' && (

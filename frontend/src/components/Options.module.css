@@ -1,0 +1,60 @@
+/* Como las listas: filas de papel separadas por una raya del fondo. */
+.options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border-radius: 0.75rem;
+  list-style: none;
+}
+
+.option,
+.dangerous,
+.text {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.5rem 1rem;
+  border: 0;
+  background: var(--papel);
+  color: var(--tinta);
+  font: 600 1.1875rem/1.25 var(--letra-titulos);
+  text-align: left;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.dangerous {
+  color: var(--piloto);
+}
+
+.text {
+  color: var(--gris);
+}
+
+/* El › y los dibujos del final dicen adónde lleva: no compiten con el nombre. */
+.option svg {
+  color: var(--gris);
+}
+
+@media (hover: hover) {
+  .option:hover,
+  .dangerous:hover {
+    background: var(--mono-suave);
+  }
+}
+
+.option:disabled,
+.dangerous:disabled {
+  opacity: 0.6;
+}
+
+/* La lista recorta sus esquinas: por fuera, el recuadro no se vería entero. */
+.options :focus-visible {
+  outline-offset: -3px;
+}
