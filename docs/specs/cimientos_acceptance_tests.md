@@ -118,6 +118,16 @@
 - **Y** con internet cortado, los equipos de casa siguen entrando por esa dirección. Si no
   es así, hay que revisar ADR-0015 antes de E12.
 
+### AC-403 — Abrirla a la red local
+- **Dado** la aplicación en marcha
+- **Cuando** se ejecuta `bash scripts/abrir-red-local.sh` con la dirección del servidor
+- **Entonces** crea un certificado y `docker-compose.override.yml`, y la web responde cifrada en el puerto
+  8443 de esa dirección. Sin cifrar sigue sin responder.
+- **Y** enseña la dirección que hay que abrir y la huella del certificado.
+- **Y** solo admite direcciones de red local. Si ya hay un certificado, o un
+  `docker-compose.override.yml` hecho a mano, no lo toca y explica qué hacer.
+- **Y** al borrar lo que ha creado y volver a arrancar, se cierra.
+
 ## Cómo se comprueba cada uno
 
 | Criterios | Dónde |
@@ -127,6 +137,7 @@
 | AC-003, AC-209 | `backend/tests/integration/test_migrations.py` |
 | AC-004 | GitHub Actions |
 | AC-401, 402 | A mano, en el servidor |
+| AC-403 | `scripts/comprobar-docker.sh`, en la CI |
 
 ## Trazabilidad
 
@@ -137,11 +148,11 @@
 | `FND-R003` | AC-202, AC-209 |
 | `FND-R004` | AC-204, AC-206 |
 | `FND-R005` | AC-205 |
-| `FND-R006` | AC-401, AC-402 |
+| `FND-R006` | AC-401, AC-402, AC-403 |
 | `FND-R007` | AC-203 |
 | `ARCH-R001`, `ARCH-R002` | AC-004 |
 | `ARCH-R004` | AC-103 |
 | `ARCH-R008` | AC-301 |
 | `SEC-R005` | AC-207 |
-| `SEC-R007` | AC-402 |
+| `SEC-R007` | AC-402, AC-403 |
 | `DATA-R008` | AC-002 |

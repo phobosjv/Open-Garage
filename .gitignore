@@ -1,6 +1,9 @@
 # Entorno
 .env
 *.local
+# Lo propio de cada instalación: qué puertos abre, y el certificado de su red local
+docker-compose.override.yml
+red-local*/
 .venv/
 venv/
 

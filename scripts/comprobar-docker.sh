@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Comprueba con Docker los criterios de E1 que los tests no pueden cubrir:
-# AC-001, AC-002, AC-103, AC-104, AC-202, AC-205, AC-208, AC-301 y FND-R006.
+# AC-001, AC-002, AC-103, AC-104, AC-202, AC-205, AC-208, AC-301, AC-403 y FND-R006.
 # De documents, AC-117. De ingestion, AC-006 y AC-301.
 # Con CON_NAVEGADOR=1, también los recorridos de la web. Piden Node 24, las dependencias de
 # frontend/ y un navegador: npx playwright install chromium.
@@ -10,8 +10,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if [[ -e .env || -e data ]]; then
-    echo "Aquí ya hay un .env o una carpeta data/. Ejecuta esto en una copia limpia." >&2
+if [[ -e .env || -e data || -e red-local || -e docker-compose.override.yml ]]; then
+    echo "Aquí ya hay una instalación. Ejecuta esto en una copia limpia." >&2
     exit 1
 fi
 
@@ -24,7 +24,7 @@ limpiar() {
     if [[ $resultado -ne 0 ]]; then docker compose logs --tail 50 || true; fi
     docker compose down --remove-orphans >/dev/null 2>&1 || true
     $SUDO rm -rf data
-    rm -rf .env "$temporal"
+    rm -rf .env red-local docker-compose.override.yml "$temporal"
     exit "$resultado"
 }
 trap limpiar EXIT
@@ -119,6 +119,25 @@ codigo=$(curl -s -o /dev/null -w '%{http_code}' --retry 5 --retry-connrefused \
     http://127.0.0.1:8080/api/v1/sessions/current || true)
 [[ $codigo == 401 ]] || fallo "AC-104: la web no llega a la API después de recrearla ($codigo)"
 echo "OK     AC-104: la web vuelve a llegar a la API después de recrearla"
+
+# Abrir la web a la red local con el programa del manual, y volver a cerrarla.
+direccion=$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p')
+bash scripts/abrir-red-local.sh "$direccion" >/dev/null || fallo "AC-403: no se abre a la red local"
+cifrada() {
+    curl -sS -o /dev/null -w '%{http_code}' --cacert red-local/certificado.pem "https://$direccion:8443$1"
+}
+[[ $(cifrada /) == 200 && $(cifrada /api/v1/sessions/current) == 401 ]] \
+    || fallo "AC-403: la web no responde cifrada en la red local"
+if curl -s -o /dev/null --max-time 5 "http://$direccion:8080/"; then
+    fallo "AC-403: la web también está abierta sin cifrar"
+fi
+huella=$(sha256sum red-local/clave.pem)
+if bash scripts/abrir-red-local.sh "$direccion" 2>/dev/null; then fallo "AC-403: repite el certificado"; fi
+[[ $(sha256sum red-local/clave.pem) == "$huella" ]] || fallo "AC-403: ha cambiado el certificado"
+$SUDO rm -rf red-local docker-compose.override.yml
+docker compose up -d >/dev/null 2>&1
+if curl -sk -o /dev/null --max-time 5 "https://$direccion:8443/"; then fallo "AC-403: sigue abierta"; fi
+echo "OK     AC-403: se abre a la red local, solo cifrada, y se vuelve a cerrar"
 
 docker compose stop worker >/dev/null 2>&1
 [[ $(docker inspect -f '{{.State.ExitCode}}' taller-worker) == 0 ]] \

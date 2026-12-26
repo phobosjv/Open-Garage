@@ -103,7 +103,7 @@ un usuario, un servidor doméstico y unos miles de documentos.
 taller-docs/
 ├── CLAUDE.md · AGENTS.md · PARAMETROS.md · README.md
 ├── docker-compose.yml · .env.example · .editorconfig · .gitignore
-├── scripts/                # comprobación con Docker, la misma que ejecuta la CI
+├── scripts/                # comprobación con Docker, la que ejecuta la CI, y abrir la web a la red local
 ├── .agents/rules/          # Reglas detalladas con ID
 ├── docs/
 │   ├── specs/              # Especificaciones, contratos y tests de aceptación por módulo
