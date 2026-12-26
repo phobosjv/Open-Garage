@@ -62,7 +62,7 @@ Todo, solo el `admin`. Un `owner` o un `user` no ven la pantalla y la API les re
 | ID | Regla |
 |---|---|
 | `OPS-R001` | Cada día, a la hora de `BACKUP_HOUR` (las 3:00 si no se dice), se hace una copia. Si a esa hora el servidor estaba apagado, se hace al arrancar. |
-| `OPS-R002` | De las diarias y las hechas a mano se guarda la última de cada uno de los 7 días más recientes que tienen copia. De las anteriores, solo una: la más antigua de los 14 últimos días, contando hoy. Al rotar se borran las demás, y los ficheros que ya no usa ninguna copia. |
+| `OPS-R002` | De las diarias y las hechas a mano se guardan todas las de los 7 días más recientes que tienen copia. De los días anteriores, solo una: la última del más antiguo de los 14 últimos días, contando hoy. Al rotar se borran las demás, y los ficheros que ya no usa ninguna copia. |
 | `OPS-R003` | Una copia solo aparece cuando está entera: su base de datos se ha comprobado y cada fichero está copiado y comprobado por su contenido. Una que se corta a medias no aparece, y lo que dejó se limpia. |
 | `OPS-R004` | Antes de escribir nada se comprueba el espacio: lo que falta por copiar, más 2 GB de margen. Si no cabe, no se escribe nada y se dice. |
 | `OPS-R005` | Todo lo que sale del servidor va cifrado con `BACKUP_ENCRYPTION_KEY`, también los nombres. Sin esa clave no se sube ni se exporta nada. |
@@ -84,7 +84,9 @@ Aclaraciones:
   cuando se sale de los 14, la sustituye la que acaba de salir de la semana. Así hay siempre algo de hace
   casi dos semanas, y nada más viejo. Un cliente borrado desaparece de las copias en 14 días como mucho
   (`DATA-R014`, ADR-0013). Los 7 días cuentan solo si tienen copia: con el servidor apagado varias
-  semanas no se pierden todas al volver. Es una excepción a `DATA-R005`.
+  semanas no se pierden todas al volver. De esos 7 días se guardan también las hechas a mano: una copia a
+  mano no debe borrar la diaria de ese día, que es la buena si algo se estropeó antes de hacerla. Es una
+  excepción a `DATA-R005`.
 - **`OPS-R003`.** Algunos ficheros se sustituyen en la misma ruta, como la versión en PDF de un
   documento. Por eso la copia guarda cada fichero por su contenido, y su lista dice qué contenido había
   en cada ruta.

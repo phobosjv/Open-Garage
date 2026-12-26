@@ -46,7 +46,9 @@ entrada/                        un fichero importado, mientras se comprueba
 mantenimiento                   existe solo mientras se restaura
 ```
 
-- `<id>` es la fecha y hora de la copia en UTC, `AAAAMMDDTHHMMSSZ`, más el origen: `20261226T020000Z-diaria`.
+- `<id>` es la fecha y hora de la copia en UTC, `AAAAMMDDTHHMMSSZ`, más su origen: `diaria`, `manual`,
+  `previa`, `importada` o `drive`. Por ejemplo, `20261226T020000Z-diaria`. Una carpeta con otro nombre no
+  es una copia, y no se toca.
 - Una copia pasa de `haciendose/` a `copias/` al terminar, de una vez (`OPS-R003`).
 - `lista.json`:
 
