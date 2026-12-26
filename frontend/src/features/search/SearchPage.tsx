@@ -86,11 +86,14 @@ function ResultsRegion({ run, children }: { run: SearchRun; children: ReactNode 
   )
 }
 
-/** Al volver, la altura a la que se estaba (AC-014). Va después de que `Page` suba arriba del todo. */
+/**
+ * Al volver, la altura a la que se estaba (AC-014). Va después de que `Page` suba arriba del todo, pero
+ * antes de que se vea: si no, la pantalla daría un salto.
+ */
 function useScrollMemory(run: SearchRun) {
   const isBack = useNavigationType() === 'POP'
   const start = useRef(isBack ? run.scroll : 0)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (start.current > 0) window.scrollTo(0, start.current)
   }, [])
   // Antes de que el navegador dibuje la pantalla siguiente, que puede ser más corta.
