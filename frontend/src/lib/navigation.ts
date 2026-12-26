@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
-/** Se indica al llegar desde la pantalla de entrar: detrás de esta no hay ninguna otra de la web. */
+/** Se indica al llegar sin dejar nada atrás, como desde la pantalla de entrar: no hay a dónde volver. */
 export const AS_FIRST_PAGE = { isFirstPage: true }
 
 function useIsFirstPage(): boolean {
@@ -14,7 +14,7 @@ export function useGoBack(parent: string): () => void {
   const navigate = useNavigate()
   const isFirstPage = useIsFirstPage()
   return () => {
-    if (isFirstPage) navigate(parent, { replace: true })
+    if (isFirstPage) navigate(parent, { replace: true, state: AS_FIRST_PAGE })
     else navigate(-1)
   }
 }
