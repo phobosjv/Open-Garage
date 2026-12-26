@@ -32,7 +32,8 @@ porqué están en [`docs/adr/`](docs/adr/). La visión completa, en
 
 ## Puesta en marcha
 
-Requisitos: Linux con Docker 25 o posterior, y Docker Compose.
+Requisitos: Linux con Docker 25 o posterior, y Docker Compose. Paso a paso, y con qué hacer si algo falla,
+está en el [manual de administración](frontend/public/manual-de-administracion.pdf).
 
 ```bash
 # Crea .env con una clave propia en SECRET_KEY:
@@ -122,11 +123,11 @@ E2E_BASE_URL=http://127.0.0.1:8080 E2E_CHANNEL=chrome \
 E2E_USERNAME=<administrador> E2E_PASSWORD=<contraseña> npm run e2e
 ```
 
-El manual de uso está en `docs/manual/`. `npm run manual`, con esas mismas variables, hace las capturas
-y deja el PDF en `frontend/public/`, de donde lo abre el menú de la web. El PDF se guarda en git: al
-construir la imagen no hay una aplicación en marcha a la que hacerle capturas. **También crea un taller
-inventado: nunca contra tu instalación.** Si solo cambia el texto, las capturas que ya hay sirven:
-`npm run manual -- --project=pdf --no-deps`.
+Los manuales de uso y de administración están en `docs/manual/`. `npm run manual`, con esas mismas
+variables, hace las capturas y deja los PDF en `frontend/public/`, de donde los abre la web. Se guardan en
+git: al construir la imagen no hay una aplicación en marcha a la que hacerle capturas. **También crea
+talleres inventados: nunca contra tu instalación.** Si solo cambia el texto, las capturas que ya hay
+sirven: `npm run manual -- --project=pdf --no-deps`.
 
 La documentación interactiva de la API está en `http://localhost:8000/api/docs`, solo en
 desarrollo.
@@ -137,9 +138,8 @@ desarrollo.
 
 Los ficheros viven en `STORAGE_ROOT` y se referencian con rutas relativas, así que
 puedes mover el almacén a un disco externo cambiando esa variable, sin migrar nada.
-Las copias de seguridad se lanzan a mano desde el panel de administración o de forma
-programada hacia `BACKUP_TARGET_PATH` (disco externo o recurso de red). Una copia
-incluye siempre la base de datos **y** los ficheros.
+Las copias de seguridad se hacen por ahora a mano, con la aplicación parada: cómo, y cómo
+volver atrás, está en el manual de administración. Hacerlas desde la web llegará con E11.
 
 ## Acceso desde el móvil y desde fuera de casa
 

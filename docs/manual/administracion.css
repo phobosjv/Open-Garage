@@ -1,0 +1,66 @@
+/* El manual de administración es como el de uso, con otra portada y con órdenes para copiar. */
+
+@import "manual.css";
+
+@page {
+  @bottom-left {
+    content: "Open Garage. Manual de administración";
+  }
+}
+
+.portada,
+.llave::before {
+  background: var(--tinta);
+}
+
+pre,
+code {
+  font-family: Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+}
+
+/* Una orden por línea, y sin partir: así se copia del PDF tal cual. Caben 72 letras. */
+pre {
+  margin: 1.5mm 0 2.5mm;
+  padding: 2mm 2.5mm;
+  border-radius: 1.5mm;
+  background: var(--chapa);
+  font-size: 7.9pt;
+  line-height: 1.5;
+  break-inside: avoid;
+}
+
+/* Al lado del número de su paso. Caben 68. */
+.pasos pre {
+  margin: 1mm 0 1.5mm;
+}
+
+/* El texto que presenta una orden va en su misma hoja. */
+p:has(+ pre) {
+  break-after: avoid;
+}
+
+code {
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+
+.pasos {
+  margin-top: 2mm;
+}
+
+.pasos li {
+  margin-bottom: 2.2mm;
+  break-inside: avoid;
+}
+
+.formas th[scope="col"] {
+  width: 38mm;
+}
+
+.formas :is(td, th) + :is(td, th) {
+  padding-left: 3mm;
+}
+
+.ajustes th {
+  width: 41mm;
+}

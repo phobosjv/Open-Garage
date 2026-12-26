@@ -108,7 +108,7 @@ taller-docs/
 ├── docs/
 │   ├── specs/              # Especificaciones, contratos y tests de aceptación por módulo
 │   ├── adr/                # Architecture Decision Records
-│   ├── manual/             # Manual de uso, del que sale el PDF
+│   ├── manual/             # Manuales de uso y de administración, de los que salen los PDF
 │   └── governance/         # Política de IA, model cards, gobierno del dato
 ├── backend/
 │   ├── alembic/
@@ -378,7 +378,7 @@ el conflicto y propón cómo resolverlo.
 |---|---|
 | `DOCS-R001` | Un cambio de decisión, contrato o regla actualiza su documento **en el mismo cambio**. Documentación desactualizada es deuda técnica. |
 | `DOCS-R002` | Los ADRs no se editan retroactivamente: se crea uno nuevo que sustituye al anterior. |
-| `DOCS-R003` | Un cambio en lo que una persona ve o hace en la web actualiza el manual de uso (`docs/manual/`) **en el mismo cambio**, y se vuelve a generar su PDF. |
+| `DOCS-R003` | Un cambio en lo que una persona ve o hace en la web actualiza el manual que lo cuenta, el de uso o el de administración (`docs/manual/`), **en el mismo cambio**, y se vuelve a generar su PDF. Igual con un cambio en cómo se instala, se actualiza o se cuida el servidor. |
 
 ### Git
 
@@ -418,7 +418,7 @@ Una unidad de trabajo está terminada cuando:
 - [ ] `ruff`, `mypy` e `import-linter` pasan en verde.
 - [ ] Cumple los umbrales de la sección 12.
 - [ ] La documentación afectada está actualizada (`DOCS-R001`).
-- [ ] Si cambia lo que se ve en la web, el manual de uso lo cuenta (`DOCS-R003`).
+- [ ] Si cambia lo que se ve en la web o cómo se lleva el servidor, su manual lo cuenta (`DOCS-R003`).
 - [ ] Si cambia una decisión arquitectónica, existe su ADR.
 - [ ] Sin secretos, sin PII, sin datos reales en tests ni fixtures.
 - [ ] Funciona con `LLM_ENABLED=false` y sin conexión a internet.

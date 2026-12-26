@@ -106,7 +106,13 @@ que no existe.
 
 - En PDF, igual que el de uso, y aparte de él: cómo se instala, se abre a la red y se actualiza el
   servidor, y cómo se crean los talleres.
-- Se abre desde «Administración». No lleva direcciones, claves ni nombres de ninguna instalación.
+- Se abre desde «Administración», en otra pestaña. No lleva direcciones, claves ni nombres de ninguna
+  instalación.
+- Sus órdenes se copian del PDF tal cual: cada una cabe en su línea.
+- Solo cuenta lo que ya se puede hacer. Mientras la web no haga copias de seguridad (parte 4), explica cómo
+  hacerlas a mano. Lo previsto va en el último capítulo.
+- Abrir la web a la red local es una orden, `scripts/abrir-red-local.sh`. Qué hace está en
+  [`cimientos_acceptance_tests.md`](cimientos_acceptance_tests.md), AC-403.
 
 El manual de uso gana un capítulo, «Las cuentas de tu taller», para quien es responsable (`DOCS-R003`).
 
@@ -137,7 +143,7 @@ De la parte 1:
 
 1. Talleres, con su responsable y la invitación. **Hecho.**
 2. Las cuentas de tu taller, y su capítulo en el manual de uso. **Hecho.**
-3. El manual de administración.
+3. El manual de administración, y la orden que abre la web a la red local. **Hecho.**
 
 ## Pendiente para las demás partes
 

@@ -1,4 +1,4 @@
-/** Con las capturas ya hechas, numera el índice y guarda el PDF. */
+/** Con las capturas ya hechas, numera el índice de cada manual y guarda su PDF. */
 
 import { readdir, writeFile } from 'node:fs/promises'
 import { basename } from 'node:path'
@@ -6,13 +6,30 @@ import { basename } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 
-const MANUAL = new URL('../../docs/manual/manual.html', import.meta.url)
-/** De ahí lo sirve la web, que lo enlaza desde el menú. */
-const FINISHED = new URL('../public/manual-de-uso.pdf', import.meta.url)
+const FOLDER = new URL('../../docs/manual/', import.meta.url)
+/** De ahí los sirve la web. */
+const PUBLIC = new URL('../public/', import.meta.url)
+const MANUALS = [
+  { source: 'manual.html', captures: 'capturas', finished: 'manual-de-uso.pdf' },
+  {
+    source: 'administracion.html',
+    captures: 'administracion',
+    finished: 'manual-de-administracion.pdf',
+  },
+]
 
-test('el manual, en PDF', async ({ page }) => {
-  await page.goto(MANUAL.href)
-  await expectEveryCapture(page)
+for (const { source, captures, finished } of MANUALS) {
+  test(finished, async ({ page }) => {
+    await page.goto(new URL(source, FOLDER).href)
+    await expectEveryCapture(page, captures)
+    const pdf = await numberAndPrint(page)
+    expect(await emptySheets(pdf), 'hojas casi vacías').toEqual([])
+    expect(await brokenOrders(pdf, page), 'órdenes que no se copian enteras').toEqual([])
+    await writeFile(new URL(finished, PUBLIC), pdf)
+  })
+}
+
+async function numberAndPrint(page: Page): Promise<Buffer> {
   await page.evaluate(writeEdition, dateOf(new Date()))
   await page.evaluate(writeIndex, [])
 
@@ -22,21 +39,20 @@ test('el manual, en PDF', async ({ page }) => {
   await page.evaluate(writeIndex, pages)
   const finished = await print(page)
   expect(await chapterPages(finished, chapters), 'el índice ha movido las páginas').toEqual(pages)
-  expect(await emptySheets(finished), 'hojas casi vacías').toEqual([])
-  await writeFile(FINISHED, finished)
-})
+  return finished
+}
 
 const dateOf = (day: Date) => new Intl.DateTimeFormat('es-ES', { dateStyle: 'long' }).format(day)
 
 /** Se ven todas las que usa el manual, y no sobra ninguna. */
-async function expectEveryCapture(page: Page) {
+async function expectEveryCapture(page: Page, captures: string) {
   const shown = await page.evaluate(async () => {
     await document.fonts.ready
     const images = [...document.images]
     await Promise.all(images.map((image) => image.decode()))
     return images.map(({ src }) => src)
   })
-  const taken = await readdir(new URL('generado/capturas/', MANUAL))
+  const taken = await readdir(new URL(`generado/${captures}/`, FOLDER))
   expect(taken.sort()).toEqual(shown.map((src) => basename(src)).sort())
 }
 
@@ -67,6 +83,21 @@ async function emptySheets(pdf: Buffer): Promise<number[]> {
     if (written < 300) empty.push(number)
   }
   return empty
+}
+
+/** Una orden partida en dos líneas, al copiarla del PDF, serían dos órdenes. */
+async function brokenOrders(pdf: Buffer, page: Page): Promise<string[]> {
+  const blocks = await page.locator('pre').allTextContents()
+  const orders = blocks.flatMap((block) => block.trim().split('\n'))
+  const file = await getDocument({ data: new Uint8Array(pdf) }).promise
+  let written = ''
+  for (let number = 1; number <= file.numPages; number += 1) {
+    const { items } = await (await file.getPage(number)).getTextContent()
+    for (const item of items) if ('str' in item) written += item.str + (item.hasEOL ? '\n' : '')
+    written += '\n'
+  }
+  const lines = new Set(written.split('\n').map((line) => line.trim()))
+  return orders.filter((order) => !lines.has(order.trim()))
 }
 
 function writeEdition(date: string) {

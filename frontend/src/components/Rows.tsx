@@ -16,13 +16,15 @@ interface RowProps {
   title: string
   /** Lo que hay que saber de ella de un vistazo. */
   note?: string
-  /** A dónde lleva. Sin ella, no se puede pulsar. */
+  /** La pantalla a la que lleva. Sin ella ni `file`, no se puede pulsar. */
   to?: string
+  /** El fichero que abre, en otra pestaña. */
+  file?: string
   /** Lo que va debajo. */
   children?: ReactNode
 }
 
-export function Row({ title, note, to, children }: RowProps) {
+export function Row({ title, note, to, file, children }: RowProps) {
   const name = (
     <>
       <p className={styles.title}>{title}</p>
@@ -32,13 +34,17 @@ export function Row({ title, note, to, children }: RowProps) {
   return (
     // Con «Ver más», el teclado va a la primera nueva.
     <li tabIndex={-1}>
-      {to === undefined ? (
-        <div>{name}</div>
-      ) : (
+      {to !== undefined && (
         <Link to={to} className={styles.link}>
           {name}
         </Link>
       )}
+      {file !== undefined && (
+        <a href={file} target="_blank" rel="noopener" className={styles.link}>
+          {name}
+        </a>
+      )}
+      {to === undefined && file === undefined && <div>{name}</div>}
       {children}
     </li>
   )

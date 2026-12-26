@@ -18,7 +18,7 @@ export default defineConfig({
   projects: [
     {
       name: 'capturas',
-      testMatch: 'capturas.spec.ts',
+      testMatch: 'capturas*.spec.ts',
       use: {
         viewport: { width: 390, height: 780 },
         deviceScaleFactor: 2,

@@ -310,3 +310,15 @@ test('AC-401: crear un taller, también con un fallo a la vista', async ({ page,
   await expect(page.getByRole('region', { name: 'Invitación' })).toBeVisible()
   await expectAccessible(page)
 })
+
+test('AC-009: el manual de administración se abre en otra pestaña', async ({ page }) => {
+  await openAsAdmin(page, '/administracion')
+  const opened = page.context().waitForEvent('response', (r) => r.url().endsWith('.pdf'))
+  await page.getByRole('link', { name: 'Manual de administración' }).click()
+  const response = await opened
+  expect(response.headers()['content-type']).toBe('application/pdf')
+  await expect(page.getByRole('heading', { name: 'Administración' })).toBeVisible()
+
+  const manual = await page.request.get(response.url())
+  expect((await manual.body()).subarray(0, 5).toString()).toBe('%PDF-')
+})

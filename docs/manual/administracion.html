@@ -1,0 +1,652 @@
+<!doctype html>
+<!--
+  El manual de quien instala y administra. Cómo se usa la aplicación está en manual.html. Con cada cambio
+  en el servidor o en las pantallas de administración, se actualiza aquí (DOCS-R003). El PDF sale con
+  `npm run manual`, desde frontend/, y lo enlaza la pantalla «Administración».
+  Lo puede abrir cualquiera: sin direcciones, nombres ni claves de ninguna instalación.
+-->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Open Garage. Manual de administración</title>
+    <link rel="stylesheet" href="administracion.css" />
+  </head>
+  <body>
+    <header class="portada">
+      <p class="llave">Open Garage</p>
+      <p class="titulo">Manual de administración</p>
+      <p id="edicion"></p>
+    </header>
+
+    <nav class="indice" aria-label="Índice">
+      <h2>Índice</h2>
+      <ol id="indice"></ol>
+      <p class="nota">
+        Cómo se usa la aplicación está en el manual de uso, que se abre desde el
+        menú de la web. Los nombres y las direcciones que salen aquí son
+        inventados.
+      </p>
+    </nav>
+
+    <section class="capitulo c1" id="administrar">
+      <h1>Qué es administrar Open Garage</h1>
+      <p class="entrada">
+        Open Garage funciona en un equipo tuyo, el servidor. Este manual cuenta
+        cómo instalarla en él, cómo dar acceso a los demás y cómo no perder
+        nada.
+      </p>
+      <p>
+        El servidor puede ser cualquier equipo con Linux y Docker. Tiene que
+        estar encendido cuando alguien quiera usarla. No necesita internet para
+        funcionar, solo para instalarla y actualizarla.
+      </p>
+
+      <h2>Qué puede hacer tu cuenta</h2>
+      <p>
+        Tienes un taller como los demás y eres responsable de él. Además, desde
+        <i>Administración</i>, en el menú:
+      </p>
+      <ul>
+        <li>creas talleres y das acceso a su responsable;</li>
+        <li>desactivas un taller, o lo vuelves a activar;</li>
+        <li>pones otra contraseña a un responsable que ha olvidado la suya.</li>
+      </ul>
+      <p>
+        También puedes corregir los datos de cualquier documento compartido,
+        desde su ficha.
+      </p>
+
+      <h2>Qué no puedes ver, y qué sí</h2>
+      <p>
+        La web no te enseña los coches, las anotaciones ni los documentos
+        privados de otros talleres. Tampoco cuántos tienen.
+      </p>
+      <div class="ojo">
+        <p>
+          <b>En el servidor sí se puede.</b> Quien tiene acceso a él puede leer
+          los ficheros y las copias de todos los talleres. Díselo a quienes la
+          usen, y no des ese acceso a nadie que no lo necesite.
+        </p>
+      </div>
+
+      <h2>Cómo se leen las órdenes</h2>
+      <p>
+        Lo que va en un recuadro gris se escribe en un terminal del servidor,
+        una línea cada vez, y siempre
+        <b>dentro de la carpeta de la aplicación</b>. <code>sudo</code> pide tu
+        contraseña de Linux.
+      </p>
+    </section>
+
+    <section class="capitulo c2" id="instalar">
+      <h1>Instalarla</h1>
+      <h2>Qué hace falta</h2>
+      <ul>
+        <li>
+          Un equipo con Linux, 4 GB de memoria y 5 GB de disco, más lo que
+          ocupen los documentos. Se ha probado con procesadores Intel y AMD.
+        </li>
+        <li>
+          Docker 25 o posterior, con Docker Compose. Cómo se instala está en
+          <a href="https://docs.docker.com/engine/install/"
+            >docs.docker.com/engine/install</a
+          >.
+        </li>
+        <li>Git, para descargarla y actualizarla.</li>
+      </ul>
+      <p>Estas órdenes te dicen si ya los tienes, y qué versión:</p>
+      <pre>
+docker --version
+docker compose version
+git --version</pre>
+
+      <h2>Paso a paso</h2>
+      <ol class="pasos sin-captura">
+        <li>
+          Descarga la aplicación y entra en su carpeta. La dirección es la de su
+          repositorio, donde está el botón <b>Code</b>.
+          <pre>
+git clone &lt;dirección del repositorio&gt; open-garage
+cd open-garage</pre>
+        </li>
+        <li>
+          Crea su configuración, con una clave que solo tendrá este servidor.
+          <pre>
+clave=$(head -c 48 /dev/urandom | base64)
+sed "s|^SECRET_KEY=.*|SECRET_KEY=$clave|" .env.example &gt; .env
+chmod 600 .env</pre>
+        </li>
+        <li>
+          Crea la carpeta de los datos. La aplicación escribe en ella con el
+          usuario 1000: sin la segunda orden, no podría guardar nada.
+          <pre>
+mkdir -p data/storage data/backups
+sudo chown -R 1000:1000 data</pre>
+        </li>
+        <li>
+          Constrúyela y arráncala. La primera vez descarga todo lo que necesita
+          y tarda varios minutos.
+          <pre>docker compose up -d --build</pre>
+        </li>
+        <li>
+          Crea tu taller y tu cuenta. Te pregunta el nombre del taller, tu
+          usuario y una contraseña de 12 caracteres o más, que no se ve al
+          escribirla.
+          <pre>docker compose exec api python -m app.cli create-admin</pre>
+        </li>
+      </ol>
+
+      <h2>Comprueba que funciona</h2>
+      <p>
+        En el navegador del propio servidor, abre
+        <b>http://localhost:8080</b> y entra con tu cuenta. Si el servidor no
+        tiene pantalla, sigue con el capítulo siguiente.
+      </p>
+      <p>
+        A partir de ahora arranca sola con el servidor, si Docker también lo
+        hace.
+      </p>
+    </section>
+
+    <section class="capitulo c3" id="abrirla">
+      <h1>Entrar desde otros equipos</h1>
+      <p class="entrada">
+        Recién instalada, solo se abre desde el propio servidor. Hay dos formas
+        de abrirla a los demás, y puedes usar las dos.
+      </p>
+      <table class="formas">
+        <thead>
+          <tr>
+            <td></td>
+            <th scope="col">Tu red local</th>
+            <th scope="col">Tailscale</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Desde dónde</th>
+            <td>Solo en casa</td>
+            <td>Desde cualquier sitio</td>
+          </tr>
+          <tr>
+            <th scope="row">Qué instala cada persona</th>
+            <td>Nada</td>
+            <td>Tailscale, con una cuenta</td>
+          </tr>
+          <tr>
+            <th scope="row">Aviso del navegador</th>
+            <td>Sí, la primera vez</td>
+            <td>No</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ojo">
+        <p>
+          <b>No la abras a internet:</b> cualquiera llegaría a la pantalla de
+          entrada. Ni con un puerto en el router, ni con
+          <code>tailscale funnel</code> u otro túnel público.
+        </p>
+      </div>
+
+      <h2>Desde tu red local</h2>
+      <ol class="pasos sin-captura">
+        <li>
+          Mira la dirección del servidor en tu red. Es la primera que sale.
+          <pre>hostname -I</pre>
+        </li>
+        <li>
+          Abre la web a la red, con esa dirección.
+          <pre>bash scripts/abrir-red-local.sh 192.168.1.50</pre>
+        </li>
+        <li>
+          Cuando termina, enseña la dirección que hay que abrir y la huella de
+          su certificado. Ábrela en otro equipo:
+          <b>https://192.168.1.50:8443</b>
+        </li>
+      </ol>
+      <p>
+        Todo viaja cifrado, pero el certificado lo has creado tú y los
+        navegadores no lo conocen. Por eso avisan la primera vez en cada equipo.
+        Antes de seguir adelante, mira en el aviso los datos del certificado y
+        comprueba que la huella SHA-256 es la misma.
+      </p>
+      <p>
+        Pide a tu router que reserve siempre la misma dirección para el
+        servidor. Si cambia, o cuando pasen dos años y el certificado caduque,
+        crea otro:
+      </p>
+      <pre>
+rm -r red-local
+bash scripts/abrir-red-local.sh 192.168.1.50</pre>
+      <p>Para volver a cerrarla:</p>
+      <pre>
+rm -r red-local docker-compose.override.yml
+docker compose up -d</pre>
+
+      <h2>Desde cualquier sitio, con Tailscale</h2>
+      <p>
+        <a href="https://tailscale.com">Tailscale</a> une vuestros equipos en
+        una red privada, sin dejar nada a la vista en internet. Para uso no
+        comercial es gratis hasta seis usuarios.
+      </p>
+      <ol class="pasos sin-captura">
+        <li>
+          Instálalo en el servidor y conéctalo. La segunda orden enseña una
+          dirección: ábrela y entra con tu cuenta, o créala.
+          <pre>
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up</pre>
+        </li>
+        <li>
+          Ponle un nombre neutro: quedará en un registro público.
+          <pre>sudo tailscale set --hostname=garaje</pre>
+        </li>
+        <li>
+          En su consola, en <b>DNS</b>, activa <b>MagicDNS</b> y
+          <b>HTTPS Certificates</b>.
+        </li>
+        <li>
+          Publica la web en tu red privada. La segunda orden enseña su
+          dirección, que acaba en <b>.ts.net</b>. Sigue así aunque reinicies el
+          servidor.
+          <pre>
+sudo tailscale serve --bg 8080
+tailscale serve status</pre>
+        </li>
+        <li>
+          En la consola, en <b>Machines</b>, abre el menú de ese equipo y elige
+          <b>Share</b>. Manda la invitación a cada persona. Solo verá ese
+          equipo, no el resto de tu red.
+        </li>
+      </ol>
+      <p>
+        Cada persona instala Tailscale en su móvil o su ordenador, acepta la
+        invitación y abre la dirección. Después le hace falta su cuenta de Open
+        Garage, como siempre.
+      </p>
+      <p>
+        Estos pasos son los de la documentación de Tailscale en diciembre de
+        2026. Si no coinciden con lo que ves, siguen en
+        <a href="https://tailscale.com/docs">tailscale.com/docs</a>.
+      </p>
+    </section>
+
+    <section class="capitulo c4" id="talleres">
+      <h1>Los talleres</h1>
+      <div class="tarea">
+        <div>
+          <p class="entrada">
+            Cada grupo de personas tiene su taller, y ninguno ve lo de los
+            demás.
+          </p>
+          <p>Abre el menú y elige <i>Administración</i>.</p>
+          <ol class="pasos">
+            <li>
+              <b>Talleres.</b> Los que hay, y el botón <i>Crear taller</i>.
+            </li>
+            <li><b>Este manual,</b> en otra pestaña.</li>
+          </ol>
+        </div>
+        <img
+          class="alta-5"
+          src="generado/administracion/administracion.png"
+          alt="La pantalla de administración"
+        />
+      </div>
+
+      <div class="tarea">
+        <div>
+          <h2>Crear un taller</h2>
+          <ol class="pasos">
+            <li>
+              Escribe su nombre. Lo verá su gente, y tú podrás cambiarlo
+              después.
+            </li>
+            <li>
+              Escribe el usuario de su responsable. No se puede cambiar, y no
+              puede repetirse en ningún taller.
+            </li>
+          </ol>
+          <p>
+            Pulsa <i>Crear taller</i>. Su responsable añadirá las cuentas de los
+            demás: tú no tienes que hacer nada más.
+          </p>
+        </div>
+        <img
+          class="alta-6"
+          src="generado/administracion/taller-nuevo.png"
+          alt="Crear un taller"
+        />
+      </div>
+
+      <div class="tarea">
+        <div>
+          <h2>La invitación</h2>
+          <p>
+            Al terminar sale lo que hay que mandar a su responsable: la
+            dirección, el usuario y una contraseña temporal que vale 7 días.
+          </p>
+          <ol class="pasos">
+            <li>
+              <i>Copiar</i> la deja lista para pegar en un mensaje. En un móvil
+              puede salir también <i>Enviar</i>.
+            </li>
+          </ol>
+          <p>
+            <b>No se vuelve a ver.</b> Si se pierde, abre el taller y pulsa
+            <i>Restablecer contraseña</i>: sale otra.
+          </p>
+          <p>
+            Lleva la dirección que estás usando tú. Créala desde la misma que
+            usará esa persona.
+          </p>
+        </div>
+        <img
+          class="alta-6"
+          src="generado/administracion/invitacion.png"
+          alt="La invitación de un responsable"
+        />
+      </div>
+
+      <div class="tarea">
+        <div>
+          <h2>Cuidar los talleres</h2>
+          <p>Al pulsar un taller de la lista se abre su pantalla.</p>
+          <ol class="pasos">
+            <li>
+              El menú le cambia el nombre o lo desactiva. Al desactivarlo no
+              puede entrar nadie de él, y lo suyo sigue guardado. Se puede
+              reactivar.
+            </li>
+            <li>
+              Si su responsable ha olvidado la contraseña,
+              <i>Restablecer contraseña</i> le prepara otra invitación. Cierra
+              las sesiones que tenga abiertas.
+            </li>
+          </ol>
+          <p>
+            Las cuentas de un taller las lleva su responsable. Aquí solo salen
+            quienes lo son.
+          </p>
+        </div>
+        <img
+          class="alta-6"
+          src="generado/administracion/taller.png"
+          alt="La pantalla de un taller"
+        />
+      </div>
+
+      <h2>Las cuentas de administración</h2>
+      <p>
+        Se crean solo desde el servidor, con la orden del último paso de
+        <a href="#instalar">Instalarla</a>. Cada una lleva su propio taller. Si
+        olvidas tu contraseña, esta otra te pide una nueva:
+      </p>
+      <pre>docker compose exec api python -m app.cli reset-admin-password</pre>
+    </section>
+
+    <section class="capitulo c5" id="copias">
+      <h1>Copias y versiones nuevas</h1>
+      <p class="entrada">
+        Todo lo que se guarda está en la carpeta <code>data</code>. Si se pierde
+        y no hay copia, no se puede recuperar.
+      </p>
+
+      <h2>Hacer una copia</h2>
+      <p>
+        Todavía se hace a mano. Mientras dura, nadie puede usar la aplicación.
+      </p>
+      <pre>
+docker compose down
+sudo cp -a data ../copia-open-garage
+docker compose up -d</pre>
+      <p>
+        Llévate esa copia a otro disco o a otro equipo: en el mismo no sirve si
+        se estropea. Lleva los datos de todos los talleres, así que guárdala
+        bien. La siguiente, con otro nombre: si la carpeta ya existe, no la
+        sustituye.
+      </p>
+      <p>
+        Si has puesto los documentos <a href="#disco">en otro disco</a>, copia
+        también esa carpeta.
+      </p>
+
+      <h2>Pasar a una versión nueva</h2>
+      <ol class="pasos sin-captura">
+        <li>Haz una copia.</li>
+        <li>
+          Apunta la versión que tienes, por si hay que volver.
+          <pre>git rev-parse --short HEAD</pre>
+        </li>
+        <li>
+          Descarga la nueva y arráncala.
+          <pre>
+git pull
+docker compose up -d --build</pre>
+        </li>
+      </ol>
+      <p>
+        La base de datos se pone al día sola. Antes se copia en
+        <code>data/backups/pre-migracion</code>, donde quedan las cinco últimas
+        copias, sin los documentos. Si algo falla en ese momento, la aplicación
+        no arranca y los datos se quedan como estaban.
+      </p>
+      <p>
+        Lo que no viene en la descarga no se toca: ni <code>data</code>, ni
+        <code>.env</code>, ni lo que has abierto a tu red.
+      </p>
+
+      <h2>Volver a la versión de antes</h2>
+      <p>
+        Se pierde lo que se haya guardado después de la copia. Cambia
+        <code>a1b2c3d</code> por la versión que apuntaste.
+      </p>
+      <pre>
+docker compose down
+git checkout a1b2c3d
+sudo mv data data-que-falla
+sudo cp -a ../copia-open-garage data
+docker compose up -d --build</pre>
+      <p>
+        Cuando quieras probar otra vez la última: <code>git switch main</code> y
+        los pasos de arriba.
+      </p>
+
+      <h2>Pasarla a otro equipo</h2>
+      <p>
+        Lleva la copia al equipo nuevo y sigue los tres primeros pasos de
+        <a href="#instalar">Instalarla</a>. Antes del cuarto, pon la copia en el
+        sitio de los datos:
+      </p>
+      <pre>
+sudo rm -r data
+sudo cp -a ../copia-open-garage data
+sudo chown -R 1000:1000 data</pre>
+      <p>
+        El último paso sobra: las cuentas están en la copia. Todos tendrán que
+        entrar otra vez.
+      </p>
+    </section>
+
+    <section class="capitulo c6" id="ajustes">
+      <h1>Ajustes del servidor</h1>
+      <p>
+        Están en el fichero <code>.env</code>, que se abre con cualquier editor.
+        Después de cambiar algo:
+      </p>
+      <pre>docker compose up -d</pre>
+      <table class="ajustes">
+        <tbody>
+          <tr>
+            <th scope="row"><code>STORAGE_ROOT</code></th>
+            <td>La carpeta de los documentos.</td>
+          </tr>
+          <tr>
+            <th scope="row"><code>BACKUP_TARGET_PATH</code></th>
+            <td>
+              La carpeta de las copias que hace la aplicación antes de
+              actualizar la base de datos.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row"><code>WORKER_MEMORY</code></th>
+            <td>
+              La memoria que puede gastar, como mucho, al preparar un documento.
+              Con menos de <code>1g</code>, un Word con muchas fotos o un Excel
+              grande pueden no convertirse a PDF.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row"><code>OCR_ENABLED</code></th>
+            <td>
+              Con <code>false</code>, no lee el texto de las fotos ni de los
+              documentos escaneados, y no se puede buscar dentro de ellos.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row"><code>SECRET_KEY</code></th>
+            <td>
+              La clave de las sesiones. Si la cambias, todos tienen que volver a
+              entrar.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="ojo">
+        <p>
+          <b>No enseñes <code>.env</code> a nadie</b> ni lo subas a ningún
+          sitio: lleva la clave de este servidor.
+        </p>
+      </div>
+
+      <h2 id="disco">Los documentos en otro disco</h2>
+      <p>
+        Los documentos son lo que más ocupa. Este ejemplo los pasa a
+        <code>/mnt/disco/documentos</code>:
+      </p>
+      <ol class="pasos sin-captura">
+        <li>
+          Con la aplicación parada, cópialos. Esa carpeta no puede existir aún.
+          <pre>
+docker compose down
+sudo cp -a data/storage /mnt/disco/documentos</pre>
+        </li>
+        <li>
+          En <code>.env</code>, deja así su línea:
+          <pre>STORAGE_ROOT=/mnt/disco/documentos</pre>
+        </li>
+        <li>
+          Arranca y abre un documento. Si se ve, vacía la carpeta de antes.
+          <pre>
+docker compose up -d
+sudo find data/storage -mindepth 1 -delete</pre>
+        </li>
+      </ol>
+      <p>
+        Ese disco tiene que estar montado antes de que arranque Docker. Si no,
+        la aplicación no encontrará los documentos.
+      </p>
+
+      <h2>Ver cómo está</h2>
+      <p>
+        La primera orden dice qué está en marcha: tienen que salir
+        <code>api</code>, <code>web</code> y <code>worker</code>. La segunda, lo
+        último que ha pasado. Ahí no quedan contraseñas ni lo que se busca.
+      </p>
+      <pre>
+docker compose ps
+docker compose logs --tail 50</pre>
+    </section>
+
+    <section class="capitulo c7" id="problemas">
+      <h1>Si algo no va como esperas</h1>
+      <dl class="problemas">
+        <dt>Docker dice «permission denied»</dt>
+        <dd>
+          Tu usuario no puede usarlo. Pon <code>sudo</code> delante de cada
+          orden que empiece por <code>docker</code>, y también delante de
+          <code>bash scripts/abrir-red-local.sh</code>.
+        </dd>
+        <dt>Dice que el puerto 8080 está ocupado</dt>
+        <dd>
+          Lo usa otro programa. Crea un fichero
+          <code>docker-compose.override.yml</code> con otro número, como 8090, y
+          vuelve a arrancar. Donde este manual dice 8080, usa el tuyo.
+          <pre>
+services:
+  web:
+    ports: !override
+      - "127.0.0.1:8090:80"</pre>
+          Si después abres la web a tu red, la orden te dirá qué líneas
+          añadirle.
+        </dd>
+        <dt>El puerto ocupado es el 8443</dt>
+        <dd>
+          Cámbialo por otro en <code>docker-compose.override.yml</code> y
+          ejecuta <code>docker compose up -d</code>. En la dirección, pon ese
+          número.
+        </dd>
+        <dt>La aplicación no arranca</dt>
+        <dd>
+          Busca en lo que enseña la orden de abajo. Con
+          <b>readonly database</b> o <b>unable to open database file</b>, repite
+          el paso 3 de <a href="#instalar">Instalarla</a>: no borra nada. Con
+          <b>SECRET_KEY</b>, el paso 2.
+          <pre>docker compose logs migrate api --tail 20</pre>
+        </dd>
+        <dt>Otro equipo no puede entrar en la red local</dt>
+        <dd>
+          Mira que esté en la misma red, y no con los datos del móvil ni en la
+          wifi de invitados, que suele estar separada. Comprueba también que la
+          dirección del servidor no ha cambiado.
+        </dd>
+        <dt>El navegador vuelve a avisar del certificado</dt>
+        <dd>
+          Es normal si has creado otro. Si no lo has hecho, no sigas: compara la
+          huella con la del servidor.
+          <pre>
+openssl x509 -in red-local/certificado.pem -noout -sha256 -fingerprint</pre>
+        </dd>
+        <dt>No deja subir documentos porque no hay sitio</dt>
+        <dd>
+          La aplicación deja siempre 2 GB libres en el disco. Libera espacio o
+          pasa los documentos <a href="#disco">a otro</a>. Las versiones viejas
+          también ocupan: <code>docker image prune</code> borra las que ya no
+          usa nada, también las de otros programas de ese servidor.
+        </dd>
+        <dt>La búsqueda no encuentra algo que está guardado</dt>
+        <dd>
+          Vuelve a crear su índice. Mientras dura se puede consultar, pero no
+          guardar.
+          <pre>
+docker compose exec api python -m app.cli rebuild-search-index</pre>
+        </dd>
+      </dl>
+    </section>
+
+    <section class="capitulo c8" id="mas-adelante">
+      <h1>Lo que llegará más adelante</h1>
+      <p>
+        Esto está previsto y todavía no se puede hacer desde
+        <i>Administración</i>:
+      </p>
+      <ul>
+        <li>
+          <b>Copias de seguridad</b> desde la web y a su hora, y el estado del
+          servidor.
+        </li>
+        <li>
+          <b>Lo que comparten todos los talleres:</b> ordenar las categorías,
+          corregir modelos de coche y decidir el tamaño máximo de un documento,
+          que ahora es de 200 MB.
+        </li>
+        <li><b>El nombre de la aplicación y su logo.</b></li>
+      </ul>
+      <p>
+        El fichero <code>.env</code> trae también variables para un asistente
+        con inteligencia artificial, que empiezan por <code>LLM</code> o acaban
+        en <code>API_KEY</code>. Aún no hacen nada.
+      </p>
+    </section>
+  </body>
+</html>

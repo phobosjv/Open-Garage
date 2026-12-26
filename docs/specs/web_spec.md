@@ -409,8 +409,6 @@ La segunda entrega:
 - **E11.** Que el `admin` cambie el nombre de la aplicación y le ponga un logo. Lo pidió el propietario
   el 2026-12-24. Son de toda la instalación, no de cada taller, porque se ven antes de entrar. Mientras
   tanto, el nombre está en `frontend/src/lib/app-name.ts`.
-- **E11.** El manual de administración: instalar el servidor, actualizarlo y administrarlo. Va aparte del
-  de uso, y solo lo ofrece la web al `admin`. Lo pidió el propietario el 2026-12-25.
 - **E12.** Que se pueda instalar y avise de que hay una versión nueva. Al instalarla, su icono y su
   nombre serán los que haya puesto el `admin`.
 - **Rellenar un coche con fotos.** Lo pidió el propietario el 2026-12-25. Falta su especificación, y

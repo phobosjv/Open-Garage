@@ -7,11 +7,11 @@ import { drawCar, drawGuide } from './dibujos'
 export const PASSWORD = 'una frase solo para el manual'
 
 /** Con el nombre pedido, o con un número detrás si esa instalación ya lo tiene. */
-export async function openWorkshop(admin: APIRequestContext): Promise<Account> {
+export async function openWorkshop(admin: APIRequestContext, owner = 'Marta'): Promise<Account> {
   for (let turn = 1; ; turn += 1) {
     const mark = turn === 1 ? '' : ` ${turn}`
-    const username = `marta${mark.trim()}`
-    const workshop = `Taller de Marta${mark}`
+    const username = `${owner.toLowerCase()}${mark.trim()}`
+    const workshop = `Taller de ${owner}${mark}`
     const data = { name: workshop, owner_username: username }
     const created = await admin.post('/api/v1/workshops', { data })
     if (created.status() === 409) continue

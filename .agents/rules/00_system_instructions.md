@@ -54,16 +54,24 @@ Nunca rellenes un hueco con una suposición no marcada como tal.
 
 Una petición = una unidad de trabajo. Tras cada incremento, espera revisión.
 
-## Manual de uso (`DOCS-R003`)
+## Manuales (`DOCS-R003`)
 
-Quien usa la aplicación tiene un manual en PDF, que sale de `docs/manual/` y se abre desde el menú de la
-web. El PDF se guarda en `frontend/public/`: no lo produce la construcción (`GIT-R003`), porque las
-capturas necesitan la aplicación en marcha.
+Hay dos, en PDF, que salen de `docs/manual/`:
 
-- Un cambio en lo que una persona ve o hace en la web lo actualiza **en el mismo cambio**, y se vuelve a
-  generar el PDF con `npm run manual`.
-- Es para quien usa la aplicación en su taller. **No lleva nada de administración ni de instalación del
-  servidor**: eso va en otro documento, para quien administra.
+| Manual | Para quién | Dónde se abre |
+|---|---|---|
+| De uso, `manual.html` | Quien usa la aplicación en su taller | En el menú de la web |
+| De administración, `administracion.html` | Quien instala el servidor y administra | En «Administración» |
+
+Los PDF se guardan en `frontend/public/`: no los produce la construcción (`GIT-R003`), porque las capturas
+necesitan la aplicación en marcha.
+
+- Un cambio en lo que una persona ve o hace en la web actualiza el suyo **en el mismo cambio**, y se vuelve
+  a generar el PDF con `npm run manual`. Igual con un cambio en cómo se instala, se actualiza o se cuida el
+  servidor.
+- El de uso **no lleva nada de administración ni de instalación del servidor**: eso va en el otro.
+- Las órdenes del de administración se prueban antes de publicarlas, y caben en una línea para poder
+  copiarlas del PDF.
 - Solo cuenta lo que ya funciona. Lo previsto va aparte, en el último capítulo.
 - Las capturas se hacen contra una instalación de prueba, con un taller inventado. Nunca contra la real.
 - No lleva la dirección de ninguna instalación, ni nombres, matrículas o cuentas de verdad.
