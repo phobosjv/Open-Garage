@@ -81,7 +81,7 @@ la colección va vacía.
 | Campo | Contenido |
 |---|---|
 | `document` | El documento, igual que en [`documents`](documents_contracts.md) |
-| `fit` | `vehicle`, `model`, `other_engine` o `general` (`SEA-R008`). `null` si no se ha elegido coche ni modelo |
+| `fit` | `vehicle`, `model`, `other_engine` o `general` (`SEA-R008`). `general` es también la de los de su marca. `null` si no se ha elegido coche ni modelo |
 | `match_count` | En cuántas páginas y anotaciones están las palabras. 0 si no se busca dentro |
 | `matches` | Las tres mejores, o menos, con las anotaciones delante. Vacío si no se busca dentro o si solo coinciden los datos |
 | `matches[].source` | `page` o `annotation` |
@@ -169,7 +169,7 @@ def pattern_of(words: Collection[SearchWord]) -> re.Pattern[str]:
 ```
 
 `is_in` aplica la tabla de palabras de la especificación, y es lo que usa todo lo que se busca en un
-documento fuera del índice: su tipo, su categoría y sus modelos. `is_contained_in` es para coches y
+documento fuera del índice: su tipo, su categoría, sus marcas y sus modelos. `is_contained_in` es para coches y
 clientes. Solo lo que se ha escrito vale también como principio de otra palabra; el singular o el
 plural que se deduce de ello, no: si no, «pares» encontraría «pared».
 
@@ -185,6 +185,7 @@ class KnownWord:
     word: SearchWord
     kinds: Collection[DocumentKind]
     category_ids: Collection[str]
+    brand_keys: Collection[str]
     model_ids: Collection[str]
     vehicle_ids: Collection[str]  # solo del taller que busca
 
@@ -193,6 +194,7 @@ class KnownWord:
 class ChosenVehicle:
     vehicle_id: str | None  # None si solo se ha elegido un modelo
     model_id: str
+    brand_key: str  # la de su modelo, en la forma de compararla (VEH-R006)
     other_engine_ids: Collection[str]
 
 

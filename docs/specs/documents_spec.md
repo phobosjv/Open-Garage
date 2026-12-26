@@ -13,7 +13,8 @@ Cada taller decide qué documentos comparte con los demás.
 ## Alcance
 
 - Subir un documento, consultarlo, descargarlo y corregir sus datos.
-- Clasificarlo en una categoría y vincularlo a modelos y a coches del taller.
+- Clasificarlo en una categoría y decir para qué coches sirve: todos, unas marcas, unos modelos o
+  coches del taller.
 - Compartirlo con los demás talleres y dejar de compartirlo.
 - Enviarlo a la papelera, recuperarlo y eliminarlo para siempre.
 - Escribir anotaciones sobre él.
@@ -77,7 +78,7 @@ Las nueve primeras ya existían. Las demás se deciden aquí.
 | ID | Regla |
 |---|---|
 | `DOC-R001` | Todo documento tiene **categoría obligatoria**. No se admite «sin clasificar». |
-| `DOC-R002` | Un documento se vincula a cero o más modelos y a cero o más unidades. Un documento sin vínculo es documentación general válida. |
+| `DOC-R002` | Un documento dice para qué coches sirve: todos (general), o las marcas, los modelos y las unidades a los que se vincula. Se elige al subirlo. |
 | `DOC-R003` | La deduplicación es por `sha256`. Ante duplicado se avisa y se ofrece vincular, no duplicar. |
 | `DOC-R004` | Un documento es consultable y descargable desde que se sube, aunque su indexación esté pendiente. |
 | `DOC-R005` | Lo que sube una persona es **privado de su taller**. Compartirlo con la comunidad es una acción explícita, documento a documento y con confirmación (ADR-0014). |
@@ -95,6 +96,9 @@ Las nueve primeras ya existían. Las demás se deciden aquí.
 
 Aclaraciones:
 
+- **`DOC-R002`.** Lo decidió el propietario el 2026-12-26. Hasta entonces era general todo lo que no
+  tenía modelo ni coche, y un manual de usuario de Suzuki, compartido, salía en un Mercedes de otro
+  taller. Ver «Para qué coches sirve».
 - **`DOC-R003`.** Vincular es añadir el coche o el modelo al documento que ya existe. Si está en
   la papelera, se avisa para que se recupere. Dos talleres pueden tener el mismo documento
   privado sin saberlo.
@@ -107,10 +111,10 @@ Aclaraciones:
   documento, y el segundo lo da el responsable. Al eliminarlo se borran también las anotaciones y
   los vínculos de otros talleres, que ya no lo veían. La pantalla avisará de que otros pueden
   haberlo usado, sin decir si es así.
-- **`DOC-R013`.** «Solo suyos» son los que no están vinculados a ningún otro coche del taller ni a
-  ningún modelo. Los compartidos se quedan donde están. Lo que se recupere después no tendrá coche.
-  Si otro taller vinculó el documento a un coche suyo mientras estuvo compartido, no cuenta: que no
-  fuera a la papelera revelaría que alguien lo usaba (`WKS-R004`).
+- **`DOC-R013`.** «Solo suyos» son los que no son generales ni están vinculados a ninguna marca, a
+  ningún modelo ni a otro coche del taller. Los compartidos se quedan donde están. Lo que se recupere
+  después no tendrá coche. Si otro taller vinculó el documento a un coche suyo mientras estuvo
+  compartido, no cuenta: que no fuera a la papelera revelaría que alguien lo usaba (`WKS-R004`).
 - **`DOC-R014`.** Se mira el contenido, no la extensión (`SEC-R009`). El texto es la excepción:
   no tiene ninguna marca que lo identifique, así que su nombre debe acabar en `.txt`.
 - **`DOC-R015`.** Nadie modifica lo que firma otra persona.
@@ -125,6 +129,27 @@ El propietario decidió `DOC-R010` a `DOC-R016` el 2026-12-23.
 - El `admin` elige otra categoría u otro modelo, y pasan todos los documentos, también los
   privados de otros talleres y los que están en papeleras (`TAX-R002`, `VEH-R007`).
 - Se le dice que hay documentos, pero no cuáles, cuántos ni de quién (`WKS-R005`).
+
+## Para qué coches sirve
+
+| Se elige | Dónde sale |
+|---|---|
+| General | En todos los coches. Si está compartido, también en los de los demás talleres |
+| Marcas | Entre los generales, pero solo en los coches de esas marcas |
+| Modelos | En los coches de esos modelos, y en los del mismo modelo con otro motor |
+| Coches | En esos coches. Cada taller vincula los suyos, también a lo que comparte otro |
+
+- Marcas, modelos y coches se pueden juntar. Uno general no lleva marcas ni modelos, porque ya sirve
+  para todos, pero sí puede estar vinculado a coches.
+- Al subirlo hay que elegir algo. Al corregirlo, la web tampoco deja quitarlo todo, pero la API sí:
+  un documento se queda sin nada al eliminar su único coche, y el `admin` no ve los coches de otro
+  taller para saber si le queda alguno.
+- Sin nada, no sale en la ficha de ningún coche, pero se encuentra al buscar y al explorar.
+- Las marcas se eligen de la lista de las que tienen algún modelo, y no cuentan las mayúsculas, las
+  tildes, los espacios ni los signos (`VEH-R006`). Si una se queda sin modelos, el documento la
+  conserva, y vuelve a salir en cuanto haya otro modelo de esa marca.
+- Al instalar este cambio, los documentos sin modelo ni coche de su taller quedan como generales, que
+  es lo que eran. Los que solo tenían coches dejan de serlo.
 
 ## Excepciones a reglas existentes
 
@@ -141,6 +166,7 @@ El propietario decidió `DOC-R010` a `DOC-R016` el 2026-12-23.
 - Un taller no tiene dos documentos con el mismo fichero, tampoco en la papelera. Tampoco hay dos
   compartidos con el mismo.
 - Un documento solo se vincula a coches del taller que lo vincula.
+- Un documento general no tiene marcas ni modelos.
 
 ## Validaciones
 
@@ -157,7 +183,9 @@ diga otra cosa.
 | Tipo | Sí | Manual, esquema, despiece, guía, ficha técnica, boletín, factura, foto u otro |
 | Categoría | Sí | Existe |
 | Descripción | No | Hasta 2.000 caracteres |
-| Modelos | No | Hasta 50, y todos existen |
+| Para qué coches | Al subirlo | General, o alguna marca, modelo o coche |
+| Marcas | No | Hasta 20, y todas tienen algún modelo. Ninguna si es general |
+| Modelos | No | Hasta 50, y todos existen. Ninguno si es general |
 | Coches | No | Hasta 50 por taller. Todos existen y son del taller |
 
 El **tipo** dice qué es el documento y la **categoría**, de qué trata: una factura de frenos es de
@@ -198,6 +226,9 @@ Cambiarlo no afecta a lo que ya está guardado.
 | `validation_error` | Fichero vacío | «El fichero está vacío» |
 | `validation_error` | La categoría elegida no existe | «La categoría elegida no existe» |
 | `validation_error` | Un modelo elegido no existe | «El modelo elegido no existe» |
+| `validation_error` | Una marca elegida no tiene ningún modelo | «La marca elegida no existe» |
+| `validation_error` | Al subirlo, no se dice para qué coches sirve | «Elige para qué coches sirve: todos, unas marcas, unos modelos o unos coches» |
+| `validation_error` | Uno general lleva marcas o modelos | «Un documento general ya sirve para todos los coches. Quita las marcas y los modelos» |
 | `validation_error` | Un coche elegido al subirlo no existe o es de otro taller | «El coche elegido no existe» |
 
 ## Espacio en disco
@@ -211,8 +242,8 @@ menos de 2 GB libres. Llenar el disco pararía también lo demás.
   registros, en `audit_log` ni en los mensajes de error (`DATA-R002`).
 - En el disco, el nombre del fichero no contiene nada de lo que escribió la persona.
 - De un documento compartido, los demás talleres ven el título, la descripción, el tipo, la
-  categoría y los modelos. **No** ven qué taller lo comparte, el nombre original del fichero ni a
-  qué coches está vinculado.
+  categoría, si es general, las marcas y los modelos. **No** ven qué taller lo comparte, el nombre
+  original del fichero ni a qué coches está vinculado.
 - Un documento compartido no debe contener datos de clientes (`DATA-R013`). La aplicación no puede
   comprobarlo: por eso lo comparte solo el responsable y se puede retirar.
 - Las copias de seguridad anteriores conservan lo que se elimine después, hasta que se renuevan.
@@ -220,7 +251,7 @@ menos de 2 GB libres. Llenar el disco pararía también lo demás.
 ## Dependencias
 
 - Depende de E2 (`Principal`, `AuditLog`, las rutas protegidas y el nombre de quien anota), E3
-  (las categorías) y E4 (los modelos y los coches).
+  (las categorías) y E4 (las marcas, los modelos y los coches).
 - Ningún contexto importa a otro (`ARCH-R002`): los une `container.py`.
 - Desde E6 emite `DocumentIngested` al subir un documento, para que entre en la cola de
   [`jobs`](jobs_spec.md).

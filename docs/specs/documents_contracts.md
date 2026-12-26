@@ -57,6 +57,8 @@ Se suman a los de `cimientos_contracts.md`.
   "kind": "manual",
   "category_id": "c1f6d0b2-7a54-4f1e-9a37-5b8e2d90c413",
   "description": null,
+  "is_general": false,
+  "brands": [],
   "model_ids": ["7e2f4a90-1c3b-4d58-9e06-b2a7c5d81f34"],
   "vehicle_ids": [],
   "file": { "format": "pdf", "size_bytes": 18350080, "original_name": "frenos_v2.pdf" },
@@ -73,6 +75,8 @@ Se suman a los de `cimientos_contracts.md`.
 | Campo | Contenido |
 |---|---|
 | `kind` | `manual`, `diagram` (esquema), `parts` (despiece), `guide` (guía), `datasheet` (ficha técnica), `bulletin` (boletín), `invoice` (factura), `photo` (foto) u `other` (otro). Al buscar cuenta el nombre en español |
+| `is_general` | Si sale en todos los coches (`DOC-R002`) |
+| `brands` | Las marcas, como salen en `GET /api/v1/vehicle-brands`, por orden alfabético |
 | `vehicle_ids` | Solo los coches de quien pregunta, también si el documento es de otro taller |
 | `file.format` | `pdf`, `jpg`, `png`, `webp`, `txt`, `docx` o `xlsx` |
 | `file.original_name` | El nombre que tenía al subirlo. `null` si el documento es de otro taller |
@@ -106,7 +110,10 @@ Subir un documento. No recibe JSON, sino `multipart/form-data`.
 | `file` | Sí | Uno solo |
 | `title`, `kind`, `category_id` | Sí | |
 | `description` | No | |
-| `model_ids`, `vehicle_ids` | No | Se repite el campo para enviar varios |
+| `is_general` | No | `true` o `false`. Si no se envía, `false` |
+| `brands`, `model_ids`, `vehicle_ids` | No | Se repite el campo para enviar varios. Una marca vale escrita de cualquier forma que se compare igual (`VEH-R006`) |
+
+Hay que enviar `is_general=true`, o alguna marca, modelo o coche (`DOC-R002`).
 
 **201**: el documento, privado.
 
@@ -118,7 +125,8 @@ Subir un documento. No recibe JSON, sino `multipart/form-data`.
 | 422 | `validation_error` | Un dato no es válido, sobra o falta | `fields`: el campo |
 | 422 | `validation_error` | El formulario no se puede leer o lleva más de un fichero | `fields`: `body` |
 | 422 | `validation_error` | El formato no se admite, lleva macros o está vacío | `fields`: `body.file` |
-| 422 | `validation_error` | La categoría, un modelo o un coche no existe | `fields`: el campo |
+| 422 | `validation_error` | La categoría, una marca, un modelo o un coche no existe | `fields`: el campo |
+| 422 | `validation_error` | No dice para qué coches sirve, o es general y lleva marcas o modelos | `fields`: `body.is_general` |
 | 507 | `storage_full` | No queda espacio | |
 
 - **Orden de las comprobaciones.** La sesión, el tamaño anunciado y el espacio se comprueban
@@ -142,8 +150,10 @@ Subir un documento. No recibe JSON, sino `multipart/form-data`.
 { "title": "Frenos: manual de taller", "description": null, "model_ids": [] }
 ```
 
-Admite `title`, `kind`, `category_id`, `description`, `model_ids` e `is_trashed`. Uno omitido no
-cambia. `model_ids` sustituye a la lista entera. `null` solo vacía `description`.
+Admite `title`, `kind`, `category_id`, `description`, `is_general`, `brands`, `model_ids` e
+`is_trashed`. Uno omitido no cambia. `brands` y `model_ids` sustituyen a la lista entera. `null` solo
+vacía `description`. Puede quedarse sin nada: lo impide la web, no la API (ver
+[`documents_spec.md`](documents_spec.md#para-qué-coches-sirve)).
 
 Con `"is_trashed": true` va a la papelera, y con `false` se recupera.
 
@@ -155,7 +165,8 @@ Con `"is_trashed": true` va a la papelera, y con `false` se recupera.
 | 404 | `not_found` | No lo ve | |
 | 409 | `conflict` | Se envía a la papelera uno compartido | `fields`: `body.is_trashed` |
 | 422 | `validation_error` | No se indica ningún cambio | `fields`: `body` |
-| 422 | `validation_error` | Un dato no es válido, o la categoría o un modelo no existe | `fields`: el campo |
+| 422 | `validation_error` | Un dato no es válido, o la categoría, una marca o un modelo no existe | `fields`: el campo |
+| 422 | `validation_error` | Queda general y con marcas o modelos | `fields`: `body.is_general` |
 
 ### `DELETE /api/v1/documents/{document_id}`
 
@@ -338,6 +349,12 @@ class AuthorNames(Protocol):
     def of(self, account_ids: Collection[str]) -> Mapping[str, str]: ...
 
 
+class VehicleBrands(Protocol):
+    """Las marcas que tienen algun modelo, vistas desde fuera de `vehicles` (VEH-R006)."""
+
+    def find(self, names: Collection[str]) -> Mapping[str, Brand]: ...  # Sin las que no existen
+
+
 class DocumentsStore(Protocol):
     """Todo dentro de una misma transaccion (DATA-R009)."""
 
@@ -347,6 +364,7 @@ class DocumentsStore(Protocol):
     search: DocumentSearch  # E8, como los dos siguientes
     category_names: CategoryNames
     vehicle_names: VehicleNames
+    brands: VehicleBrands
     branch: CategoryBranch
     authors: AuthorNames
     audit: AuditLog
@@ -371,8 +389,10 @@ DocumentsTransaction = Callable[[], AbstractContextManager[DocumentsStore]]
 | `save` | Al volver, el fichero está escrito en el disco aunque se vaya la luz. Si falla, no deja nada a medias. En un texto anota su codificación: Unicode (UTF-8 o UTF-16) o la antigua de Windows |
 | `without_metadata` | Solo para fotos. Copia lo que hace falta para verla igual (imagen, giro y color) sin volver a comprimirla, y deja fuera todo lo demás, también lo que el móvil pega detrás, como un vídeo. Con una foto dañada no falla |
 | `DocumentFiles.delete` | No falla si el fichero ya no estaba |
+| `VehicleBrands.find` | Por cada nombre que exista, un `Brand` con la marca como sale en la lista y en la forma de compararla (`VEH-R006`) |
 
-`CategoryBranch` lo cumple un adaptador de `taxonomy`, y `AuthorNames`, uno de `identity`.
+`CategoryBranch` lo cumple un adaptador de `taxonomy`; `AuthorNames`, uno de `identity`, y
+`VehicleBrands`, uno de `vehicles`.
 `container.py` los une (`ARCH-R002`, `ARCH-R005`). `EventPublisher` es de `shared/events.py`: quien
 atiende un evento escribe en esa misma transacción (`ARCH-R010`).
 
@@ -409,7 +429,10 @@ Dos documentos con el mismo contenido acaban usando un solo fichero (`DOC-R008`)
 | | `category_id` | TEXT | No | Clave ajena a `category`. Índice |
 | | `description` | TEXT | Sí | |
 | | `is_shared`, `is_trashed` | BOOLEAN | No | No pueden ser ciertos los dos |
+| | `is_general` | BOOLEAN | No | Sale en todos los coches (`DOC-R002`) |
 | | `created_at` | DATETIME | No | UTC |
+| `document_brand` | `document_id`, `brand_key` | TEXT | No | Clave primaria. Clave ajena a `document`. `brand_key`, la marca en la forma de compararla (`VEH-R006`) |
+| | `brand` | TEXT | No | Como estaba en la lista al elegirla |
 | `document_model` | `document_id`, `model_id` | TEXT | No | Clave primaria. Claves ajenas a `document` y a `vehicle_model` |
 | `document_vehicle` | `document_id`, `vehicle_id` | TEXT | No | Clave primaria. Clave ajena a `document` |
 | | `workshop_id` | TEXT | No | Clave ajena, junto con `vehicle_id`, a `vehicle_unit` |
@@ -426,6 +449,10 @@ Dos documentos con el mismo contenido acaban usando un solo fichero (`DOC-R008`)
 
 - La clave ajena doble de `document_vehicle` impide vincular un coche de otro taller, aunque el
   código fallara.
+- `document_brand` no tiene clave ajena: una marca no es una tabla, sino un dato de cada modelo. Si se
+  queda sin modelos, sus filas siguen.
+- La migración que añade `is_general` lo pone cierto en los documentos sin modelo ni coche de su
+  taller.
 - Sin fila en `document_settings`, el máximo es `MAX_UPLOAD_MB`.
 - Se reparte por `sha256` y no por fecha, como decía ADR-0003: basta para que ninguna carpeta
   acumule miles de ficheros.

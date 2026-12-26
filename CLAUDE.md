@@ -204,7 +204,7 @@ tabla de cola.
 | `VEH-R009` | Un coche puede tener una foto de portada, privada de su taller. La pone, la cambia y la quita cualquier cuenta del taller. |
 | `VEH-R010` | La foto de portada se guarda reducida, en proporción 4:3 y sin la ubicación ni los demás datos que le añade el móvil. No se conserva la original. |
 | `DOC-R001` | Todo documento tiene **categoría obligatoria**. No se admite "sin clasificar". |
-| `DOC-R002` | Un documento se vincula a cero o más modelos y a cero o más unidades. Un documento sin vínculo es documentación general válida. |
+| `DOC-R002` | Un documento dice para qué coches sirve: todos (general), o las marcas, los modelos y las unidades a los que se vincula. Se elige al subirlo. |
 | `DOC-R003` | La deduplicación es por `sha256`. Ante duplicado se avisa y se ofrece vincular, no duplicar. |
 | `DOC-R004` | Un documento es consultable y descargable desde que se sube, aunque su indexación esté pendiente. |
 | `DOC-R005` | Lo que sube una persona es **privado de su taller**. Compartirlo con la comunidad es una acción explícita, documento a documento y con confirmación (ADR-0014). |

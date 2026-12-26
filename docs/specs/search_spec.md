@@ -36,9 +36,9 @@ propietario el 2026-12-24.
 **En los documentos** se busca en dos pasos:
 
 1. **Por sus datos.** Es lo normal. Cada palabra tiene que estar en alguno de estos sitios: el
-   título, la descripción, el tipo, la categoría o las que tiene por encima, la marca, el nombre o el
-   código de motor de sus modelos y de los coches del taller a los que está vinculado, el alias de
-   esos coches y, si es del taller, el nombre original del fichero.
+   título, la descripción, el tipo, la categoría o las que tiene por encima, sus marcas, la marca, el
+   nombre o el código de motor de sus modelos y de los coches del taller a los que está vinculado, el
+   alias de esos coches y, si es del taller, el nombre original del fichero.
 2. **También dentro.** Se añade el texto de cada página y las anotaciones del taller. Lo pide la
    persona. Si el primer paso no encuentra nada, se le dice cuántos encontraría así.
 
@@ -55,11 +55,13 @@ Al elegir un coche salen, en este orden y cada uno con su etiqueta:
 | 1 | De este coche | Los vinculados al coche |
 | 2 | De su modelo | Los vinculados a su modelo exacto, con el mismo motor |
 | 3 | Mismo modelo, otro motor | Los vinculados a un modelo del mismo tipo, marca y nombre, con algún año en común |
-| 4 | General | Los que no están vinculados a ningún coche ni modelo |
+| 4 | General | Los generales, y los de su marca (`DOC-R002`) |
 
-Un documento sale una sola vez, con la primera etiqueta que le corresponda. Los grupos 3 y 4 los
-decidió el propietario el 2026-12-24. Al elegir un modelo en vez de un coche es igual, sin el
-grupo 1.
+Un documento sale una sola vez, con la primera etiqueta que le corresponda. Lo que no está en ningún
+grupo no sale, aunque se encuentra sin elegir coche. Los grupos 3 y 4 los decidió el propietario el
+2026-12-24, y el 4 lo cambió el 2026-12-26: hasta entonces era general todo lo que no tenía modelo
+ni coche. Al elegir un modelo en vez de un coche es igual, sin el grupo 1, y la marca es la del
+modelo.
 
 ## Quién puede hacer qué
 
@@ -81,7 +83,7 @@ El índice se vuelve a crear con una orden en el servidor, no desde la web.
 | `SEA-R005` | No cuentan las mayúsculas, las tildes ni los signos, y el singular y el plural son lo mismo. |
 | `SEA-R006` | Lo que se busca no se guarda, no aparece en los registros y no va en la dirección de la página. |
 | `SEA-R007` | Una anotación solo la encuentra el taller que la escribió, también si es de un documento compartido. |
-| `SEA-R008` | Al buscar para un coche salen los suyos, los de su modelo, los del mismo modelo con otro motor y los generales, en ese orden y con su etiqueta. |
+| `SEA-R008` | Al buscar para un coche salen los suyos, los de su modelo, los del mismo modelo con otro motor y los generales, con los de su marca, en ese orden y con su etiqueta. |
 | `SEA-R009` | Lo que está en la papelera no se encuentra. Un coche archivado sí, detrás de los demás. |
 | `SEA-R010` | El índice siempre coincide con lo guardado, y se puede volver a crear entero. |
 
@@ -156,8 +158,8 @@ Las notas cuentan porque ahí se apunta el bastidor de los coches antiguos (`VEH
   que ya estén en los datos.
 - **Foto o TXT.** No tienen páginas, así que no se dice ninguna.
 - **Word o Excel.** La página es la de su versión en PDF, que es la que se ve.
-- **Documento compartido que solo está vinculado a coches de otro taller.** Sale como general. Quien lo
-  ve no sabe que tiene esos vínculos, y dejarlo fuera lo revelaría (`WKS-R004`).
+- **Documento compartido que solo está vinculado a coches de otro taller.** No sale en ningún coche de
+  los demás. No revela nada: para ellos es igual que uno sin nada, que tampoco sale (`WKS-R004`).
 - **Coche elegido que no existe o es de otro taller.** No sale nada (`WKS-R004`).
 - **Filtro por año.** Solo salen documentos vinculados a algún modelo que se fabricaba ese año.
 

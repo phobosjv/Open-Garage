@@ -171,8 +171,10 @@ Es lo que se acordó en [`vehicles`](vehicles_spec.md):
   nombre, sin guiones ni extensión. Si es el que pone la cámara, WhatsApp o una captura de pantalla,
   como «IMG_2041», se deja vacío.
 - **Qué es** y **de qué trata** son obligatorios. En una foto, lo primero ya viene como «Foto».
-- **Para qué coche** admite varios coches y modelos, o ninguno. Son dos botones: «Añadir coche» y
-  «Añadir modelo». Desde la ficha de un coche, ese ya viene elegido.
+- **Para qué coches sirve** es obligatorio (`DOC-R002`). Se marca «Todos los coches», o se añaden
+  marcas, modelos y coches con tres botones: «Añadir marca», «Añadir modelo» y «Añadir coche». Al
+  marcar «Todos los coches» se quitan las marcas y los modelos. Desde la ficha de un coche, ese ya
+  viene elegido.
 - La descripción se escribe después, al corregir: así, subir uno es rápido.
 - Avisa antes de enviar si el fichero es demasiado grande o de un tipo que no se admite.
 - Se puede elegir otro fichero sin perder lo demás. Lo que se propuso para el anterior cambia, y lo que
@@ -188,8 +190,9 @@ Es lo que se acordó en [`vehicles`](vehicles_spec.md):
 - **Abrir** lleva al visor. **Descargar** baja el original. Word y Excel se abren en su versión en PDF, y
   mientras no exista solo se pueden descargar. Un TXT lo muestra el navegador, en otra pestaña.
 - Dice cómo va la preparación, y se actualiza sola hasta que termina. Los textos están más abajo.
-- Se corrigen el título, el tipo, la categoría, la descripción, los coches y los modelos. En uno
-  compartido por otro taller, solo los coches propios, y el botón se llama «Elegir mis coches».
+- Se corrigen el título, el tipo, la categoría, la descripción y para qué coches sirve, que al
+  cambiarlo no se puede dejar sin nada. En uno compartido por otro taller, solo los coches propios, y
+  el botón se llama «Elegir mis coches».
 - Al corregir uno compartido se recuerda que lo ven todos los talleres (`DATA-R013`).
 - En «Más opciones» están compartirlo y enviarlo a la papelera, si es del taller.
 - Si está en la papelera, lo dice, y se puede hacer lo mismo que desde ella.

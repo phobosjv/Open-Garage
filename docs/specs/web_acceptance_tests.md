@@ -206,6 +206,15 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Entonces** el manual se abre en otra pestaña, y la web sigue donde estaba.
 - **Y** llega entero aunque tarde más de 5 segundos.
 
+### AC-032 — Para qué coches sirve
+- **Dado** un documento nuevo, sin elegir para qué coches sirve
+- **Cuando** se envía
+- **Entonces** no se sube, y el formulario pide elegirlo.
+- **Cuando** se añaden una marca y un modelo, y después se marca «Todos los coches»
+- **Entonces** se quitan los dos.
+- **Cuando** se desmarca, se añade una marca y se envía
+- **Entonces** su ficha dice esa marca.
+
 ## Casos límite
 
 ### AC-101 — Listas largas
@@ -551,6 +560,7 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 | `WEB-R010` | AC-306 |
 | `CUS-R001` a `CUS-R006` | AC-028, AC-029, AC-122 |
 | `DATA-R013` | AC-006, AC-024 |
+| `DOC-R002` | AC-032 |
 | `DOC-R003` y `DOC-R008` | AC-106 |
 | `DOC-R004` | AC-015, AC-016 |
 | `DOC-R005` y `DOC-R010` | AC-024, AC-124, AC-125 |

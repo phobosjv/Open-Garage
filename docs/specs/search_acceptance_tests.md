@@ -78,6 +78,13 @@ Todos los documentos, coches y clientes de prueba son inventados.
 - **Cuando** se ejecuta la orden
 - **Entonces** las mismas búsquedas dan lo mismo que antes de vaciarlo.
 
+### AC-013 — Generales y de su marca
+- **Dado** un Suzuki, y cuatro documentos: general, de la marca Suzuki, de la marca Mercedes y sin nada
+- **Cuando** se busca eligiendo ese coche
+- **Entonces** salen los dos primeros, con `fit` `general`, y no los otros dos.
+- **Y** sin elegir coche salen los cuatro, y buscando «suzuki», el de esa marca.
+- **Y** compartidos, otro taller que elige un Mercedes suyo ve el general y el de Mercedes.
+
 ## Casos límite
 
 ### AC-101 — Cómo cuentan las palabras
@@ -185,7 +192,8 @@ Todos los documentos, coches y clientes de prueba son inventados.
 ### AC-203 — Vínculos que no se ven
 - **Dado** un documento compartido que solo está vinculado a un coche de su taller
 - **Cuando** otro taller elige un coche suyo
-- **Entonces** le sale como `general`.
+- **Entonces** no le sale, igual que uno sin nada.
+- **Y** sin elegir coche, lo encuentra.
 
 ### AC-204 — Coche o modelo que no sirve
 - **Dado** un coche de otro taller, y otro que no existe
@@ -257,7 +265,7 @@ Todos los documentos, coches y clientes de prueba son inventados.
 | `SEA-R005` | AC-101, AC-102, AC-103 |
 | `SEA-R006` | AC-205, AC-207, AC-209 |
 | `SEA-R007` | AC-006, AC-201, AC-202, AC-209 |
-| `SEA-R008` | AC-007, AC-112, AC-113, AC-203 |
+| `SEA-R008` | AC-007, AC-013, AC-112, AC-113, AC-203 |
 | `SEA-R009` | AC-109, AC-114 |
 | `SEA-R010` | AC-011, AC-012, AC-108, AC-110, AC-111, AC-208 |
 | `API-R003` | AC-205 |

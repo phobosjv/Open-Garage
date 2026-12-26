@@ -85,10 +85,11 @@ Salvo que se diga otra cosa, quien actúa es un `user`, y existe el modelo «SEA
 - **Entonces** responde 204, y todos quedan vinculados al nuevo, una sola vez, y conservan lo demás.
 
 ### AC-014 — Eliminar un coche con documentos
-- **Dado** un coche archivado con cinco documentos: uno privado solo suyo, otro también de otro
-  coche, otro también de un modelo, uno compartido por el taller y uno compartido por otro
+- **Dado** un coche archivado con siete documentos: uno privado solo suyo, otro también de otro
+  coche, otro también de un modelo, otro general, otro de una marca, uno compartido por el taller y
+  uno compartido por otro
 - **Cuando** el `owner` elimina el coche
-- **Entonces** el primero pasa a la papelera, con sus anotaciones. Los otros cuatro siguen donde
+- **Entonces** el primero pasa a la papelera, con sus anotaciones. Los otros seis siguen donde
   estaban, sin ese coche.
 - **Y** el primero se puede recuperar, y queda sin coche.
 

@@ -12,8 +12,8 @@ prueba en [`taxonomy_acceptance_tests.md`](taxonomy_acceptance_tests.md) y
 
 ### AC-001 — Subir un documento
 - **Dado** una cuenta de cualquier rol
-- **Cuando** sube un PDF con título, tipo y categoría
-- **Entonces** responde 201, privado, sin descripción y sin vínculos.
+- **Cuando** sube un PDF con título, tipo y categoría, para todos los coches
+- **Entonces** responde 201, privado, general, sin descripción y sin vínculos.
 - **Y** aparece el primero en la lista de su taller, y el fichero está en el disco.
 
 ### AC-002 — Documento completo
@@ -108,6 +108,13 @@ prueba en [`taxonomy_acceptance_tests.md`](taxonomy_acceptance_tests.md) y
 - **Dado** un documento compartido por otro taller
 - **Cuando** el `admin` cambia su título, su categoría y sus modelos
 - **Entonces** responde 200 y lo ven todos.
+
+### AC-018 — Para una marca
+- **Dado** una marca con modelos
+- **Cuando** se sube un documento solo para esa marca, escrita en minúsculas y sin tildes
+- **Entonces** responde 201, no general, con la marca como sale en la lista.
+- **Y** al corregirlo como general sin quitarla responde 422 en `body.is_general`, y quitándola queda
+  general.
 
 ## Casos límite
 
@@ -216,6 +223,17 @@ prueba en [`taxonomy_acceptance_tests.md`](taxonomy_acceptance_tests.md) y
 - **Y** lo mismo con `own=true` y con `shared=true`.
 - **Y** una categoría sin documentos no aparece.
 
+### AC-120 — Los documentos que ya había
+- **Dado**, antes de la migración, un documento sin vínculos, otro con solo un coche de su taller,
+  otro con un modelo, y uno compartido sin vínculos de su taller pero vinculado a un coche de otro
+- **Cuando** se migra
+- **Entonces** el primero y el último quedan generales, y los otros dos no.
+
+### AC-121 — Corregirlo hasta dejarlo sin nada
+- **Dado** un documento general
+- **Cuando** se corrige con `is_general` falso, sin marcas ni modelos
+- **Entonces** responde 200, y no es general ni tiene vínculos.
+
 ## Casos de error
 
 ### AC-201 — Rol insuficiente
@@ -257,7 +275,7 @@ prueba en [`taxonomy_acceptance_tests.md`](taxonomy_acceptance_tests.md) y
 ### AC-207 — Datos no válidos
 - **Dado** un documento nuevo o uno que se corrige
 - **Cuando** falta el título, la categoría o el tipo, un dato es demasiado largo, el tipo no existe,
-  hay más de 50 modelos, o no existe la categoría o un modelo
+  hay más de 20 marcas o de 50 modelos, o no existe la categoría, una marca o un modelo
 - **Entonces** responde 422, nombra el campo, no repite lo escrito, no cambia nada y no queda ningún
   fichero en el disco.
 
@@ -313,6 +331,12 @@ prueba en [`taxonomy_acceptance_tests.md`](taxonomy_acceptance_tests.md) y
 - **Cuando** se abre
 - **Entonces** llega como texto, con las cabeceras que impiden ejecutarlo.
 
+### AC-219 — Sin decir para qué coches sirve
+- **Cuando** se sube un documento que no es general ni tiene marcas, modelos o coches, u otro general
+  y con una marca
+- **Entonces** responde 422 en `body.is_general`, no cambia nada y no queda ningún fichero en el
+  disco.
+
 ## Degradación
 
 ### AC-218 — La cuenta no revela lo ajeno
@@ -345,7 +369,7 @@ prueba en [`taxonomy_acceptance_tests.md`](taxonomy_acceptance_tests.md) y
 | Regla | Criterios |
 |---|---|
 | `DOC-R001` | AC-001, AC-207 |
-| `DOC-R002` | AC-001, AC-002, AC-006, AC-007, AC-116 |
+| `DOC-R002` | AC-001, AC-002, AC-006, AC-007, AC-018, AC-116, AC-120, AC-121, AC-207, AC-219 |
 | `DOC-R003` | AC-101, AC-102, AC-105 |
 | `DOC-R004` | AC-004, AC-005, AC-302 |
 | `DOC-R005` | AC-001, AC-008 |
