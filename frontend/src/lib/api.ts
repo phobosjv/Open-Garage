@@ -56,6 +56,16 @@ export function isNotFound(cause: unknown): boolean {
   return toApiError(cause).code === 'not_found'
 }
 
+/** Lo que se pide o se elimina, o `null` si no existe: alguien puede haberse adelantado. */
+export async function ifExists<T>(pending: Promise<T>): Promise<T | null> {
+  try {
+    return await pending
+  } catch (cause) {
+    if (!isNotFound(cause)) throw cause
+    return null
+  }
+}
+
 const NO_CONNECTION =
   'No hay conexión con el servidor. Comprueba que estás en la red del taller o que Tailscale ' +
   'está activado.'

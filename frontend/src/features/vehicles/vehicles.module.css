@@ -46,3 +46,13 @@
   border-radius: 0.75rem;
   background: var(--mono-suave);
 }
+
+.customer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
+.long {
+  overflow-wrap: anywhere;
+}

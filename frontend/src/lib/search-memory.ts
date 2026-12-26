@@ -2,7 +2,8 @@ import { createContext, useContext, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import type { Category } from './categories'
-import { NOTHING, wordsIn, type Criteria, type Customer, type DocumentPage } from './search'
+import type { Customer } from './customers'
+import { NOTHING, wordsIn, type Criteria, type DocumentPage } from './search'
 import type { Memory } from './use-load'
 import type { Page } from './use-pages'
 import type { Vehicle } from './vehicles'
@@ -72,6 +73,16 @@ export function useForgetDocuments(): () => void {
   const memory = useSearchMemory()
   return () => {
     for (const { documents } of memory.values()) delete documents.data
+  }
+}
+
+/** Lo mismo con los tres grupos, para cuando cambia un cliente o desaparece un coche. */
+export function useForgetResults(): () => void {
+  const memory = useSearchMemory()
+  return () => {
+    for (const { vehicles, customers, documents } of memory.values()) {
+      for (const group of [vehicles, customers, documents]) delete group.data
+    }
   }
 }
 

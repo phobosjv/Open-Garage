@@ -278,7 +278,8 @@ Solo le sale al responsable, en «Más opciones» de la ficha de un documento de
 
 - La lista, por orden alfabético, con «Ver más», un botón para llamar y «Añadir cliente». Para buscar uno
   está la caja de siempre.
-- **La ficha** muestra el nombre, el teléfono, las notas y sus coches, con los archivados al final.
+- **La ficha** muestra el nombre, el teléfono, las notas y sus coches, con los archivados al final. De
+  quién es un coche se dice al corregir los datos del coche.
 - **El formulario** pide el nombre o alias. El teléfono y las notas son opcionales, y no hay más campos
   (`CUS-R001`).
 - **Borrar** sale solo al responsable. Pregunta antes, y enseña qué coches se quedarán sin cliente y qué

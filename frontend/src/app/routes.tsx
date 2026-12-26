@@ -6,6 +6,9 @@ import { AdminPage } from '../features/admin/AdminPage'
 import { NewWorkshopPage } from '../features/admin/NewWorkshopPage'
 import { WorkshopPage } from '../features/admin/WorkshopPage'
 import { WorkshopsPage } from '../features/admin/WorkshopsPage'
+import { EditCustomerPage, NewCustomerPage } from '../features/customers/CustomerFormPages'
+import { CustomerPage } from '../features/customers/CustomerPage'
+import { CustomersPage } from '../features/customers/CustomersPage'
 import { DocumentPage } from '../features/documents/DocumentPage'
 import { EditDocumentPage } from '../features/documents/EditDocumentPage'
 import { TrashPage } from '../features/documents/TrashPage'
@@ -48,6 +51,10 @@ export const routes: RouteObject[] = [
           { path: '/coches/:id', element: <VehiclePage /> },
           { path: '/coches/:id/editar', element: <EditVehiclePage /> },
           { path: '/coches/:id/foto', element: <PhotoPage /> },
+          { path: '/clientes', element: <CustomersPage /> },
+          { path: '/clientes/nuevo', element: <NewCustomerPage /> },
+          { path: '/clientes/:id', element: <CustomerPage /> },
+          { path: '/clientes/:id/editar', element: <EditCustomerPage /> },
           { path: '/documentos/subir', element: <UploadPage /> },
           { path: '/documentos/:id', element: <DocumentPage /> },
           { path: '/documentos/:id/editar', element: <EditDocumentPage /> },

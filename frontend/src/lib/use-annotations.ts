@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 
 import { annotationsApi, withAnnotation, withoutAnnotation, type Annotation } from './annotations'
-import { isNotFound } from './api'
+import { ifExists, isNotFound } from './api'
 import { numberOrNull, textOf } from './form-values'
 import { usePages, type Page } from './use-pages'
 
@@ -54,12 +54,8 @@ export function useAnnotations(documentId: string) {
   }
 
   const remove = async (id: string) => {
-    try {
-      await annotationsApi.remove(documentId, id)
-    } catch (cause) {
-      // Alguien se ha adelantado: ya está como se quería.
-      if (!isNotFound(cause)) throw cause
-    }
+    // Si alguien se ha adelantado, ya está como se quería.
+    await ifExists(annotationsApi.remove(documentId, id))
     update((page) => withoutAnnotation(page, id))
   }
   return { loaded, more, writing, setWriting, save, remove }

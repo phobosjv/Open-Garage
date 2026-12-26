@@ -83,7 +83,11 @@ test('inicio en un ordenador', async ({ browser, workshop, baseURL }) => {
 test('la ficha de un coche', async ({ page, workshop }) => {
   await page.goto(`/coches/${workshop.carId}`)
   await expect(page.getByText('Cambio de la correa')).toBeVisible()
-  await shoot(page, 'coche', [button(page, 'Más opciones'), page.getByRole('searchbox')])
+  await shoot(page, 'coche', [
+    button(page, 'Más opciones'),
+    link(page, 'Llamar a Paco, el del bar'),
+    page.getByRole('searchbox'),
+  ])
 })
 
 test('añadir un coche', async ({ page }) => {
@@ -96,6 +100,24 @@ test('añadir un coche', async ({ page }) => {
   await picker.getByRole('searchbox').press('Enter')
   await expect(picker.getByRole('listitem').first()).toBeVisible()
   await shoot(page, 'modelo', [picker.getByRole('searchbox'), picker.getByRole('listitem').first()])
+})
+
+test('el cliente de un coche', async ({ page, workshop }) => {
+  await page.goto('/coches/nuevo')
+  await button(page, 'Elige de quién es').click()
+  const picker = page.getByRole('dialog')
+  await expect(picker.getByRole('listitem').first()).toBeVisible()
+  await shoot(page, 'cliente-elegir', [
+    button(picker, 'No está: crear cliente'),
+    button(picker, 'Paco, el del bar'),
+  ])
+  await page.goto(`/clientes/${workshop.customerId}`)
+  await expect(link(page, 'Ibiza rojo')).toBeVisible()
+  await shoot(page, 'cliente', [
+    link(page, 'Corregir datos'),
+    link(page, 'Llamar a Paco, el del bar'),
+    link(page, 'Ibiza rojo'),
+  ])
 })
 
 test('la foto de un coche', async ({ page, browser, workshop }) => {

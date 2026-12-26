@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { Button } from '../../components/Button'
 import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { ErrorNotice } from '../../components/ErrorNotice'
-import { isNotFound } from '../../lib/api'
+import { ifExists } from '../../lib/api'
 import type { DocumentResponse } from '../../lib/api-types'
 import { documentsApi } from '../../lib/documents'
 import { useForgetDocuments } from '../../lib/search-memory'
@@ -71,12 +71,8 @@ interface DeleteForeverProps {
 
 function DeleteForever({ document: { id, title }, onClose, onDeleted }: DeleteForeverProps) {
   const remove = async () => {
-    try {
-      await documentsApi.remove(id)
-    } catch (cause) {
-      // Alguien se ha adelantado: ya está como se quería.
-      if (!isNotFound(cause)) throw cause
-    }
+    // Si alguien se ha adelantado, ya está como se quería.
+    await ifExists(documentsApi.remove(id))
     onDeleted()
   }
   return (

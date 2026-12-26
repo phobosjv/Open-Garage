@@ -1,22 +1,17 @@
 import { request } from './api'
 import type {
-  CustomerResponse,
   DocumentKind,
   DocumentSearchRequest,
   DocumentSearchResponse,
   FoundDocumentResponse,
   MatchResponse,
 } from './api-types'
+import type { Customer } from './customers'
 import { documentPath } from './documents'
 import type { Page } from './use-pages'
 import type { Vehicle } from './vehicles'
 
-export type Customer = CustomerResponse
-
-/** «600 000 000»: la API lo da todo junto. Los de fuera de España se dejan como están. */
-export function phoneText(phone: string): string {
-  return phone.replace(/^(\+34)?(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3 $4').trim()
-}
+export { phoneText } from './customers'
 
 /** Con el identificador también fuera, que es donde lo espera `usePages`. */
 export interface FoundDocument extends FoundDocumentResponse {

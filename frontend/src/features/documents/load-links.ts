@@ -1,4 +1,4 @@
-import { isNotFound } from '../../lib/api'
+import { ifExists } from '../../lib/api'
 import type { DocumentResponse } from '../../lib/api-types'
 import { modelsApi, vehiclesApi } from '../../lib/vehicles'
 import type { Links } from './document-draft'
@@ -12,16 +12,6 @@ export async function loadLinks(document: Linked, signal?: AbortSignal): Promise
     Promise.all(document.model_ids.map((id) => ifExists(modelsApi.get(id)))),
   ])
   return { vehicles: vehicles.filter(isFound), models: models.filter(isFound) }
-}
-
-/** Alguien puede haberlo eliminado entre medias. */
-async function ifExists<T>(pending: Promise<T>): Promise<T | null> {
-  try {
-    return await pending
-  } catch (cause) {
-    if (!isNotFound(cause)) throw cause
-    return null
-  }
 }
 
 function isFound<T>(item: T | null): item is T {

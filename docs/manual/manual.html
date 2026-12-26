@@ -43,8 +43,8 @@
       <h2>Tu taller es solo tuyo</h2>
       <p>
         Cada cuenta pertenece a un taller. Lo que se guarda en él, sean coches,
-        documentos o anotaciones, solo lo ven las personas de ese taller. Los
-        demás no saben ni que existe.
+        clientes, documentos o anotaciones, solo lo ven las personas de ese
+        taller. Los demás no saben ni que existe.
       </p>
       <p>
         La excepción son los documentos que alguien decide <b>compartir</b>.
@@ -72,9 +72,7 @@
             <td>Sí</td>
           </tr>
           <tr>
-            <th scope="row">
-              Añadir coches y documentos, y corregir sus datos
-            </th>
+            <th scope="row">Añadir y corregir coches, clientes y documentos</th>
             <td>Sí</td>
             <td>Sí</td>
           </tr>
@@ -101,7 +99,9 @@
             <td>Sí</td>
           </tr>
           <tr>
-            <th scope="row">Eliminar un documento para siempre</th>
+            <th scope="row">
+              Borrar para siempre coches, clientes y documentos
+            </th>
             <td>No</td>
             <td>Sí</td>
           </tr>
@@ -193,11 +193,12 @@
           </p>
           <ol class="pasos">
             <li>
-              El menú: tus coches, explorar, la papelera, este manual, cambiar
-              la contraseña y salir. A la persona responsable le salen también
-              las cuentas del taller. Arriba dice con qué cuenta has entrado.
+              El menú: tus coches, tus clientes, explorar, la papelera, este
+              manual, tu contraseña y salir. A la persona responsable le salen
+              también las cuentas del taller. Arriba dice con qué cuenta has
+              entrado.
             </li>
-            <li>La caja para buscar documentos y coches.</li>
+            <li>Busca documentos, coches y clientes.</li>
             <li>Todos los documentos, ordenados por de qué tratan.</li>
             <li>
               Tus coches. Un toque abre la ficha de cada uno. «Todos» enseña la
@@ -227,7 +228,7 @@
     </section>
 
     <section class="capitulo c4" id="coches">
-      <h1>Tus coches</h1>
+      <h1>Tus coches y tus clientes</h1>
       <div class="tarea">
         <div>
           <h2>Añadir un coche</h2>
@@ -242,8 +243,8 @@
             <li>El <b>modelo</b>, que se elige de una lista.</li>
           </ol>
           <p>
-            La matrícula, el VIN, el año, los kilómetros, el color y las notas
-            son opcionales. Se pueden poner más tarde.
+            La matrícula, de quién es, el VIN, el año, los kilómetros, el color
+            y las notas son opcionales. Se pueden poner más tarde.
           </p>
         </div>
         <img
@@ -286,6 +287,7 @@
               Más opciones: corregir los datos, cambiar o quitar la foto, y
               archivarlo.
             </li>
+            <li>De quién es, con un botón para llamar.</li>
             <li>Busca solo entre los documentos que sirven para este coche.</li>
           </ol>
           <p>Debajo salen sus documentos, en grupos:</p>
@@ -325,12 +327,67 @@
         />
       </div>
 
-      <h2>Archivar un coche</h2>
+      <div class="tarea">
+        <div>
+          <h2>Decir de quién es</h2>
+          <p>
+            Al añadir un coche, o al corregir sus datos, toca <i>Cliente</i>.
+          </p>
+          <ol class="pasos">
+            <li>
+              Si no lo tienes apuntado, créalo ahí mismo. Solo hace falta un
+              nombre o un alias; el teléfono y las notas son opcionales.
+            </li>
+            <li>Si ya está, tócalo en la lista.</li>
+          </ol>
+          <p>Guarda después los datos del coche.</p>
+        </div>
+        <img
+          src="generado/capturas/cliente-elegir.png"
+          alt="La ventana para elegir el cliente de un coche"
+          class="alta-6"
+        />
+      </div>
+
+      <div class="tarea">
+        <div>
+          <h2>Tus clientes</h2>
+          <p>
+            Están todos en <i>Menú</i>, <i>Tus clientes</i>, por orden
+            alfabético. También salen al buscar. En la ficha de cada uno:
+          </p>
+          <ol class="pasos">
+            <li>Corriges su nombre, su teléfono y sus notas.</li>
+            <li>Le llamas.</li>
+            <li>Ves sus coches, con los archivados al final.</li>
+          </ol>
+          <p>
+            Solo los ve tu taller. Apunta lo justo: ni direcciones ni números de
+            DNI.
+          </p>
+          <p>
+            Si eres responsable, <i>Borrar cliente</i> lo elimina para siempre.
+            Sus coches se quedan en el taller, sin cliente.
+          </p>
+        </div>
+        <img
+          src="generado/capturas/cliente.png"
+          alt="La ficha de un cliente, con dos coches"
+          class="alta-7"
+        />
+      </div>
+
+      <h2>Archivar un coche, o eliminarlo</h2>
       <p>
         Si ya no lo tienes, archívalo en <i>Más opciones</i>. Deja de salir con
         los demás y conserva sus datos, su foto y sus documentos. Está en
         <i>Tus coches</i>, <i>Archivados</i>, y desde su ficha se recupera
         cuando quieras.
+      </p>
+      <p>
+        Una vez archivado, la persona responsable puede también eliminarlo para
+        siempre. Se pierden sus datos y su foto, y los documentos de tu taller
+        que solo eran suyos van a la papelera.
       </p>
     </section>
 
@@ -838,8 +895,6 @@
         hacer desde la aplicación:
       </p>
       <ul>
-        <li><b>Clientes:</b> apuntar de quién es cada coche y su teléfono.</li>
-        <li><b>Eliminar para siempre un coche</b> archivado.</li>
         <li><b>Códigos de avería</b> (OBD2), con su significado.</li>
         <li>
           <b>Usarla sin conexión</b> con el servidor, instalada en el móvil.

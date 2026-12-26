@@ -85,55 +85,6 @@
   }
 }
 
-.customers {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
-  border-radius: 0.75rem;
-  list-style: none;
-}
-
-.customers li {
-  display: flex;
-  gap: 0.75rem;
-  align-items: center;
-  padding: 0.5rem 0.5rem 0.5rem 0.875rem;
-  background: var(--papel);
-}
-
-.customers li:focus-visible {
-  outline-offset: -3px;
-}
-
-.customers li > div {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.name {
-  font: 600 1.1875rem/1.25 var(--letra-titulos);
-}
-
-.small {
-  color: var(--gris);
-  font-size: 0.9375rem;
-}
-
-.call {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 3rem;
-  height: 3rem;
-  border-radius: 0.75rem;
-  background: var(--mono-suave);
-  color: var(--mono);
-}
-
 .notice {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

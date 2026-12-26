@@ -49,15 +49,18 @@ const GENERAL: readonly (readonly [title: string, kind: string, category: string
   ['Cambio de pastillas', 'guide', 'Discos y pastillas'],
 ]
 
-/** Tres coches, uno sin foto, y sus documentos. Devuelve lo que necesitan las capturas. */
+/** Tres coches, uno sin foto, sus clientes y sus documentos. Devuelve lo que necesitan las capturas. */
 export async function fillWorkshop(own: APIRequestContext, browser: Browser) {
   const golf = await findModel(own, 'volkswagen golf iii')
   await addVehicle(own, 'Golf gris', { model_id: golf.id })
+  const paco = await addCustomer(own, 'Paco, el del bar', 'Mejor por la tarde.')
+  await addCustomer(own, 'Olga')
+  await addCustomer(own, 'Rosa, la de la Vespa')
   const kangoo = await findModel(own, 'renault kangoo i')
-  const van = await addVehicle(own, 'Kangoo blanca', { model_id: kangoo.id })
+  const van = await addVehicle(own, 'Kangoo blanca', { model_id: kangoo.id, customer_id: paco })
   const ibiza = await findModel(own, 'seat ibiza ii')
-  const data = { model_id: ibiza.id, plate: '0000 AAA', year: 1999, mileage_km: 187500 }
-  const car = await addVehicle(own, 'Ibiza rojo', { ...data, color: 'Rojo' })
+  const data = { model_id: ibiza.id, customer_id: paco, plate: '0000 AAA', mileage_km: 187500 }
+  const car = await addVehicle(own, 'Ibiza rojo', data)
   await putPhoto(own, van.id, await drawCar(browser, { color: '#f3f5f6', shape: 'van' }))
   await putPhoto(own, car.id, await drawCar(browser, { color: '#c0342b', shape: 'hatchback' }))
 
@@ -81,7 +84,12 @@ export async function fillWorkshop(own: APIRequestContext, browser: Browser) {
   await waitUntilRead(own, guide.id)
   const note = { text: 'La tuerca del tensor estaba muy dura. Usar la llave larga.', page: 3 }
   await succeed(own.post(`/api/v1/documents/${guide.id}/annotations`, { data: note }))
-  return { carId: car.id, noPhotoAlias: 'Golf gris', guideId: guide.id }
+  return { carId: car.id, customerId: paco, noPhotoAlias: 'Golf gris', guideId: guide.id }
+}
+
+async function addCustomer(own: APIRequestContext, name: string, notes?: string): Promise<string> {
+  const data = { name, notes, phone: '600 000 000' }
+  return (await (await succeed(own.post('/api/v1/customers', { data }))).json()).id
 }
 
 async function putPhoto(own: APIRequestContext, id: string, { buffer, mimeType }: DrawnPhoto) {

@@ -25,7 +25,7 @@ bloque de respuesta obligatorio previo. Ver `CLAUDE.md`, sección 10.
 | E6 | [jobs](jobs_spec.md) (cola de trabajos) | implementado |
 | E7 | [ingestion](ingestion_spec.md) (texto, OCR, y Word y Excel en PDF) | implementado |
 | E8 | [search](search_spec.md) (búsqueda) y [web](web_spec.md) (primeras pantallas) | implementado |
-| E9 | [web](web_spec.md) (visor, exploración y las demás pantallas del taller) | especificado |
+| E9 | [web](web_spec.md) (visor, exploración y las demás pantallas del taller) | implementado |
 | E10 | obd | pendiente |
 | E11 | [admin](admin_spec.md) (pantallas de administración) y ops (copias, estado) | en curso: hecha la parte 1, con los talleres, sus cuentas y el manual de administración |
 | E12 | pwa | pendiente |

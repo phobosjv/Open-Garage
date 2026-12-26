@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
 
 import { Button, IconButton } from '../../components/Button'
+import { CustomerRows } from '../../components/CustomerRows'
 import { DocumentList } from '../../components/DocumentList'
 import { ErrorNotice } from '../../components/ErrorNotice'
 import { Growing, type More } from '../../components/Growing'
-import { Icon } from '../../components/Icon'
 import { Loaded } from '../../components/Loaded'
 import { VehicleRows } from '../../components/VehicleRow'
 import { categoryPath, type Category } from '../../lib/categories'
@@ -13,9 +13,7 @@ import {
   asksForDocuments,
   asksForWorkshop,
   hasFilter,
-  phoneText,
   type Criteria,
-  type Customer,
   type DocumentPage,
 } from '../../lib/search'
 import type { Load } from '../../lib/use-load'
@@ -126,26 +124,6 @@ function WorkshopGroup<T>({ names, loaded, more, children }: WorkshopGroupProps<
         {children(items)}
       </Growing>
     </section>
-  )
-}
-
-function CustomerRows({ customers }: { customers: readonly Customer[] }) {
-  return (
-    <ul role="list" className={styles.customers}>
-      {customers.map(({ id, name, phone }) => (
-        <li key={id}>
-          <div>
-            <p className={styles.name}>{name}</p>
-            {phone !== null && <p className={styles.small}>{phoneText(phone)}</p>}
-          </div>
-          {phone !== null && (
-            <a className={styles.call} href={`tel:${phone}`} aria-label={`Llamar a ${name}`}>
-              <Icon name="phone" />
-            </a>
-          )}
-        </li>
-      ))}
-    </ul>
   )
 }
 

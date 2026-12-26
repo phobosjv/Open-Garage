@@ -64,3 +64,9 @@ export function useOwnAccount(): Session['account'] | null {
 export function useRole(): Role | null {
   return useOwnAccount()?.role ?? null
 }
+
+/** Si lleva su taller: puede hacer en él lo que no tiene vuelta atrás. */
+export function useIsManager(): boolean {
+  const role = useRole()
+  return role === 'owner' || role === 'admin'
+}

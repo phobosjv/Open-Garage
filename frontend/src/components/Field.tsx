@@ -176,7 +176,11 @@ export function PickField(props: PickFieldProps) {
         aria-describedby={control['aria-describedby']}
         aria-labelledby={`${control.id}-label ${control.id}`}
         aria-haspopup="dialog"
-        onClick={onPick}
+        onClick={(event) => {
+          // Safari no da el foco a un botón al tocarlo, y la ventana lo devuelve a quien lo tenía.
+          event.currentTarget.focus()
+          onPick()
+        }}
       >
         {value ?? <span className={styles.placeholder}>{placeholder}</span>}
       </button>

@@ -1,0 +1,69 @@
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  border-radius: 0.75rem;
+  list-style: none;
+}
+
+.list > li {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  padding-right: 0.5rem;
+  background: var(--papel);
+}
+
+/* La lista recorta sus esquinas: por fuera, el recuadro no se vería entero. */
+.list > li:focus-visible,
+.main:focus-visible {
+  outline-offset: -3px;
+}
+
+/* Llena su línea, para que se pueda tocar en cualquier sitio. */
+.main {
+  flex: 1;
+  align-self: stretch;
+  align-content: center;
+  min-width: 0;
+  min-height: 4rem;
+  padding: 0.5rem 0 0.5rem 0.875rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  overflow-wrap: anywhere;
+  text-align: left;
+  text-decoration: none;
+}
+
+.name,
+.small {
+  display: block;
+}
+
+.name {
+  font: 600 1.1875rem/1.25 var(--letra-titulos);
+}
+
+.main:hover .name {
+  text-decoration: underline;
+}
+
+.small {
+  color: var(--gris);
+  font-size: 0.9375rem;
+}
+
+.call {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 0.75rem;
+  background: var(--mono-suave);
+  color: var(--mono);
+}

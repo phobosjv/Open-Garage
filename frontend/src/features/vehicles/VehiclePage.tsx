@@ -10,9 +10,12 @@ import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
 import { UploadLink } from '../../components/UploadLink'
 import { AddPhoto, VehiclePhoto } from '../../components/VehicleCard'
+import { useIsManager } from '../../lib/session'
 import { useLoad } from '../../lib/use-load'
 import { useSending } from '../../lib/use-sending'
 import { engineText, modelTitle, vehiclesApi, type Vehicle } from '../../lib/vehicles'
+import { DeleteVehicle } from './DeleteVehicle'
+import { VehicleCustomer } from './VehicleCustomer'
 import { VehicleDocuments } from './VehicleDocuments'
 import styles from './vehicles.module.css'
 
@@ -35,7 +38,7 @@ interface VehicleSheetProps {
 }
 
 function VehicleSheet({ vehicle, onChange }: VehicleSheetProps) {
-  const { id } = vehicle
+  const { id, customer_id } = vehicle
   const [justDone, setJustDone] = useState(false)
   const { isSending, error, send } = useSending()
   const setArchived = (is_archived: boolean) =>
@@ -56,20 +59,14 @@ function VehicleSheet({ vehicle, onChange }: VehicleSheetProps) {
       hero={(heading) => <Hero vehicle={vehicle}>{heading}</Hero>}
     >
       {error && <ErrorNotice error={error} />}
-      {vehicle.is_archived ? (
-        <ArchivedNotice
-          justDone={justDone}
-          isSending={isSending}
-          onRecover={() => setArchived(false)}
-        />
-      ) : (
-        justDone && (
-          <DoneNotice>
-            <p>El coche vuelve a estar con los demás.</p>
-          </DoneNotice>
-        )
-      )}
+      <StateNotice
+        vehicle={vehicle}
+        justDone={justDone}
+        isSending={isSending}
+        onRecover={() => setArchived(false)}
+      />
       <VehicleData vehicle={vehicle} />
+      {customer_id !== null && <VehicleCustomer id={customer_id} />}
       <VehicleDocuments id={id} alias={vehicle.alias} />
     </Page>
   )
@@ -148,14 +145,26 @@ function RemovePhoto({ vehicleId, onClose, onRemoved }: RemovePhotoProps) {
   )
 }
 
-interface ArchivedNoticeProps {
-  /** Si se acaba de archivar: entonces lo que se ofrece es deshacerlo. */
+interface StateNoticeProps {
+  vehicle: Vehicle
+  /** Si se acaba de archivar o de recuperar desde aquí. */
   justDone: boolean
   isSending: boolean
   onRecover: () => void
 }
 
-function ArchivedNotice({ justDone, isSending, onRecover }: ArchivedNoticeProps) {
+/** Que está archivado, y lo que se puede hacer con él. O que ya no lo está. */
+function StateNotice({ vehicle, justDone, isSending, onRecover }: StateNoticeProps) {
+  const isManager = useIsManager()
+  if (!vehicle.is_archived) {
+    return (
+      justDone && (
+        <DoneNotice>
+          <p>El coche vuelve a estar con los demás.</p>
+        </DoneNotice>
+      )
+    )
+  }
   return (
     <div className={styles.notice} role="status">
       <p>
@@ -163,9 +172,12 @@ function ArchivedNotice({ justDone, isSending, onRecover }: ArchivedNoticeProps)
           ? 'Coche archivado. Conserva sus datos, pero ya no sale con los demás.'
           : 'Este coche está archivado.'}
       </p>
-      <Button look="link" disabled={isSending} onClick={onRecover}>
-        {justDone ? 'Deshacer' : 'Recuperar'}
-      </Button>
+      <div className={styles.links}>
+        <Button look="link" disabled={isSending} onClick={onRecover}>
+          {justDone ? 'Deshacer' : 'Recuperar'}
+        </Button>
+        {isManager && <DeleteVehicle vehicle={vehicle} />}
+      </div>
     </div>
   )
 }

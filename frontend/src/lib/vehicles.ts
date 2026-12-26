@@ -16,6 +16,7 @@ export type VehicleModel = ModelResponse
 
 interface VehicleQuery {
   archived?: boolean
+  customer_id?: string
   limit: number
   offset?: number
 }
@@ -27,6 +28,7 @@ export const vehiclesApi = {
   create: (body: NewVehicleRequest) => request<Vehicle>('POST', '/vehicles', { body }),
   change: (id: string, body: VehicleChangeRequest) =>
     request<Vehicle>('PATCH', vehiclePath(id), { body }),
+  remove: (id: string) => request<void>('DELETE', vehiclePath(id)),
   putPhoto: (id: string, photo: Blob) =>
     request<Vehicle>('PUT', `${vehiclePath(id)}/photo`, { body: photo }),
   removePhoto: (id: string) => request<void>('DELETE', `${vehiclePath(id)}/photo`),
