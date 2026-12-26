@@ -10,20 +10,35 @@ from functools import cached_property
 from app.config import Settings
 from app.contexts.ops.adapters.backup_folder import LocalBackupStore
 from app.contexts.ops.adapters.live_data import LocalSourceFiles, SqliteLiveDatabase
+from app.contexts.ops.adapters.state_db import SqliteOpsState
 from app.contexts.ops.application.daily import DailyBackups
+from app.contexts.ops.application.panel import BackupPanel
+from app.contexts.ops.application.requests import ServeRequests
 from app.contexts.ops.application.rotation import RotateBackups
 from app.contexts.ops.application.taking import TakeBackup
 from app.contexts.ops.domain.schedule import DailySchedule
 from app.contexts.ops.ports.backups import BackupStore
+from app.contexts.ops.ports.state import OpsState
+from app.shared.clock import Clock
 from app.shared.version import APP_VERSION
 
 
 class OpsProviders:
     settings: Settings
+    clock: Clock
 
     @cached_property
     def backup_store(self) -> BackupStore:
         return LocalBackupStore(self.settings.backup_target_path)
+
+    @cached_property
+    def ops_state(self) -> OpsState:
+        """La API deja aqui los encargos y `copias` los atiende (OPS-R011)."""
+        return SqliteOpsState(self.settings.backup_target_path)
+
+    @cached_property
+    def daily_schedule(self) -> DailySchedule:
+        return DailySchedule(self.settings.backup_hour, self.settings.zone)
 
     @cached_property
     def take_backup(self) -> TakeBackup:
@@ -37,5 +52,25 @@ class OpsProviders:
 
     @cached_property
     def daily_backups(self) -> DailyBackups:
-        schedule = DailySchedule(self.settings.backup_hour, self.settings.zone)
-        return DailyBackups(schedule, self.backup_store, self.take_backup, self.rotate_backups)
+        return DailyBackups(
+            self.daily_schedule,
+            self.backup_store,
+            self.take_backup,
+            self.rotate_backups,
+            self.ops_state,
+            self.clock,
+        )
+
+    @cached_property
+    def serve_requests(self) -> ServeRequests:
+        return ServeRequests(self.ops_state, self.take_backup, self.rotate_backups, self.clock)
+
+    @cached_property
+    def backup_panel(self) -> BackupPanel:
+        return BackupPanel(
+            self.backup_store,
+            self.ops_state,
+            self.daily_schedule,
+            has_key=self.settings.has_backup_key,
+            clock=self.clock,
+        )

@@ -12,6 +12,7 @@ import pytest
 from ops_support import FILES, Install, sha
 
 from app.contexts.ops.adapters.backup_folder import LocalBackupStore
+from app.contexts.ops.adapters.state_db import SqliteOpsState
 from app.contexts.ops.application.daily import RETRY_AFTER, DailyBackups
 from app.contexts.ops.application.rotation import RotateBackups
 from app.contexts.ops.domain.backup import (
@@ -22,6 +23,7 @@ from app.contexts.ops.domain.backup import (
     FailureReason,
 )
 from app.contexts.ops.domain.schedule import DailySchedule
+from app.shared.clock import utc_now
 
 # El dia 1 a la hora de la copia. Aqui el servidor esta en UTC y la copia es a las 2:00.
 DAY_1 = datetime(2026, 12, 1, 2, 0, tzinfo=UTC)
@@ -38,7 +40,10 @@ def at(day: int, hours: float = 0) -> datetime:
 
 def daily(install: Install, store: LocalBackupStore) -> DailyBackups:
     schedule = DailySchedule(hour=2, zone=UTC)
-    return DailyBackups(schedule, store, install.take(store), RotateBackups(store, UTC))
+    state = SqliteOpsState(install.backups)
+    return DailyBackups(
+        schedule, store, install.take(store), RotateBackups(store, UTC), state, utc_now
+    )
 
 
 def days_kept(store: LocalBackupStore) -> list[int]:

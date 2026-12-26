@@ -1,13 +1,16 @@
 """El servicio `copias` (ADR-0024).
 
-Proceso propio, como el worker (ARCH-R004): hace la copia diaria a su hora y rota despues.
-Cada minuto mira si toca. De un fallo solo deja el motivo en el registro (OPS-R012).
+Proceso propio, como el worker (ARCH-R004): hace la copia diaria a su hora, rota despues y
+atiende los encargos de la web, de uno en uno (OPS-R010). De un fallo solo deja el motivo en el
+registro (OPS-R012).
 """
 
 from __future__ import annotations
 
 import signal
 import threading
+from collections.abc import Iterator
+from contextlib import contextmanager
 from types import FrameType
 
 from structlog.stdlib import BoundLogger
@@ -15,32 +18,51 @@ from structlog.stdlib import BoundLogger
 from app.config import get_settings
 from app.container import Container
 from app.contexts.ops.domain.backup import BackupFailedError
+from app.contexts.ops.domain.request import BackupRequest
 from app.platform.logging import configure_logging, get_logger
 
-POLL_INTERVAL_SECONDS = 60
+# Lo mismo que tarda la pantalla en volver a preguntar.
+POLL_INTERVAL_SECONDS = 5
+
+
+@contextmanager
+def _logged(log: BoundLogger, failed: str, error: str) -> Iterator[None]:
+    """Un fallo no para el servicio. Uno previsto deja su motivo; uno inesperado, su detalle."""
+    try:
+        yield
+    except BackupFailedError as failure:
+        log.warning(failed, reason=failure.reason.value)
+    except Exception:
+        log.exception(error)
 
 
 def run_once(container: Container, log: BoundLogger) -> None:
-    try:
+    """La diaria si toca, y luego el siguiente encargo de la web."""
+    with _logged(log, "backup_failed", "backup_error"):
         backup = container.daily_backups.run_if_due(container.clock())
-    except BackupFailedError as failure:
-        log.warning("backup_failed", reason=failure.reason.value)
-    except Exception:
-        log.exception("backup_error")
-    else:
         if backup is not None:
             log.info("backup_done", backup=backup.id)
+    with _logged(log, "requests_unavailable", "request_error"):
+        request = container.serve_requests.run_next()
+        if request is not None:
+            _log_finished(log, request)
+
+
+def _log_finished(log: BoundLogger, request: BackupRequest) -> None:
+    if request.reason is None:
+        log.info("request_done", kind=request.kind.value, backup=request.backup_id)
+    else:
+        log.warning("request_failed", kind=request.kind.value, reason=request.reason.value)
 
 
 def start(container: Container, log: BoundLogger) -> None:
-    """Lo que dejo a medias un corte, fuera; y las que sobren, tambien."""
-    try:
+    """Lo que dejo a medias un corte, fuera; las que sobren, tambien; y lo cortado, fallido."""
+    with _logged(log, "backup_cleanup_failed", "backup_cleanup_error"):
         container.backup_store.discard_unfinished()
         container.rotate_backups.run(container.clock())
-    except BackupFailedError as failure:
-        log.warning("backup_cleanup_failed", reason=failure.reason.value)
-    except Exception:
-        log.exception("backup_cleanup_error")
+    with _logged(log, "requests_unavailable", "request_error"):
+        for request in container.serve_requests.recover():
+            log.warning("request_interrupted", kind=request.kind.value)
 
 
 def run_service(container: Container) -> None:

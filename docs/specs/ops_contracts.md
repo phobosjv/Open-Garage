@@ -30,7 +30,8 @@ LibreOffice, y con rclone desde que se conecta Drive.
 - Monta `./data` (la base de datos y `secretos/`), `STORAGE_ROOT` y `BACKUP_TARGET_PATH`, como los demás.
 - No publica ningún puerto (`FND-R006`). Tope de memoria `COPIAS_MEMORY`. Hasta la pieza que conecta
   Drive no tiene red, como el worker; desde ella, solo salida a internet.
-- Cada minuto mira si toca la copia diaria. Al arrancar, antes de nada, vacía `haciendose/` y rota.
+- Cada 5 segundos mira si toca la copia diaria y si hay encargos. Al arrancar, antes de nada, vacía
+  `haciendose/`, rota y da por cortado el encargo que estaba en curso.
 - Espera a `migrate`, como la API y el worker.
 - La API y el worker también montan `BACKUP_TARGET_PATH`: la API deja los encargos y los ficheros
   importados, y los dos miran si hay mantenimiento.
@@ -83,6 +84,10 @@ de `STORAGE_ROOT` en el momento de la copia. Ninguna ruta lleva datos de cliente
 
 Una base SQLite aparte, en modo WAL (`PERS-R001`). No viaja en las copias ni en Drive.
 
+No pasa por Alembic, que lleva solo la base principal: sus tablas las crea quien la abre primero, la
+API o `copias`, y `PRAGMA user_version` dice la versión de su esquema (excepción de `PERS-R004`). Cada
+tabla llega con la pieza que la usa: `backup_request`, con los encargos.
+
 | Tabla | Columna | Tipo | Nulo | Notas |
 |---|---|---|---|---|
 | `backup_request` | `id` | TEXT | No | UUID |
@@ -103,13 +108,16 @@ Los encargos `done` y `failed` se borran a los 30 días: no llevan datos de nadi
 
 ## Encargos
 
-- Se atienden de uno en uno, por orden de llegada (`OPS-R010`). Excepción: la diaria se pone a la cola
-  sola, a su hora.
+- Se atienden de uno en uno, por orden de llegada (`OPS-R010`). Excepción: la diaria no la pide nadie.
+  A su hora se apunta sola, ya en curso, y va antes que lo que esté esperando.
 - Un encargo `restore` no entra si hay otro `pending` o `running`: `conflict`.
 - Al arrancar, un encargo `running` pasa a `failed` con `interrupted`, salvo `restore`, que sigue los
   pasos de [`ops_spec.md`](ops_spec.md#restaurar-paso-a-paso).
 - `upload` se pone a la cola solo tras cada copia nueva, si Drive está conectado y hay clave. Si falla,
   se repite a la hora (`OPS-R012`).
+- `backup` hace una copia `manual` y rota después.
+- Si `estado.db` no se puede abrir, `copias` no vuelve a mirar los encargos hasta pasada una hora: un
+  disco que no está no llena los registros (`OPS-R012`).
 
 ### Motivos de fallo
 
@@ -136,6 +144,10 @@ Pueden aparecer motivos nuevos: la pantalla debe tener un texto para el que no c
 
 Todas, solo `admin` (`permission_denied` a los demás). Durante el mantenimiento, todas responden
 `service_unavailable` (ver «Mantenimiento»).
+
+Si no se puede usar `BACKUP_TARGET_PATH`, porque su disco no está montado, las que lo necesitan
+responden **503** `service_unavailable` con `details: { "reason": "target_unavailable" }`. Si está
+lleno, **507** `storage_full`. La lista de copias sale entonces vacía: no hay ninguna que ver.
 
 | Ruta | Qué hace |
 |---|---|
@@ -204,6 +216,7 @@ Paginada (`API-R004`): `limit` de 1 a 50, 20 si no se dice; `offset`. La más re
 ```
 
 - `label`: fecha y hora en la del servidor, como se escribe para restaurar.
+- `bytes`: `null` si la lista de esa copia no se puede leer. La copia se ve igual.
 - `expires_at`: cuándo se borra una `before_restore`, `imported` o `from_drive`. `null` en las demás.
 
 ### `POST /api/v1/backups/{backup_id}/restorations`

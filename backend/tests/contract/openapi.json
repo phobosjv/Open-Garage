@@ -3454,6 +3454,184 @@
           }
         ]
       }
+    },
+    "/api/v1/backup-status": {
+      "get": {
+        "tags": [
+          "copias"
+        ],
+        "summary": "El estado de las copias",
+        "operationId": "get_status_api_v1_backup_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/backups": {
+      "get": {
+        "tags": [
+          "copias"
+        ],
+        "summary": "Las copias del servidor, la más reciente primero",
+        "operationId": "list_backups_api_v1_backups_get",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponse_BackupResponse_"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "copias"
+        ],
+        "summary": "Hacer una copia ahora",
+        "operationId": "request_backup_api_v1_backups_post",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/backup-requests/{request_id}": {
+      "get": {
+        "tags": [
+          "copias"
+        ],
+        "summary": "Cómo va un encargo",
+        "operationId": "get_request_api_v1_backup_requests__request_id__get",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3590,6 +3768,59 @@
           "updated_at"
         ],
         "title": "AnnotationResponse"
+      },
+      "BackupResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "origin": {
+            "type": "string",
+            "title": "Origin"
+          },
+          "bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes"
+          },
+          "in_drive": {
+            "type": "boolean",
+            "title": "In Drive"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "origin",
+          "bytes",
+          "in_drive",
+          "expires_at"
+        ],
+        "title": "BackupResponse"
       },
       "BrandResponse": {
         "properties": {
@@ -3740,6 +3971,37 @@
           "offset"
         ],
         "title": "CollectionResponse[AnnotationResponse]"
+      },
+      "CollectionResponse_BackupResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BackupResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "CollectionResponse[BackupResponse]"
       },
       "CollectionResponse_BrandResponse_": {
         "properties": {
@@ -4114,6 +4376,70 @@
           "text"
         ],
         "title": "CustomerSearchRequest"
+      },
+      "DestinationResponse": {
+        "properties": {
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          },
+          "last_upload_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Upload At"
+          },
+          "last_failure_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Failure At"
+          },
+          "last_failure_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Failure Reason"
+          },
+          "remote_backups": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Remote Backups"
+          }
+        },
+        "type": "object",
+        "required": [
+          "connected",
+          "folder",
+          "last_upload_at",
+          "last_failure_at",
+          "last_failure_reason",
+          "remote_backups"
+        ],
+        "title": "DestinationResponse"
       },
       "DocumentChangeRequest": {
         "properties": {
@@ -4570,6 +4896,60 @@
           "text"
         ],
         "title": "InnerSearchRequest"
+      },
+      "LastBackupResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "bytes"
+        ],
+        "title": "LastBackupResponse"
+      },
+      "LastFailureResponse": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "reason",
+          "at"
+        ],
+        "title": "LastFailureResponse"
       },
       "LoginRequest": {
         "properties": {
@@ -5240,6 +5620,72 @@
         ],
         "title": "QueueResponse"
       },
+      "RequestResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "backup_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Backup Id"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "status",
+          "reason",
+          "backup_id",
+          "requested_at",
+          "finished_at"
+        ],
+        "title": "RequestResponse"
+      },
       "Role": {
         "type": "string",
         "enum": [
@@ -5333,6 +5779,69 @@
           "max_upload_mb"
         ],
         "title": "SettingsResponse"
+      },
+      "StatusResponse": {
+        "properties": {
+          "has_key": {
+            "type": "boolean",
+            "title": "Has Key"
+          },
+          "key_changed": {
+            "type": "boolean",
+            "title": "Key Changed"
+          },
+          "free_bytes": {
+            "type": "integer",
+            "title": "Free Bytes"
+          },
+          "next_daily_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Next Daily At"
+          },
+          "last_backup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastBackupResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "destination": {
+            "$ref": "#/components/schemas/DestinationResponse"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/RequestResponse"
+            },
+            "type": "array",
+            "title": "Requests"
+          },
+          "last_failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastFailureResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "has_key",
+          "key_changed",
+          "free_bytes",
+          "next_daily_at",
+          "last_backup",
+          "destination",
+          "requests",
+          "last_failure"
+        ],
+        "title": "StatusResponse"
       },
       "TemporaryPasswordResponse": {
         "properties": {

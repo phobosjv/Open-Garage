@@ -1,0 +1,95 @@
+"""Atender los encargos de la web, de uno en uno y por orden de llegada (OPS-R010, OPS-R012)."""
+
+from __future__ import annotations
+
+from collections.abc import Callable, Sequence
+from datetime import datetime, timedelta
+
+from app.contexts.ops.application.rotation import RotateBackups
+from app.contexts.ops.application.taking import TakeBackup
+from app.contexts.ops.domain.backup import Backup, BackupFailedError, BackupOrigin, FailureReason
+from app.contexts.ops.domain.request import (
+    KEPT_FOR,
+    BackupRequest,
+    RequestKind,
+    RequestStatus,
+)
+from app.contexts.ops.ports.state import OpsState
+from app.shared.clock import Clock
+
+# Si estado.db no se puede usar, no se vuelve a mirar hasta pasado este tiempo: un disco que no
+# esta no debe llenar los registros con un aviso cada pocos segundos.
+QUEUE_RETRY_AFTER = timedelta(hours=1)
+
+
+def run_recorded(
+    state: OpsState, clock: Clock, request: BackupRequest, work: Callable[[], Backup]
+) -> BackupRequest:
+    """Hace un encargo ya en curso y apunta como ha ido.
+
+    Un fallo previsto queda en el encargo, con su motivo. Uno inesperado, tambien, y sigue hacia
+    arriba para que su detalle llegue al registro del servidor.
+    """
+    try:
+        backup = work()
+    except BackupFailedError as failure:
+        finished = request.failed(clock(), failure.reason)
+    except Exception:
+        state.save(request.failed(clock(), FailureReason.UNEXPECTED_ERROR))
+        raise
+    else:
+        finished = request.done(clock(), backup.id)
+    state.save(finished)
+    return finished
+
+
+class ServeRequests:
+    def __init__(
+        self, state: OpsState, take: TakeBackup, rotate: RotateBackups, clock: Clock
+    ) -> None:
+        self._state = state
+        self._take = take
+        self._rotate = rotate
+        self._clock = clock
+        self._retry_at: datetime | None = None
+
+    def recover(self) -> Sequence[BackupRequest]:
+        """Al arrancar: el que estaba en curso se corto (AC-107). Los de hace un mes, fuera."""
+        now = self._clock()
+        interrupted = [
+            request.failed(now, FailureReason.INTERRUPTED)
+            for request in self._state.open_requests()
+            if request.status is RequestStatus.RUNNING
+        ]
+        for request in interrupted:
+            self._state.save(request)
+        self._state.remove_finished_before(now - KEPT_FOR)
+        return interrupted
+
+    def run_next(self) -> BackupRequest | None:
+        """El siguiente, ya terminado, o nada si no hay.
+
+        Si lanza BackupFailedError es que estado.db no se puede usar: el encargo no ha fallado.
+        """
+        now = self._clock()
+        if self._retry_at is not None and now < self._retry_at:
+            return None
+        try:
+            request = self._state.take_next(now)
+            finished = None if request is None else self._run(request)
+        except BackupFailedError:
+            self._retry_at = now + QUEUE_RETRY_AFTER
+            raise
+        self._retry_at = None
+        return finished
+
+    def _run(self, request: BackupRequest) -> BackupRequest:
+        return run_recorded(self._state, self._clock, request, lambda: self._work(request))
+
+    def _work(self, request: BackupRequest) -> Backup:
+        if request.kind is not RequestKind.BACKUP:
+            # Uno que esta version no sabe hacer, dejado por otra mas nueva.
+            raise BackupFailedError(FailureReason.UNEXPECTED_ERROR)
+        backup = self._take.run(BackupOrigin.MANUAL, self._clock())
+        self._rotate.run(self._clock())
+        return backup

@@ -248,7 +248,7 @@ tabla de cola.
 | `PERS-R001` | SQLite en modo WAL, con `busy_timeout` y `foreign_keys=ON`. |
 | `PERS-R002` | Toda escritura se hace en transacciones cortas. El worker nunca mantiene una transacción abierta durante OCR. |
 | `PERS-R003` | Los ficheros binarios **nunca** se guardan en la base de datos. |
-| `PERS-R004` | Todo cambio de esquema pasa por una migración de Alembic. Nada de `create_all` en producción. |
+| `PERS-R004` | Todo cambio de esquema pasa por una migración de Alembic. Nada de `create_all` en producción. Excepción: `estado.db`, la base aparte de las copias, cuyas tablas crea su adaptador con su versión de esquema (ADR-0024). |
 | `PERS-R005` | Los repositorios devuelven entidades de dominio, no filas ni modelos ORM. |
 
 ### API

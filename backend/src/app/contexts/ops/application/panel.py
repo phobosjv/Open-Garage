@@ -1,0 +1,114 @@
+"""Lo que la pantalla «Copias de seguridad» pide a la API. Todo, solo el `admin` (ops_spec.md)."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime, tzinfo
+
+from app.contexts.ops.application.daily import last_daily
+from app.contexts.ops.domain.backup import Backup, BackupFailedError, FailureReason
+from app.contexts.ops.domain.request import FAILURE_SHOWN_FOR, BackupRequest, RequestKind
+from app.contexts.ops.domain.schedule import DailySchedule
+from app.contexts.ops.ports.backups import BackupStore
+from app.contexts.ops.ports.state import OpsState
+from app.shared.clock import Clock
+from app.shared.errors import NotFoundError
+from app.shared.pagination import Page, PagedResult
+from app.shared.principal import Principal, Role
+
+
+def label(backup: Backup, zone: tzinfo) -> str:
+    """La fecha y la hora en la del servidor: como se ve en la lista y se escribe al restaurar."""
+    return backup.created_at.astimezone(zone).strftime("%Y-%m-%d %H:%M")
+
+
+@dataclass(frozen=True)
+class ListedBackup:
+    backup: Backup
+    label: str
+    bytes: int | None  # nada si su lista no se puede leer: la copia se ve igual
+    in_drive: bool
+
+
+@dataclass(frozen=True, kw_only=True)
+class BackupStatus:
+    has_key: bool
+    key_changed: bool
+    free_bytes: int
+    next_daily_at: datetime
+    last_backup: ListedBackup | None
+    requests: Sequence[BackupRequest]
+    last_failure: BackupRequest | None
+
+
+class BackupPanel:
+    def __init__(
+        self,
+        store: BackupStore,
+        state: OpsState,
+        schedule: DailySchedule,
+        *,
+        has_key: bool,
+        clock: Clock,
+    ) -> None:
+        self._store = store
+        self._state = state
+        self._schedule = schedule
+        self._has_key = has_key
+        self._clock = clock
+
+    def status(self, actor: Principal) -> BackupStatus:
+        """Drive llega en otra pieza: hasta entonces no hay nada subido ni clave que cambie."""
+        actor.require_role(Role.ADMIN)
+        now = self._clock()
+        backups = self._store.list()
+        latest = max(backups, key=lambda backup: backup.created_at, default=None)
+        return BackupStatus(
+            has_key=self._has_key,
+            key_changed=False,
+            free_bytes=self._store.free_bytes(),
+            next_daily_at=self._schedule.next_at(now, last_daily(backups)),
+            last_backup=None if latest is None else self._listed(latest),
+            requests=self._state.open_requests(),
+            last_failure=self._state.last_failure(now - FAILURE_SHOWN_FOR),
+        )
+
+    def list_backups(self, actor: Principal, page: Page) -> PagedResult[ListedBackup]:
+        """La mas reciente primero."""
+        actor.require_role(Role.ADMIN)
+        backups = sorted(self._store.list(), key=lambda backup: backup.created_at, reverse=True)
+        shown = backups[page.offset : page.offset + page.limit]
+        return PagedResult([self._listed(backup) for backup in shown], len(backups))
+
+    def request_backup(self, actor: Principal) -> BackupRequest:
+        """La hace `copias` en cuanto termine lo que tenga delante (OPS-R010)."""
+        actor.require_role(Role.ADMIN)
+        request = BackupRequest.new(
+            RequestKind.BACKUP, self._clock(), requested_by=actor.account_id
+        )
+        self._state.enqueue(request)
+        return request
+
+    def request(self, actor: Principal, request_id: str) -> BackupRequest:
+        actor.require_role(Role.ADMIN)
+        request = self._state.get(request_id)
+        if request is None:
+            raise NotFoundError("Ese encargo ya no está")
+        return request
+
+    def _listed(self, backup: Backup) -> ListedBackup:
+        return ListedBackup(
+            backup=backup,
+            label=label(backup, self._schedule.zone),
+            bytes=self._bytes(backup),
+            in_drive=False,
+        )
+
+    def _bytes(self, backup: Backup) -> int | None:
+        try:
+            return self._store.manifest(backup.id).bytes
+        except BackupFailedError as failure:
+            if failure.reason is not FailureReason.DAMAGED:
+                raise
+            return None

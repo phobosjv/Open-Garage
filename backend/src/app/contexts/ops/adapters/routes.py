@@ -1,0 +1,181 @@
+"""Rutas de las copias de seguridad. Todas, solo el `admin` (ops_contracts.md)."""
+
+from __future__ import annotations
+
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import datetime
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, Query, status
+from pydantic import BaseModel
+
+from app.contexts.ops.application.panel import BackupPanel, BackupStatus, ListedBackup
+from app.contexts.ops.domain.backup import BackupFailedError, FailureReason
+from app.contexts.ops.domain.request import BackupRequest
+from app.platform.auth import require_role
+from app.platform.http import API_PREFIX, CollectionResponse, collection
+from app.shared.errors import ServiceUnavailableError, StorageFullError
+from app.shared.pagination import Page
+from app.shared.principal import Principal, Role
+
+_Admin = Annotated[Principal, Depends(require_role(Role.ADMIN))]
+
+# La carpeta que crea en Drive la pieza que lo conecta (OPS-R007).
+DRIVE_FOLDER = "open-garage-exportaciones"
+
+
+def _backups_page(
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> Page:
+    return Page(limit, offset)
+
+
+_BackupsPage = Annotated[Page, Depends(_backups_page)]
+
+
+class RequestResponse(BaseModel):
+    id: str
+    kind: str
+    status: str
+    # Texto libre en el contrato: apareceran motivos nuevos.
+    reason: str | None
+    backup_id: str | None
+    requested_at: datetime
+    finished_at: datetime | None
+
+
+class BackupResponse(BaseModel):
+    id: str
+    label: str
+    origin: str
+    bytes: int | None
+    in_drive: bool
+    expires_at: datetime | None
+
+
+class LastBackupResponse(BaseModel):
+    id: str
+    label: str
+    bytes: int | None
+
+
+class DestinationResponse(BaseModel):
+    connected: bool
+    folder: str
+    last_upload_at: datetime | None
+    last_failure_at: datetime | None
+    last_failure_reason: str | None
+    remote_backups: list[str]
+
+
+class LastFailureResponse(BaseModel):
+    kind: str
+    reason: str
+    at: datetime
+
+
+class StatusResponse(BaseModel):
+    has_key: bool
+    key_changed: bool
+    free_bytes: int
+    next_daily_at: datetime
+    last_backup: LastBackupResponse | None
+    destination: DestinationResponse
+    requests: list[RequestResponse]
+    last_failure: LastFailureResponse | None
+
+
+def _request(request: BackupRequest) -> RequestResponse:
+    return RequestResponse(
+        id=request.id,
+        kind=request.kind.value,
+        status=request.status.value,
+        reason=None if request.reason is None else request.reason.value,
+        backup_id=request.backup_id,
+        requested_at=request.requested_at,
+        finished_at=request.finished_at,
+    )
+
+
+def _backup(listed: ListedBackup) -> BackupResponse:
+    return BackupResponse(
+        id=listed.backup.id,
+        label=listed.label,
+        origin=listed.backup.origin.value,
+        bytes=listed.bytes,
+        in_drive=listed.in_drive,
+        expires_at=listed.backup.expires_at,
+    )
+
+
+def _last_failure(request: BackupRequest | None) -> LastFailureResponse | None:
+    if request is None or request.reason is None or request.finished_at is None:
+        return None
+    return LastFailureResponse(
+        kind=request.kind.value, reason=request.reason.value, at=request.finished_at
+    )
+
+
+def _status(backups: BackupStatus) -> StatusResponse:
+    latest = backups.last_backup
+    return StatusResponse(
+        has_key=backups.has_key,
+        key_changed=backups.key_changed,
+        free_bytes=backups.free_bytes,
+        next_daily_at=backups.next_daily_at,
+        last_backup=None
+        if latest is None
+        else LastBackupResponse(id=latest.backup.id, label=latest.label, bytes=latest.bytes),
+        destination=DestinationResponse(
+            connected=False,
+            folder=DRIVE_FOLDER,
+            last_upload_at=None,
+            last_failure_at=None,
+            last_failure_reason=None,
+            remote_backups=[],
+        ),
+        requests=[_request(request) for request in backups.requests],
+        last_failure=_last_failure(backups.last_failure),
+    )
+
+
+@contextmanager
+def _usable_target() -> Iterator[None]:
+    """La carpeta de las copias puede estar en otro disco, y ese disco puede no estar."""
+    try:
+        yield
+    except BackupFailedError as failure:
+        if failure.reason is FailureReason.STORAGE_FULL:
+            raise StorageFullError("el encargo") from failure
+        raise ServiceUnavailableError(
+            "No se puede usar la carpeta de las copias. Mira si su disco está conectado.",
+            {"reason": failure.reason.value},
+        ) from failure
+
+
+def create_backups_router(panel: BackupPanel) -> APIRouter:
+    router = APIRouter(prefix=API_PREFIX, tags=["copias"])
+
+    @router.get("/backup-status", summary="El estado de las copias")
+    def get_status(actor: _Admin) -> StatusResponse:
+        with _usable_target():
+            return _status(panel.status(actor))
+
+    @router.get("/backups", summary="Las copias del servidor, la más reciente primero")
+    def list_backups(actor: _Admin, page: _BackupsPage) -> CollectionResponse[BackupResponse]:
+        with _usable_target():
+            return collection(panel.list_backups(actor, page), page, _backup)
+
+    @router.post("/backups", status_code=status.HTTP_202_ACCEPTED, summary="Hacer una copia ahora")
+    def request_backup(actor: _Admin) -> RequestResponse:
+        with _usable_target():
+            return _request(panel.request_backup(actor))
+
+    @router.get("/backup-requests/{request_id}", summary="Cómo va un encargo")
+    def get_request(actor: _Admin, request_id: str) -> RequestResponse:
+        with _usable_target():
+            return _request(panel.request(actor, request_id))
+
+    return router

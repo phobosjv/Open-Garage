@@ -14,6 +14,9 @@ from pydantic import Field, SecretStr, ValidationError, field_validator
 from pydantic_core import ErrorDetails
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Lo que da `openssl rand -base64 33` son 44 (ops_contracts.md).
+MIN_BACKUP_KEY_LENGTH = 32
+
 
 class Settings(BaseSettings):
     # El .env vive en la raiz del proyecto y el backend se ejecuta desde backend/.
@@ -36,6 +39,9 @@ class Settings(BaseSettings):
     backup_hour: int = Field(default=3, ge=0, le=23)
     # La zona horaria del servidor. Es la misma variable que leen el sistema y los programas.
     tz: str = "UTC"
+    # Cifra lo que sale del servidor: lo exportado y Drive (OPS-R005). El panel dice si la hay,
+    # nunca cual (SEC-R015). Sin ella, la copia del servidor se hace igual.
+    backup_encryption_key: SecretStr | None = None
 
     ocr_enabled: bool = True
     ocr_langs: str = "spa+eng"
@@ -69,6 +75,11 @@ class Settings(BaseSettings):
     @property
     def zone(self) -> ZoneInfo:
         return ZoneInfo(self.tz)
+
+    @property
+    def has_backup_key(self) -> bool:
+        key = self.backup_encryption_key
+        return key is not None and len(key.get_secret_value()) >= MIN_BACKUP_KEY_LENGTH
 
     @property
     def database_url(self) -> str:
