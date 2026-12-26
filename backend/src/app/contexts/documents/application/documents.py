@@ -6,13 +6,15 @@ El taller sale siempre de la sesion (WKS-R002). Subirlos esta en `uploads.py`.
 from __future__ import annotations
 
 from collections import Counter
-from collections.abc import Iterator, Mapping
+from collections.abc import Collection, Iterator, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import NamedTuple
 
 from app.contexts.documents.domain.document import (
     AlreadySharedError,
+    Brand,
+    ChosenBrandNotFoundError,
     Document,
     DocumentChanges,
     DocumentNotFoundError,
@@ -88,11 +90,23 @@ class Documents:
             return OpenedFile(document, self._files.without_metadata(file))
         return OpenedFile(document, self._files.locate(file))
 
-    def change(self, actor: Principal, document_id: str, changes: DocumentChanges) -> Document:
-        """Tambien lo envia a la papelera y lo recupera (DOC-R012)."""
+    def change(
+        self,
+        actor: Principal,
+        document_id: str,
+        changes: DocumentChanges,
+        brand_names: Collection[str] | None = None,
+    ) -> Document:
+        """Tambien lo envia a la papelera y lo recupera (DOC-R012).
+
+        `brand_names`: las marcas como las escribe quien corrige. None, si no cambian.
+        """
         with self._write() as store:
             before = visible_document(store, actor, document_id)
             before.ensure_changeable_by(actor, changes)
+            if brand_names is not None:
+                changes = changes.copy()
+                changes["brands"] = chosen_brands(store, brand_names)
             after = before.changed(changes)
             if after == before:
                 return after
@@ -165,6 +179,14 @@ def visible_document(store: DocumentsStore, actor: Principal, document_id: str) 
     if document is None:
         raise DocumentNotFoundError
     return document
+
+
+def chosen_brands(store: DocumentsStore, names: Collection[str]) -> tuple[Brand, ...]:
+    """Como salen en la lista de `vehicles`. Una que no tenga ningun modelo no existe."""
+    found = store.brands.find(names)
+    if any(name not in found for name in names):
+        raise ChosenBrandNotFoundError
+    return tuple(Brand(*found[name]) for name in names)
 
 
 def _of_own_workshop(store: DocumentsStore, actor: Principal, document_id: str) -> Document:

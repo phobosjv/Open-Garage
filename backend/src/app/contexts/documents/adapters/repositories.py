@@ -18,6 +18,7 @@ from app.contexts.documents.adapters.annotation_repository import SqlAnnotationR
 from app.contexts.documents.adapters.preparation_repository import SqlPreparationRepository
 from app.contexts.documents.adapters.search_repository import SqlDocumentSearch
 from app.contexts.documents.adapters.tables import (
+    DocumentBrandRow,
     DocumentModelRow,
     DocumentRow,
     DocumentSettingsRow,
@@ -27,6 +28,7 @@ from app.contexts.documents.adapters.tables import (
 from app.contexts.documents.adapters.visibility import conditions, is_visible_to
 from app.contexts.documents.domain.document import (
     AlreadySharedError,
+    Brand,
     ChosenCategoryNotFoundError,
     ChosenModelNotFoundError,
     ChosenVehicleNotFoundError,
@@ -47,6 +49,7 @@ from app.contexts.documents.ports.repositories import (
     DocumentRepository,
     DocumentsTransaction,
     SettingsRepository,
+    VehicleBrands,
 )
 from app.contexts.documents.ports.search import (
     CategoryNames,
@@ -93,9 +96,14 @@ def _to_file(row: StoredFileRow) -> StoredFile:
     )
 
 
-def _to_document(
-    row: DocumentRow, file: StoredFile, model_ids: Sequence[str], vehicle_ids: Sequence[str]
-) -> Document:
+@dataclass(frozen=True)
+class _Links:
+    brands: Sequence[Brand] = ()
+    model_ids: Sequence[str] = ()
+    vehicle_ids: Sequence[str] = ()
+
+
+def _to_document(row: DocumentRow, file: StoredFile, links: _Links) -> Document:
     return Document(
         id=row.id,
         workshop_id=row.workshop_id,
@@ -105,8 +113,10 @@ def _to_document(
         kind=DocumentKind(row.kind),
         category_id=row.category_id,
         description=row.description,
-        model_ids=model_ids,
-        vehicle_ids=vehicle_ids,
+        is_general=row.is_general,
+        brands=links.brands,
+        model_ids=links.model_ids,
+        vehicle_ids=links.vehicle_ids,
         is_shared=row.is_shared,
         is_trashed=row.is_trashed,
         created_at=row.created_at,
@@ -123,6 +133,7 @@ def _to_values(document: Document) -> dict[str, object]:
         "kind": document.kind,
         "category_id": document.category_id,
         "description": document.description,
+        "is_general": document.is_general,
         "is_shared": document.is_shared,
         "is_trashed": document.is_trashed,
         "created_at": document.created_at,
@@ -170,6 +181,7 @@ class SqlDocumentRepository:
         kept = replace(document, file=self._keep_file(document.file))
         with _workshop_has_no_other(), _nobody_shares_it(), _category_exists():
             self._db.execute(sa.insert(DocumentRow).values(**_to_values(kept)))
+        self._save_brands(kept)
         self._save_models(kept)
         with rejection_as(ChosenVehicleNotFoundError(), _FOREIGN_KEY):
             for vehicle_id in kept.vehicle_ids:
@@ -184,8 +196,9 @@ class SqlDocumentRepository:
             )
         if changed is None:
             raise DocumentNotFoundError
-        links = sa.delete(DocumentModelRow).where(DocumentModelRow.document_id == document.id)
-        self._db.execute(links)
+        for link in (DocumentBrandRow, DocumentModelRow):
+            self._db.execute(sa.delete(link).where(link.document_id == document.id))
+        self._save_brands(document)
         self._save_models(document)
 
     def delete(self, workshop_id: str, document_id: str) -> StoredFile | None:
@@ -222,6 +235,14 @@ class SqlDocumentRepository:
         values = {"workshop_id": workshop_id, "document_id": document_id, "vehicle_id": vehicle_id}
         self._db.execute(link.values(**values))
 
+    def _save_brands(self, document: Document) -> None:
+        links = [
+            {"document_id": document.id, "brand_key": each.key, "brand": each.name}
+            for each in document.brands
+        ]
+        if links:
+            self._db.execute(sa.insert(DocumentBrandRow), links)
+
     def _save_models(self, document: Document) -> None:
         links = [{"document_id": document.id, "model_id": each} for each in document.model_ids]
         if links:
@@ -256,10 +277,28 @@ class SqlDocumentRepository:
                 car.document_id.in_(ids), car.workshop_id == workshop_id
             )
         )
+        brands = self._brands(ids)
         return [
-            _to_document(row, file_of[row.file_id], models.get(row.id, ()), cars.get(row.id, ()))
+            _to_document(
+                row,
+                file_of[row.file_id],
+                _Links(brands.get(row.id, ()), models.get(row.id, ()), cars.get(row.id, ())),
+            )
             for row in rows
         ]
+
+    def _brands(self, ids: Collection[str]) -> Mapping[str, tuple[Brand, ...]]:
+        link = DocumentBrandRow
+        query = sa.select(link.document_id, link.brand, link.brand_key).where(
+            link.document_id.in_(ids)
+        )
+        found: defaultdict[str, list[Brand]] = defaultdict(list)
+        for document_id, name, key in self._db.execute(query):
+            found[document_id].append(Brand(name, key))
+        return {
+            document_id: tuple(sorted(brands, key=lambda brand: brand.key))
+            for document_id, brands in found.items()
+        }
 
     def _links(self, query: sa.Select[str, str]) -> Mapping[str, tuple[str, ...]]:
         found: defaultdict[str, list[str]] = defaultdict(list)
@@ -289,6 +328,7 @@ class OtherContexts:
     branch: CategoryBranch
     category_names: CategoryNames
     vehicle_names: VehicleNames
+    brands: VehicleBrands
     authors: AuthorNames
     queue: PreparationQueue
     events: EventPublisher
@@ -304,6 +344,7 @@ class SqlDocumentsStore:
         self.branch = others.branch
         self.category_names = others.category_names
         self.vehicle_names = others.vehicle_names
+        self.brands = others.brands
         self.authors = others.authors
         self.queue = others.queue
         self.audit: AuditLog = SqlAuditLog(db)

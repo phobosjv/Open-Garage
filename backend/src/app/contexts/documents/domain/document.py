@@ -27,6 +27,7 @@ MAX_TITLE_LENGTH = 150
 MAX_DESCRIPTION_LENGTH = 2_000
 MAX_FILE_NAME_LENGTH = 255
 MAX_LINKS = 50
+MAX_BRANDS = 20
 
 _NOT_IN_A_FILE_NAME = re.compile(r'[\\/:*?"<>|\x00-\x1f\x7f]')
 
@@ -155,11 +156,44 @@ class ChosenModelNotFoundError(ValidationError):
         super().__init__("El modelo elegido no existe", {"fields": ["model_ids"]})
 
 
+class ChosenBrandNotFoundError(ValidationError):
+    """Una marca sin ningun modelo no esta en la lista (VEH-R006)."""
+
+    def __init__(self) -> None:
+        super().__init__("La marca elegida no existe", {"fields": ["brands"]})
+
+
+class CarsNotChosenError(ValidationError):
+    """Al subirlo hay que decir para que coches sirve (DOC-R002)."""
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Elige para qué coches sirve: todos, unas marcas, unos modelos o unos coches",
+            {"fields": ["is_general"]},
+        )
+
+
+class GeneralWithLinksError(ValidationError):
+    def __init__(self) -> None:
+        super().__init__(
+            "Un documento general ya sirve para todos los coches. Quita las marcas y los modelos",
+            {"fields": ["is_general"]},
+        )
+
+
 class ChosenVehicleNotFoundError(ValidationError):
     """El mismo aviso si no existe que si es de otro taller (WKS-R004)."""
 
     def __init__(self) -> None:
         super().__init__("El coche elegido no existe", {"fields": ["vehicle_ids"]})
+
+
+@dataclass(frozen=True)
+class Brand:
+    """Como sale en la lista de `vehicles`, y su forma de compararla (VEH-R006)."""
+
+    name: str
+    key: str
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -180,6 +214,8 @@ class NewDocument(TypedDict):
     kind: DocumentKind
     category_id: str
     description: NotRequired[str | None]
+    is_general: NotRequired[bool]
+    brands: NotRequired[Collection[Brand]]
     model_ids: NotRequired[Collection[str]]
     vehicle_ids: NotRequired[Collection[str]]
 
@@ -194,6 +230,8 @@ class DocumentChanges(TypedDict, total=False):
     kind: DocumentKind
     category_id: str
     description: str | None
+    is_general: bool
+    brands: Collection[Brand]
     model_ids: Collection[str]
     is_trashed: bool
 
@@ -219,6 +257,19 @@ def _valid_links(ids: Collection[str], field: str, label: str) -> tuple[str, ...
     return links
 
 
+def _valid_brands(brands: Collection[Brand]) -> tuple[Brand, ...]:
+    """Una vez cada una, la primera, por orden alfabetico sin contar mayusculas ni tildes."""
+    first: dict[str, Brand] = {}
+    for brand in brands:
+        first.setdefault(brand.key, brand)
+    unique = sorted(first.values(), key=lambda brand: brand.key)
+    if len(unique) > MAX_BRANDS:
+        raise ValidationError(
+            f"Un documento no puede ser de más de {MAX_BRANDS} marcas", {"fields": ["brands"]}
+        )
+    return tuple(unique)
+
+
 @dataclass(frozen=True, kw_only=True)
 class Document:
     id: str
@@ -229,6 +280,9 @@ class Document:
     kind: DocumentKind
     category_id: str
     description: str | None = field(default=None, repr=False)
+    # Sale en todos los coches. Sin marcas ni modelos: ya sirve para todos (DOC-R002).
+    is_general: bool = False
+    brands: Collection[Brand] = ()
     model_ids: Collection[str] = ()
     # Solo los del taller que pregunta. En uno compartido no son los de su dueno.
     vehicle_ids: Collection[str] = ()
@@ -267,6 +321,11 @@ class Document:
         if actor.role is not Role.ADMIN or "is_trashed" in changes:
             self.ensure_belongs_to(actor.workshop_id)
 
+    def ensure_says_what_for(self) -> None:
+        """Al subirlo (DOC-R002). Despues se puede quedar sin nada, al eliminar su coche."""
+        if not (self.is_general or self.brands or self.model_ids or self.vehicle_ids):
+            raise CarsNotChosenError
+
     def ensure_accepts_vehicle(self, vehicle_id: str) -> None:
         """Cada taller tiene su propio limite: solo cuentan sus coches."""
         _valid_links([*self.vehicle_ids, vehicle_id], "vehicle_id", "coches")
@@ -296,10 +355,15 @@ class Document:
         return f"{name}.{file_format}"
 
     def _checked(self) -> Document:
+        brands = _valid_brands(self.brands)
+        model_ids = _valid_links(self.model_ids, "model_ids", "modelos")
+        if self.is_general and (brands or model_ids):
+            raise GeneralWithLinksError
         return replace(
             self,
             title=one_line(self.title, "title", "El título", MAX_TITLE_LENGTH),
             description=None if self.description is None else _valid_description(self.description),
-            model_ids=_valid_links(self.model_ids, "model_ids", "modelos"),
+            brands=brands,
+            model_ids=model_ids,
             vehicle_ids=_valid_links(self.vehicle_ids, "vehicle_ids", "coches"),
         )

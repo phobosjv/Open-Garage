@@ -68,7 +68,7 @@ from app.contexts.taxonomy.adapters.repositories import (
 )
 from app.contexts.taxonomy.application.categories import Categories
 from app.contexts.taxonomy.ports.repositories import TaxonomyTransaction
-from app.contexts.vehicles.adapters.other_contexts import SqlVehicleNames
+from app.contexts.vehicles.adapters.other_contexts import SqlVehicleBrands, SqlVehicleNames
 from app.contexts.vehicles.adapters.photos import LocalVehiclePhotos
 from app.contexts.vehicles.adapters.repositories import SqlCustomerVehicles, vehicles_transaction
 from app.contexts.vehicles.application.models import Models
@@ -266,6 +266,7 @@ class Container(OpsProviders):
                 branch=SqlCategoryBranch(session),
                 category_names=SqlCategoryNames(session),
                 vehicle_names=SqlVehicleNames(session),
+                brands=SqlVehicleBrands(session),
                 authors=SqlAuthorNames(session),
                 queue=SqlPreparationQueue(session, kinds=kinds),
                 events=_document_events(session),

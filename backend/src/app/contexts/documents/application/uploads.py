@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Collection
 from typing import BinaryIO, Unpack
 
+from app.contexts.documents.application.documents import chosen_brands
 from app.contexts.documents.domain.document import (
     Document,
     NewDocument,
@@ -68,15 +70,26 @@ class Uploads:
         if self._files.free_bytes() - request_bytes < MIN_FREE_BYTES:
             raise StorageFullError
 
-    def upload(self, actor: Principal, content: BinaryIO, **data: Unpack[NewDocument]) -> Document:
-        """Primero el fichero y despues sus datos. Si no se llega a anotar, el fichero se borra."""
+    def upload(
+        self,
+        actor: Principal,
+        content: BinaryIO,
+        brand_names: Collection[str] = (),
+        **data: Unpack[NewDocument],
+    ) -> Document:
+        """Primero el fichero y despues sus datos. Si no se llega a anotar, el fichero se borra.
+
+        `brand_names`: las marcas como las escribe quien sube el documento.
+        """
         self._ensure_allowed(content.seek(0, os.SEEK_END))
         file_format = self._files.identify(content, data["original_name"])
         stored = self._files.save(content, file_format)
         try:
             now = self._clock()
-            document = Document.create(actor.workshop_id, stored, now, **data)
             with self._write() as store:
+                data["brands"] = chosen_brands(store, brand_names)
+                document = Document.create(actor.workshop_id, stored, now, **data)
+                document.ensure_says_what_for()
                 same = store.documents.find_same_file(actor.workshop_id, stored.content_hash)
                 if same is not None:
                     raise RepeatedFileError(same, actor.workshop_id)

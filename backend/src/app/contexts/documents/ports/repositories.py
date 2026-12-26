@@ -101,6 +101,13 @@ class AuthorNames(Protocol):
     def of(self, account_ids: Collection[str]) -> Mapping[str, str]: ...
 
 
+class VehicleBrands(Protocol):
+    """Las marcas que tienen algun modelo. Son de `vehicles`: aqui solo se eligen (VEH-R006)."""
+
+    def find(self, names: Collection[str]) -> Mapping[str, tuple[str, str]]:
+        """De cada nombre que exista: como sale en la lista y su forma de compararlo."""
+
+
 class DocumentsStore(Protocol):
     """Todo dentro de una misma transaccion (DATA-R009)."""
 
@@ -111,6 +118,7 @@ class DocumentsStore(Protocol):
     branch: CategoryBranch
     category_names: CategoryNames
     vehicle_names: VehicleNames
+    brands: VehicleBrands
     authors: AuthorNames
     preparations: PreparationRepository
     queue: PreparationQueue

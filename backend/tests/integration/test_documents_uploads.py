@@ -81,7 +81,9 @@ def test_any_account_uploads_a_private_document(
     first = uploaded(browser, category, "motor")
     clock.advance(minutes=1)
 
-    created = upload(browser, category, a_pdf(), "frenos_v2.pdf", title=" Manual  de frenos ")
+    created = upload(
+        browser, category, a_pdf(), "frenos_v2.pdf", title=" Manual  de frenos ", is_general="true"
+    )
 
     document = created.json()
     assert created.status_code == 201
@@ -91,6 +93,8 @@ def test_any_account_uploads_a_private_document(
         "kind": "manual",
         "category_id": category,
         "description": None,
+        "is_general": True,
+        "brands": [],
         "model_ids": [],
         "vehicle_ids": [],
         "file": {"format": "pdf", "size_bytes": 21, "original_name": "frenos_v2.pdf"},

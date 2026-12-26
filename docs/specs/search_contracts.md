@@ -185,7 +185,7 @@ class KnownWord:
     word: SearchWord
     kinds: Collection[DocumentKind]
     category_ids: Collection[str]
-    brand_keys: Collection[str]
+    brand_keys: Collection[str] = ()
     model_ids: Collection[str]
     vehicle_ids: Collection[str]  # solo del taller que busca
 
@@ -232,6 +232,8 @@ class VehicleNames(Protocol):
     def models_made_in(self, year: int) -> Collection[str]: ...
     def model_of(self, workshop_id: str, unit_id: str) -> str | None: ...
     def other_engines(self, model_id: str) -> Collection[str] | None: ...
+    def brand_of(self, model_id: str) -> str | None: ...
+    def brands_named(self, word: SearchWord) -> Collection[str]: ...
 ```
 
 `DocumentFilters` es el de la lista de documentos, que gana `model_ids`: los vinculados a alguno de esos
@@ -251,6 +253,8 @@ todos los del taller: son pocos, y así no hay otra copia de esos datos (`DATA-R
 | `models_named` y `units_named` | Los identificadores de los que llevan la palabra. Los coches, solo de ese taller |
 | `model_of` | `None` si el coche no existe o es de otro taller |
 | `other_engines` | Los del mismo tipo, marca y nombre, comparados como en `VEH-R006`, con algún año en común. `None` si el modelo no existe |
+| `brand_of` | La marca del modelo, en la forma de compararla (`VEH-R006`). `None` si el modelo no existe |
+| `brands_named` | Las marcas con algún modelo cuyo nombre lleva la palabra, en la forma de compararlas |
 
 ## Esquema de datos
 

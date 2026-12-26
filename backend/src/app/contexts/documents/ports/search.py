@@ -35,6 +35,8 @@ class KnownWord:
     model_ids: Collection[str]
     # Solo coches del taller que busca.
     vehicle_ids: Collection[str]
+    # Las marcas, en la forma de compararlas (VEH-R006).
+    brand_keys: Collection[str] = ()
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -43,6 +45,8 @@ class ChosenVehicle:
 
     vehicle_id: str | None
     model_id: str
+    # La de su modelo, en la forma de compararla (VEH-R006).
+    brand_key: str
     other_engine_ids: Collection[str]
 
 
@@ -91,3 +95,9 @@ class VehicleNames(Protocol):
 
     def other_engines(self, model_id: str) -> Collection[str] | None:
         """El mismo modelo con otro motor, y algun ano en comun. None si no existe."""
+
+    def brand_of(self, model_id: str) -> str | None:
+        """Su marca, en la forma de compararla. None si no existe."""
+
+    def brands_named(self, word: SearchWord) -> Collection[str]:
+        """Las marcas en las que esta, en la forma de compararlas."""

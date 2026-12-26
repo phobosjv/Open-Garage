@@ -340,14 +340,14 @@ def test_document_and_its_record_go_together(
 def test_listing_does_not_ask_document_by_document(
     container: Container, documents: DocumentsTransaction, north: Garage, categories: list[str]
 ) -> None:
-    """Con cien documentos en pantalla se notaria."""
+    """Con cien documentos en pantalla se notaria. Una consulta por cada tipo de vinculo."""
     save(documents, *(a_document(north, categories[0], str(number)) for number in range(20)))
     asked: list[str] = []
     listener = lambda *args: asked.append(args[2])  # noqa: E731
     sa.event.listen(container.engine, "before_cursor_execute", listener)
 
     assert len(titles(container.documents_reading, north)) == 20
-    assert len([query for query in asked if query.startswith("SELECT")]) == 5
+    assert len([query for query in asked if query.startswith("SELECT")]) == 6
 
 
 def test_upload_limit_is_kept(documents: DocumentsTransaction, saved: Saved) -> None:

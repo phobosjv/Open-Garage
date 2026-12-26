@@ -267,7 +267,8 @@ INVALID: list[tuple[Json, str]] = [
     ({"category_id": None}, "body.category_id"),
     ({"category_id": "inexistente"}, "body.category_id"),
     ({"description": "n" * 2_001}, "body.description"),
-    ({"model_ids": ["inexistente"]}, "body.model_ids"),
+    # Uno general no lleva modelos: hay que dejar de serlo para probar el que no existe.
+    ({"is_general": False, "model_ids": ["inexistente"]}, "body.model_ids"),
     ({"model_ids": None}, "body.model_ids"),
     ({"model_ids": [f"modelo-{i}" for i in range(51)]}, "body.model_ids"),
     ({"is_trashed": None}, "body.is_trashed"),

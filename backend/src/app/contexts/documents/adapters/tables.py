@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     UniqueConstraint,
+    false,
     text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
@@ -67,7 +68,22 @@ class DocumentRow(Base):
     description: Mapped[str | None]
     is_shared: Mapped[bool]
     is_trashed: Mapped[bool]
+    # Con valor por defecto: la columna llego cuando ya habia documentos (DOC-R002).
+    is_general: Mapped[bool] = mapped_column(server_default=false())
     created_at: Mapped[datetime]
+
+
+class DocumentBrandRow(Base):
+    """Sin clave ajena: una marca no es una tabla, sino un dato de cada modelo (DOC-R002)."""
+
+    __tablename__ = "document_brand"
+
+    document_id: Mapped[str] = mapped_column(
+        ForeignKey("document.id", ondelete="CASCADE"), primary_key=True
+    )
+    # Como se compara (VEH-R006). `brand`, como estaba en la lista al elegirla.
+    brand_key: Mapped[str] = mapped_column(primary_key=True, index=True)
+    brand: Mapped[str]
 
 
 class DocumentModelRow(Base):

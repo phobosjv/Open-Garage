@@ -35,7 +35,7 @@ from app.shared.principal import Principal, Role
 _Anyone = Annotated[Principal, Depends(current_principal)]
 _Admin = Annotated[Principal, Depends(require_role(Role.ADMIN))]
 
-_LISTS = {"model_ids", "vehicle_ids"}
+_LISTS = {"brands", "model_ids", "vehicle_ids"}
 # Los campos van en memoria. Caben de sobra los validos, y alguno mas para poder decir cual sobra.
 _MAX_FIELDS = 200
 _MAX_FIELD_BYTES = 64 * 1024
@@ -49,6 +49,8 @@ class NewDocumentForm(BaseModel):
     kind: DocumentKind
     category_id: str
     description: str | None = None
+    is_general: bool = False
+    brands: list[str] = []
     model_ids: list[str] = []
     vehicle_ids: list[str] = []
 
@@ -113,6 +115,8 @@ def _upload(uploads: Uploads, actor: Principal, new: NewDocumentForm) -> Documen
             kind=new.kind,
             category_id=new.category_id,
             description=new.description,
+            is_general=new.is_general,
+            brand_names=new.brands,
             model_ids=new.model_ids,
             vehicle_ids=new.vehicle_ids,
             original_name=new.file.filename or "",

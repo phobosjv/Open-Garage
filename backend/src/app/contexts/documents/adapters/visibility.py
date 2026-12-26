@@ -10,6 +10,7 @@ from collections.abc import Collection, Iterable
 import sqlalchemy as sa
 
 from app.contexts.documents.adapters.tables import (
+    DocumentBrandRow,
     DocumentModelRow,
     DocumentRow,
     DocumentVehicleRow,
@@ -24,6 +25,11 @@ def is_visible_to(workshop_id: str) -> sa.ColumnElement[bool]:
 def is_linked_to_model(model_ids: Collection[str]) -> sa.ColumnElement[bool]:
     link = DocumentModelRow
     return sa.exists().where(link.document_id == DocumentRow.id, link.model_id.in_(model_ids))
+
+
+def is_linked_to_brand(brand_keys: Collection[str]) -> sa.ColumnElement[bool]:
+    link = DocumentBrandRow
+    return sa.exists().where(link.document_id == DocumentRow.id, link.brand_key.in_(brand_keys))
 
 
 def is_linked_to_vehicle(workshop_id: str, vehicle_ids: Collection[str]) -> sa.ColumnElement[bool]:

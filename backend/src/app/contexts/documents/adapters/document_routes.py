@@ -62,6 +62,8 @@ class DocumentChangeRequest(ChangeRequest):
     title: str = None  # type: ignore[assignment]
     kind: DocumentKind = None  # type: ignore[assignment]
     category_id: str = None  # type: ignore[assignment]
+    is_general: bool = None  # type: ignore[assignment]
+    brands: list[str] = None  # type: ignore[assignment]
     model_ids: list[str] = None  # type: ignore[assignment]
     is_trashed: bool = None  # type: ignore[assignment]
     # Aqui null si vale: vacia el dato.
@@ -89,6 +91,8 @@ class DocumentResponse(BaseModel):
     kind: DocumentKind
     category_id: str
     description: str | None
+    is_general: bool
+    brands: list[str]
     model_ids: list[str]
     vehicle_ids: list[str]
     file: FileDescription
@@ -127,6 +131,8 @@ def _describe(document: Document, actor: Principal, preparation: Preparation) ->
         kind=document.kind,
         category_id=document.category_id,
         description=document.description,
+        is_general=document.is_general,
+        brands=[brand.name for brand in document.brands],
         model_ids=list(document.model_ids),
         vehicle_ids=list(document.vehicle_ids),
         file=FileDescription(
@@ -195,9 +201,13 @@ def create_documents_router(documents: Documents, preparations: Preparations) ->
     def change_document(
         actor: _Anyone, document_id: str, body: DocumentChangeRequest
     ) -> DocumentResponse:
-        changes = cast(DocumentChanges, body.model_dump(exclude_unset=True))
+        values = body.model_dump(exclude_unset=True)
+        # Llegan como las escribe quien corrige: el documento las guarda como salen en la lista.
+        brand_names = values.pop("brands", None)
         with fields_in_body({}):
-            changed = documents.change(actor, document_id, changes)
+            changed = documents.change(
+                actor, document_id, cast(DocumentChanges, values), brand_names
+            )
         return describe_document(changed, actor, preparations)
 
     @router.delete(

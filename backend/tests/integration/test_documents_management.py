@@ -69,6 +69,7 @@ def upload_as(app_container: Container, category: str) -> Upload:
             title="Frenos",
             kind=DocumentKind.MANUAL,
             category_id=category,
+            is_general=True,
         )
 
     return upload_as

@@ -5,7 +5,7 @@ Se usa dentro de su misma transaccion. Las une `container.py`.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from functools import cached_property
 
 import sqlalchemy as sa
@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session as DbSession
 from sqlalchemy.orm import aliased
 
 from app.contexts.vehicles.adapters.tables import VehicleModelRow, VehicleUnitRow
+from app.contexts.vehicles.domain.values import comparable
 from app.shared.search import SearchWord
 
 _STILL_MADE = 9_999
@@ -62,6 +63,13 @@ class SqlVehicleNames:
         )
         return self._db.scalars(query.where(chosen.id == model_id)).all()
 
+    def brand_of(self, model_id: str) -> str | None:
+        model = VehicleModelRow
+        return self._db.scalar(sa.select(model.brand_key).where(model.id == model_id))
+
+    def brands_named(self, word: SearchWord) -> Sequence[str]:
+        return [key for key, name in _listed_brands(self._db).items() if word.is_in(name)]
+
     @cached_property
     def _model_names(self) -> Sequence[tuple[str, str]]:
         """Una vez para todas las palabras: son miles."""
@@ -69,6 +77,28 @@ class SqlVehicleNames:
         return [
             (each[0], each[1]) for each in self._db.execute(sa.select(model.id, _full_name(model)))
         ]
+
+
+class SqlVehicleBrands:
+    """Cumple el puerto `VehicleBrands` de `documents`."""
+
+    def __init__(self, db: DbSession) -> None:
+        self._db = db
+
+    def find(self, names: Collection[str]) -> Mapping[str, tuple[str, str]]:
+        """Se escriba como se escriba, cuenta como la de la lista (VEH-R006)."""
+        keys = {name: comparable(name) for name in names}
+        listed = _listed_brands(self._db, set(keys.values()))
+        return {name: (listed[key], key) for name, key in keys.items() if key in listed}
+
+
+def _listed_brands(db: DbSession, keys: Collection[str] | None = None) -> Mapping[str, str]:
+    """Como sale cada una en `GET /vehicle-brands`, por su forma de compararla."""
+    model = VehicleModelRow
+    query = sa.select(model.brand_key, sa.func.min(model.brand)).group_by(model.brand_key)
+    if keys is not None:
+        query = query.where(model.brand_key.in_(keys))
+    return dict(db.execute(query).all())
 
 
 def _full_name(model: type[VehicleModelRow]) -> sa.ColumnElement[str]:

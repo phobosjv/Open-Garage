@@ -113,12 +113,17 @@ def _understand(
 def _choose(
     store: DocumentsStore, workshop_id: str, vehicle_id: str | None, model_id: str | None
 ) -> ChosenVehicle | None:
+    names = store.vehicle_names
     if vehicle_id is not None:
-        model_id = store.vehicle_names.model_of(workshop_id, vehicle_id)
-    others = None if model_id is None else store.vehicle_names.other_engines(model_id)
-    if model_id is None or others is None:
+        model_id = names.model_of(workshop_id, vehicle_id)
+    if model_id is None:
         return None
-    return ChosenVehicle(vehicle_id=vehicle_id, model_id=model_id, other_engine_ids=others)
+    brand_key, others = names.brand_of(model_id), names.other_engines(model_id)
+    if brand_key is None or others is None:
+        return None
+    return ChosenVehicle(
+        vehicle_id=vehicle_id, model_id=model_id, brand_key=brand_key, other_engine_ids=others
+    )
 
 
 def _look_up(store: DocumentsStore, workshop_id: str, word: SearchWord) -> KnownWord:
@@ -129,4 +134,5 @@ def _look_up(store: DocumentsStore, workshop_id: str, word: SearchWord) -> Known
         category_ids=store.category_names.named(word),
         model_ids=vehicles.models_named(word),
         vehicle_ids=vehicles.units_named(workshop_id, word),
+        brand_keys=vehicles.brands_named(word),
     )

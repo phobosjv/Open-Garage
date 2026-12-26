@@ -352,7 +352,7 @@ class AuthorNames(Protocol):
 class VehicleBrands(Protocol):
     """Las marcas que tienen algun modelo, vistas desde fuera de `vehicles` (VEH-R006)."""
 
-    def find(self, names: Collection[str]) -> Mapping[str, Brand]: ...  # Sin las que no existen
+    def find(self, names: Collection[str]) -> Mapping[str, tuple[str, str]]: ...
 
 
 class DocumentsStore(Protocol):
@@ -389,7 +389,7 @@ DocumentsTransaction = Callable[[], AbstractContextManager[DocumentsStore]]
 | `save` | Al volver, el fichero está escrito en el disco aunque se vaya la luz. Si falla, no deja nada a medias. En un texto anota su codificación: Unicode (UTF-8 o UTF-16) o la antigua de Windows |
 | `without_metadata` | Solo para fotos. Copia lo que hace falta para verla igual (imagen, giro y color) sin volver a comprimirla, y deja fuera todo lo demás, también lo que el móvil pega detrás, como un vídeo. Con una foto dañada no falla |
 | `DocumentFiles.delete` | No falla si el fichero ya no estaba |
-| `VehicleBrands.find` | Por cada nombre que exista, un `Brand` con la marca como sale en la lista y en la forma de compararla (`VEH-R006`) |
+| `VehicleBrands.find` | De cada nombre que exista, la marca como sale en la lista y su forma de compararla (`VEH-R006`). Los que no existen no salen. Devuelve textos, no un `Brand`, porque el adaptador es de `vehicles` (`ARCH-R002`) |
 
 `CategoryBranch` lo cumple un adaptador de `taxonomy`; `AuthorNames`, uno de `identity`, y
 `VehicleBrands`, uno de `vehicles`.

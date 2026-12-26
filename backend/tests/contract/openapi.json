@@ -2309,6 +2309,19 @@
                     ],
                     "title": "Description"
                   },
+                  "is_general": {
+                    "default": false,
+                    "title": "Is General",
+                    "type": "boolean"
+                  },
+                  "brands": {
+                    "default": [],
+                    "items": {
+                      "type": "string"
+                    },
+                    "title": "Brands",
+                    "type": "array"
+                  },
                   "model_ids": {
                     "default": [],
                     "items": {
@@ -4454,6 +4467,17 @@
             "type": "string",
             "title": "Category Id"
           },
+          "is_general": {
+            "type": "boolean",
+            "title": "Is General"
+          },
+          "brands": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Brands"
+          },
           "model_ids": {
             "items": {
               "type": "string"
@@ -4525,6 +4549,17 @@
             ],
             "title": "Description"
           },
+          "is_general": {
+            "type": "boolean",
+            "title": "Is General"
+          },
+          "brands": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Brands"
+          },
           "model_ids": {
             "items": {
               "type": "string"
@@ -4570,6 +4605,8 @@
           "kind",
           "category_id",
           "description",
+          "is_general",
+          "brands",
           "model_ids",
           "vehicle_ids",
           "file",

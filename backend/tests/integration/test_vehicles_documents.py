@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient
 
 from app.container import Container
 from app.contexts.documents.domain.annotation import Annotation
-from app.contexts.documents.domain.document import Document
+from app.contexts.documents.domain.document import Brand, Document
 from app.contexts.identity.domain.account import Account
 from app.contexts.vehicles.domain.vehicle_model import VehicleModel
 from app.platform.audit import SqlAuditLog
@@ -175,6 +175,24 @@ def test_documents_only_of_a_deleted_car_go_to_the_trash(
         recovered = trashed.changed({"is_trashed": False})
         store.documents.update(recovered)
         assert store.documents.get(east.id, only.id) == replace(only, vehicle_ids=())
+
+
+def test_general_documents_and_those_of_a_brand_are_not_only_of_the_car(
+    app_container: Container, east: Garage, category: str
+) -> None:
+    """AC-014: sirven tambien para otros coches, y no van a la papelera (DOC-R013)."""
+    general = a_document(east, category, "general", is_general=True, vehicle_ids=[east.red])
+    of_brand = a_document(
+        east, category, "de la marca", brands=[Brand("SEAT", "seat")], vehicle_ids=[east.red]
+    )
+    save(app_container.documents_transaction, general, of_brand)
+
+    _delete_car(app_container, east, east.red)
+
+    assert _read(app_container, east.id, [general, of_brand]) == [
+        replace(general, vehicle_ids=()),
+        replace(of_brand, vehicle_ids=()),
+    ]
 
 
 def test_documents_without_that_car_are_left_alone(

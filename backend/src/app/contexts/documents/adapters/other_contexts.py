@@ -10,6 +10,7 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Session as DbSession
 
 from app.contexts.documents.adapters.tables import (
+    DocumentBrandRow,
     DocumentModelRow,
     DocumentRow,
     DocumentVehicleRow,
@@ -47,7 +48,9 @@ class SqlVehicleDocuments:
             DocumentRow.workshop_id == workshop_id,
             DocumentRow.is_shared.is_(False),
             DocumentRow.id.in_(sa.select(link.document_id).where(of_unit)),
+            DocumentRow.is_general.is_(False),
             ~_has_another_car(workshop_id, unit_id),
+            ~sa.exists().where(DocumentBrandRow.document_id == DocumentRow.id),
             ~sa.exists().where(DocumentModelRow.document_id == DocumentRow.id),
         )
         self._db.execute(sa.update(DocumentRow).where(only_of_unit).values(is_trashed=True))

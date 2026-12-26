@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import io
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import NamedTuple
@@ -87,6 +87,15 @@ def a_file(content: str) -> StoredFile:
     )
 
 
+# Lo que dice para que coches sirve, ademas de `is_general` (DOC-R002).
+_LINKS = ("brands", "model_ids", "vehicle_ids")
+
+
+def is_general_unless_said(data: Mapping[str, object]) -> bool:
+    """Si no se dice para que coches sirve, es general: es lo que era antes de pedirlo."""
+    return "is_general" not in data and not any(data.get(field) for field in _LINKS)
+
+
 def a_document(
     garage: Garage, category_id: str, content: str = "frenos", **data: object
 ) -> Document:
@@ -97,6 +106,8 @@ def a_document(
         "category_id": category_id,
         **data,
     }
+    if is_general_unless_said(data):
+        values["is_general"] = True
     return Document.create(garage.id, a_file(content), NOW, **values)  # type: ignore[arg-type]
 
 
@@ -153,8 +164,10 @@ def upload(
     /,
     **data: object,
 ) -> Response:
-    """Un dato en `None` no se envia."""
+    """Un dato en `None` no se envia. Sin decir para que coches sirve, es general."""
     fields = {"title": "Frenos", "kind": "manual", "category_id": category_id, **data}
+    if is_general_unless_said(data):
+        fields["is_general"] = "true"
     sent = {field: value for field, value in fields.items() if value is not None}
     return browser.post(DOCUMENTS, data=sent, files={"file": (name, content)})
 

@@ -166,13 +166,14 @@ def test_cars_of_others_are_not_mentioned(
     car: str,
     ana: Account,
 ) -> None:
-    """AC-203: a quien no ve esos vinculos le sale como general."""
+    """AC-203: a quien no ve esos vinculos no le sale, como uno sin nada (DOC-R002)."""
     document = shelved(owner, category, "Uno", vehicle_ids=[car])
     assert owner.put(url(document, "/sharing")).status_code == 204
     car_of_ana = new_car(app_container, ana.workshop_id, model, "Verde")
     admin = signed_in(ana.username)
 
-    assert fits(admin, vehicle_id=car_of_ana) == [("Uno", "general")]
+    assert fits(admin, vehicle_id=car_of_ana) == []
+    assert titles(admin, "uno") == ["Uno"]
     assert admin.put(url(document, f"/vehicles/{car_of_ana}")).status_code == 204
     assert fits(admin, vehicle_id=car_of_ana) == [("Uno", "vehicle")]
     assert fits(owner, vehicle_id=car) == [("Uno", "vehicle")]

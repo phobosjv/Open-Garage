@@ -21,12 +21,11 @@ from app.contexts.documents.adapters import search_index as index
 from app.contexts.documents.adapters.tables import (
     AnnotationRow,
     DocumentChunkRow,
-    DocumentModelRow,
     DocumentRow,
 )
 from app.contexts.documents.adapters.visibility import (
     conditions,
-    has_vehicle_of,
+    is_linked_to_brand,
     is_linked_to_model,
     is_linked_to_vehicle,
 )
@@ -257,20 +256,24 @@ def _is_known_by(workshop_id: str, known: KnownWord) -> sa.ColumnElement[bool]:
         sa.and_(document.workshop_id == workshop_id, in_file_name),
         document.kind.in_(known.kinds),
         document.category_id.in_(known.category_ids),
+        is_linked_to_brand(known.brand_keys),
         is_linked_to_model(known.model_ids),
         is_linked_to_vehicle(workshop_id, known.vehicle_ids),
     )
 
 
 def _fit(workshop_id: str, chosen: ChosenVehicle) -> sa.ColumnElement[int | None]:
-    """El lugar que ocupa en `Fit`, o nulo si no sirve para ese coche (SEA-R008)."""
-    has_model = sa.exists().where(DocumentModelRow.document_id == DocumentRow.id)
+    """El lugar que ocupa en `Fit`, o nulo si no sirve para ese coche (SEA-R008).
+
+    General es lo que se marco asi y lo de su marca. Lo que no tiene nada no sirve: asi, uno
+    compartido con solo coches de otro taller no revela que los tiene (WKS-R004).
+    """
     vehicle_ids = [] if chosen.vehicle_id is None else [chosen.vehicle_id]
     reasons = {
         Fit.VEHICLE: is_linked_to_vehicle(workshop_id, vehicle_ids),
         Fit.MODEL: is_linked_to_model([chosen.model_id]),
         Fit.OTHER_ENGINE: is_linked_to_model(chosen.other_engine_ids),
-        Fit.GENERAL: sa.not_(sa.or_(has_model, has_vehicle_of(workshop_id))),
+        Fit.GENERAL: sa.or_(DocumentRow.is_general, is_linked_to_brand([chosen.brand_key])),
     }
     return sa.case(*((reason, _FITS.index(fit)) for fit, reason in reasons.items()))
 
