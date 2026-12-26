@@ -10,7 +10,7 @@ import {
   aWord,
   countNamed,
   recordProgress,
-  slowNetwork,
+  slow,
   waitUntilRead,
   whatIsDownloaded,
   whatOpens,
@@ -210,32 +210,30 @@ test('AC-107: el que comparte otro taller se abre y se vincula, y no se corrige'
   await succeed(neighbour.delete(`/api/v1/documents/${id}/sharing`))
 })
 
-test('AC-109 y AC-110: se cancela un envío, y salir a medias pregunta antes', async ({
-  page,
-  account,
-  own,
-}, testInfo) => {
-  await open(page, account, UPLOAD)
-  await fillIn(page, await aLargePdf(testInfo.outputPath('grande.pdf'), 150))
-  await slowNetwork(page, 20_000_000)
-  await button(page, 'Subir documento').click()
-  await expect(page.getByText(/^Subiendo: [1-9]\d* %/)).toBeVisible()
-  await expectAccessible(page)
-  await button(page, 'Cancelar').click()
-  await expect(button(page, 'Subir documento')).toBeFocused()
-  await expect(page.getByLabel('Título')).toHaveValue('Grande')
-  await expect(page.getByRole('alert')).toHaveCount(0)
+slow(
+  'AC-109 y AC-110: se cancela un envío, y salir a medias pregunta antes',
+  async ({ page, account, own }, testInfo) => {
+    await open(page, account, UPLOAD)
+    await fillIn(page, await aLargePdf(testInfo.outputPath('grande.pdf'), 150))
+    await button(page, 'Subir documento').click()
+    await expect(page.getByText(/^Subiendo: [1-9]\d* %/)).toBeVisible()
+    await expectAccessible(page)
+    await button(page, 'Cancelar').click()
+    await expect(button(page, 'Subir documento')).toBeFocused()
+    await expect(page.getByLabel('Título')).toHaveValue('Grande')
+    await expect(page.getByRole('alert')).toHaveCount(0)
 
-  await button(page, 'Subir documento').click()
-  await expect(page.getByText(/^Subiendo: [1-9]\d* %/)).toBeVisible()
-  await button(page, 'Volver').click()
-  await page
-    .getByRole('dialog')
-    .getByRole('button', { name: /^Salir/ })
-    .click()
-  await expect(page.getByRole('searchbox')).toBeVisible()
-  expect(await countNamed(own, 'grande')).toBe(0)
-})
+    await button(page, 'Subir documento').click()
+    await expect(page.getByText(/^Subiendo: [1-9]\d* %/)).toBeVisible()
+    await button(page, 'Volver').click()
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^Salir/ })
+      .click()
+    await expect(page.getByRole('searchbox')).toBeVisible()
+    expect(await countNamed(own, 'grande')).toBe(0)
+  },
+)
 
 test('AC-205: si la sesión termina, se vuelve a entrar y se sube sin perder nada', async ({
   page,

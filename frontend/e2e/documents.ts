@@ -1,11 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
+import { connect, createServer, type AddressInfo, type Socket } from 'node:net'
 import { crc32 } from 'node:zlib'
 
 import type { APIRequestContext, Page } from '@playwright/test'
 
 import type { PickedFile } from './photos'
-import { expect, succeed } from './support'
+import { expect, succeed, test } from './support'
 
 /** Para elegirlo en la web. */
 export function aPdf(name: string, pages: readonly string[]): PickedFile {
@@ -198,11 +199,53 @@ export async function aLargePdf(path: string, megabytes: number): Promise<string
   return path
 }
 
-/** Solo Chromium deja frenar la red. En los demás, con el tamaño basta. */
-export async function slowNetwork(page: Page, bytesPerSecond: number) {
-  if (page.context().browser()?.browserType().name() !== 'chromium') return
-  const session = await page.context().newCDPSession(page)
-  const [latency, downloadThroughput] = [0, -1]
-  const limits = { offline: false, latency, downloadThroughput, uploadThroughput: bytesPerSecond }
-  await session.send('Network.emulateNetworkConditions', limits)
+interface SlowProxy {
+  /** Dónde está la web, pasando por aquí. */
+  url: string
+  close: () => Promise<void>
 }
+
+/**
+ * Un paso entre el navegador y la web que frena lo que se envía, para que dé tiempo a hacer algo
+ * mientras se sube un fichero. Solo Chromium deja frenar la red por sí mismo, y en el del iPhone
+ * interceptar la petición le quita los avisos de cuánto lleva enviado.
+ */
+async function slowProxy(target: string, bytesPerSecond: number): Promise<SlowProxy> {
+  const { hostname, port, protocol } = new URL(target)
+  const targetPort = Number(port || (protocol === 'https:' ? 443 : 80))
+  const sockets = new Set<Socket>()
+  const server = createServer((client) => {
+    const upstream = connect(targetPort, hostname)
+    for (const socket of [client, upstream]) {
+      sockets.add(socket)
+      socket.on('close', () => sockets.delete(socket))
+    }
+    client.on('data', (chunk: Buffer) => {
+      upstream.write(chunk)
+      client.pause()
+      setTimeout(() => client.resume(), (1000 * chunk.length) / bytesPerSecond)
+    })
+    upstream.pipe(client)
+    client.on('end', () => upstream.end())
+    client.on('error', () => upstream.destroy())
+    upstream.on('error', () => client.destroy())
+  })
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const url = new URL(target)
+  url.hostname = '127.0.0.1'
+  url.port = String((server.address() as AddressInfo).port)
+  const close = () => {
+    for (const socket of sockets) socket.destroy()
+    return new Promise<void>((resolve) => server.close(() => resolve()))
+  }
+  return { url: url.origin, close }
+}
+
+/** Una prueba con lo que se envía frenado: da tiempo a cancelar antes de que llegue entero. */
+export const slow = test.extend({
+  baseURL: async ({ baseURL }, use) => {
+    const proxy = await slowProxy(baseURL!, 5_000_000)
+    await use(proxy.url)
+    await proxy.close()
+  },
+})
