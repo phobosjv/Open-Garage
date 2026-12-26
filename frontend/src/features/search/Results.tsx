@@ -140,7 +140,7 @@ function DocumentGroup(props: DocumentGroupProps) {
     <section className={styles.group}>
       <div className={styles.header}>
         <h2>{total === 0 ? DOCUMENTS.title : countOf(total, DOCUMENTS)}</h2>
-        <Button look="link" onClick={() => setFiltering(true)}>
+        <Button look="shortcut" onClick={() => setFiltering(true)}>
           Filtrar
         </Button>
       </div>

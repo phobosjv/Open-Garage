@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 
 import { ButtonLink } from '../../components/Button'
 import { Growing } from '../../components/Growing'
+import { Icon } from '../../components/Icon'
 import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
 import { VehicleGrid } from '../../components/VehicleCard'
@@ -14,9 +15,14 @@ const PAGE_SIZE = 24
 export function VehiclesPage() {
   return (
     <Page title="Tus coches" parent="/">
-      <div className={styles.links}>
-        <ButtonLink to="/coches/nuevo">Añadir coche</ButtonLink>
-        <ButtonLink to="/coches/archivados">Archivados</ButtonLink>
+      <div className={styles.shortcuts}>
+        <ButtonLink look="shortcut" to="/coches/nuevo">
+          <Icon name="plus" />
+          Añadir coche
+        </ButtonLink>
+        <ButtonLink look="shortcut" to="/coches/archivados">
+          Archivados
+        </ButtonLink>
       </div>
       <VehicleList archived={false} emptyText="Aún no hay ningún coche." />
     </Page>

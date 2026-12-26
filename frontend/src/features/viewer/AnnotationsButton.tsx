@@ -26,7 +26,7 @@ export function AnnotationsButton({ document, page, onPage }: AnnotationsButtonP
     if (!isUnsaved) setWriting(null)
   }
   const linkTo = (target: number) => (
-    <Button look="link" onClick={() => goTo(target)}>
+    <Button look="action" onClick={() => goTo(target)}>
       <PageNumber page={target} />
     </Button>
   )

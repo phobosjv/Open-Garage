@@ -37,7 +37,7 @@ export function CategoryDocuments({ id, categories, whose }: CategoryDocumentsPr
     <section className={styles.documents}>
       <div className={styles.header}>
         <h2>{total === 0 ? 'Documentos' : countText(total)}</h2>
-        <Button look="link" onClick={() => start({ categoryId: id })}>
+        <Button look="shortcut" onClick={() => start({ categoryId: id })}>
           Buscar aquí
         </Button>
       </div>

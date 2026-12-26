@@ -5,11 +5,12 @@ import { createMemoryRouter, Link, RouterProvider } from 'react-router-dom'
 import { expect, test, vi } from 'vitest'
 
 import { ApiError } from '../lib/api'
-import { Button } from './Button'
+import { Button, ButtonLink } from './Button'
 import { Dialog } from './Dialog'
 import { ErrorNotice } from './ErrorNotice'
 import { PasswordField, TextField } from './Field'
 import { Form } from './Form'
+import { Icon } from './Icon'
 import { OptionButton, OptionFile, OptionLink, Options, OptionText } from './Options'
 import { Page } from './Page'
 
@@ -186,4 +187,23 @@ test('una opción que quita algo se pulsa como las demás, salvo si está desact
   rerender(option(true))
   await userEvent.click(screen.getByRole('button', { name: 'Quitar foto' }))
   expect(onClick).toHaveBeenCalledTimes(1)
+})
+
+test('un atajo o una acción con dibujo se anuncian solo por su texto', () => {
+  const card = (
+    <>
+      <ButtonLink look="shortcut" to="/coches/nuevo">
+        <Icon name="plus" />
+        Añadir coche
+      </ButtonLink>
+      <Button look="action">
+        <Icon name="edit" />
+        Corregir
+      </Button>
+    </>
+  )
+  render(<RouterProvider router={createMemoryRouter([{ path: '/', element: card }])} />)
+  const shortcut = screen.getByRole('link', { name: 'Añadir coche' })
+  expect(shortcut.getAttribute('href')).toBe('/coches/nuevo')
+  expect(screen.getByRole('button', { name: 'Corregir' }).getAttribute('type')).toBe('button')
 })

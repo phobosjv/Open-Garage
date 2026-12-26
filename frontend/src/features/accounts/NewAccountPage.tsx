@@ -9,6 +9,7 @@ import { Page } from '../../components/Page'
 import { UnsavedChanges } from '../../components/UnsavedChanges'
 import { UsernameField } from '../../components/UsernameField'
 import { accountsApi } from '../../lib/accounts'
+import type { ApiError } from '../../lib/api'
 import type { NewAccountRequest, NewAccountResponse } from '../../lib/api-types'
 import { bindTo } from '../../lib/form-values'
 import { creationError, invitationFor } from '../../lib/invitations'
@@ -48,12 +49,20 @@ function AccountCreated({ account: { username, role }, ...password }: NewAccount
         </p>
       </DoneNotice>
       <InvitationCard invitation={invitationFor(username, password)} />
-      <Button look="link" onClick={goBack}>
+      <Button look="second" onClick={goBack}>
         Ver las cuentas
       </Button>
     </>
   )
 }
+
+/** Sin conexión no se sabe si se ha creado: se mira en la lista antes de repetirlo. */
+const seeAccounts = ({ code }: ApiError) =>
+  code === 'no_connection' && (
+    <ButtonLink look="second" to={ACCOUNTS_PATH}>
+      Ver las cuentas
+    </ButtonLink>
+  )
 
 function NewAccountForm({ onCreated }: { onCreated: (created: NewAccountResponse) => void }) {
   const [draft, setDraft] = useState(EMPTY)
@@ -67,13 +76,7 @@ function NewAccountForm({ onCreated }: { onCreated: (created: NewAccountResponse
   }
   return (
     <>
-      <Form
-        fields={['username']}
-        onSubmit={create}
-        errorHelp={({ code }) =>
-          code === 'no_connection' && <ButtonLink to={ACCOUNTS_PATH}>Ver las cuentas</ButtonLink>
-        }
-      >
+      <Form fields={['username']} onSubmit={create} errorHelp={seeAccounts}>
         {(isSending) => (
           <>
             <UsernameField label="Usuario" {...bindTo(draft, change)('username')} />

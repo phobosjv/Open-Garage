@@ -17,6 +17,7 @@ import styles from './Annotations.module.css'
 import { Button } from './Button'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Growing } from './Growing'
+import { Icon } from './Icon'
 import { Loaded } from './Loaded'
 
 interface AnnotationsProps {
@@ -158,11 +159,12 @@ function Actions({ one, setWriting, setDoomed }: ActionsProps) {
   return (
     <div className={styles.actions}>
       {one.is_own && (
-        <Button look="link" onClick={() => setWriting(correctionOf(one))}>
+        <Button look="action" onClick={() => setWriting(correctionOf(one))}>
+          <Icon name="edit" />
           Corregir
         </Button>
       )}
-      <Button look="link" onClick={() => setDoomed(one)}>
+      <Button look="danger" onClick={() => setDoomed(one)}>
         Borrar
       </Button>
     </div>

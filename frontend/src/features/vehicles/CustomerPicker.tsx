@@ -23,7 +23,7 @@ export function CustomerPicker({ hasOne, onPick, onClose }: CustomerPickerProps)
   if (isCreating) {
     return (
       <Dialog key="create" title="Cliente nuevo" onClose={onClose} isSticky>
-        <Button look="link" onClick={() => setCreating(false)}>
+        <Button look="action" onClick={() => setCreating(false)}>
           Volver a la lista
         </Button>
         <CustomerForm draft={draft} onChange={setDraft} action="Crear cliente" onSubmit={create} />
@@ -36,7 +36,7 @@ export function CustomerPicker({ hasOne, onPick, onClose }: CustomerPickerProps)
         No está: crear cliente
       </Button>
       {hasOne && (
-        <Button look="link" onClick={() => onPick(null)}>
+        <Button look="danger" onClick={() => onPick(null)}>
           Quitar el cliente
         </Button>
       )}

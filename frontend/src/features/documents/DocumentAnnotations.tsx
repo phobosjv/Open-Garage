@@ -13,7 +13,7 @@ export function DocumentAnnotations({ document }: { document: DocumentResponse }
   const linkTo = (path: string, page: number) => {
     const state: ViewerLocationState = { page }
     return (
-      <ButtonLink to={path} state={state}>
+      <ButtonLink look="action" to={path} state={state}>
         <PageNumber page={page} />
       </ButtonLink>
     )

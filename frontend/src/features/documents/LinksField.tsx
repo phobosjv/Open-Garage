@@ -3,6 +3,7 @@ import { useId, useRef, useState } from 'react'
 import { Button, IconButton } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
 import { useFieldError } from '../../components/Form'
+import { Icon } from '../../components/Icon'
 import { KeyTag } from '../../components/KeyTag'
 import { ModelSearch } from '../../components/ModelSearch'
 import { VehiclePicker } from '../../components/VehiclePicker'
@@ -44,21 +45,37 @@ export function LinksField({ links, onChange, onPick, onlyVehicles = false }: Li
       </p>
       <ChosenLinks vehicles={vehicles} models={onlyVehicles ? [] : models} onDrop={drop} />
       <div ref={add} className={styles.add}>
-        <Button look="link" data-invalid={Boolean(problem)} onClick={() => onPick('vehicle')}>
+        <Button look="action" data-invalid={Boolean(problem)} onClick={() => onPick('vehicle')}>
+          <Icon name="plus" />
           Añadir coche
         </Button>
         {!onlyVehicles && (
-          <Button look="link" onClick={() => onPick('model')}>
+          <Button look="action" onClick={() => onPick('model')}>
+            <Icon name="plus" />
             Añadir modelo
           </Button>
         )}
       </div>
-      <div id={`${id}-notes`} className={styles.notes}>
-        {problem && <p className={styles.problem}>{problem}</p>}
-        {!onlyVehicles && (
-          <p>Un modelo vale para todos los coches iguales. Sin nada, es un documento general.</p>
-        )}
-      </div>
+      <Notes id={`${id}-notes`} problem={problem} onlyVehicles={onlyVehicles} />
+    </div>
+  )
+}
+
+function Notes({
+  id,
+  problem,
+  onlyVehicles,
+}: {
+  id: string
+  problem?: string | null
+  onlyVehicles: boolean
+}) {
+  return (
+    <div id={id} className={styles.notes}>
+      {problem && <p className={styles.problem}>{problem}</p>}
+      {!onlyVehicles && (
+        <p>Un modelo vale para todos los coches iguales. Sin nada, es un documento general.</p>
+      )}
     </div>
   )
 }

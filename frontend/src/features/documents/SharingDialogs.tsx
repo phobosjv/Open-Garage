@@ -93,7 +93,9 @@ function ShareButtons({ onConfirm, onClose }: Omit<ShareDialogProps, 'document'>
       {error && (
         <ErrorNotice error={error}>
           {typeof other === 'string' && (
-            <ButtonLink to={`/documentos/${other}`}>Ver el que ya está</ButtonLink>
+            <ButtonLink look="second" to={`/documentos/${other}`}>
+              Ver el que ya está
+            </ButtonLink>
           )}
         </ErrorNotice>
       )}

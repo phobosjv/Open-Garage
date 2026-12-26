@@ -29,7 +29,7 @@ export function DeleteCustomer({ customer: { id, name }, vehicles }: DeleteCusto
   }
   return (
     <div>
-      <Button look="link" onClick={() => setAsking(true)}>
+      <Button look="danger" onClick={() => setAsking(true)}>
         Borrar cliente
       </Button>
       {isAsking && (

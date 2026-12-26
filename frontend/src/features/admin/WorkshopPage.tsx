@@ -91,7 +91,7 @@ interface StateNoticeProps {
 function StateNotice({ isActive, done, onReactivate }: StateNoticeProps) {
   const { isSending, error, send } = useSending()
   const reactivate = !isActive && (
-    <Button look="link" disabled={isSending} onClick={() => void send(onReactivate)}>
+    <Button look="action" disabled={isSending} onClick={() => void send(onReactivate)}>
       Reactivar
     </Button>
   )

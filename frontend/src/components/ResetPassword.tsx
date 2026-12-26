@@ -23,7 +23,7 @@ export function ResetPassword({ account: { id, username }, onReset }: ResetPassw
   }
   return (
     <>
-      <Button look="link" onClick={() => setAsking(true)}>
+      <Button look="action" onClick={() => setAsking(true)}>
         Restablecer contraseña
       </Button>
       {isAsking && (

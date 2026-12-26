@@ -8,6 +8,7 @@ import { InvitationCard } from '../../components/Invitation'
 import { Page } from '../../components/Page'
 import { UnsavedChanges } from '../../components/UnsavedChanges'
 import { UsernameField } from '../../components/UsernameField'
+import type { ApiError } from '../../lib/api'
 import type { NewWorkshopResponse } from '../../lib/api-types'
 import { bindTo } from '../../lib/form-values'
 import { creationError, invitationFor } from '../../lib/invitations'
@@ -37,12 +38,20 @@ function WorkshopCreated({ workshop, owner, ...password }: NewWorkshopResponse) 
         </p>
       </DoneNotice>
       <InvitationCard invitation={invitationFor(owner.username, password)} />
-      <Button look="link" onClick={goBack}>
+      <Button look="second" onClick={goBack}>
         Ver los talleres
       </Button>
     </>
   )
 }
+
+/** Sin conexión no se sabe si se ha creado: se mira en la lista antes de repetirlo. */
+const seeWorkshops = ({ code }: ApiError) =>
+  code === 'no_connection' && (
+    <ButtonLink look="second" to={WORKSHOPS_PATH}>
+      Ver los talleres
+    </ButtonLink>
+  )
 
 function NewWorkshopForm({ onCreated }: { onCreated: (created: NewWorkshopResponse) => void }) {
   const [draft, setDraft] = useState(EMPTY)
@@ -56,13 +65,7 @@ function NewWorkshopForm({ onCreated }: { onCreated: (created: NewWorkshopRespon
   }
   return (
     <>
-      <Form
-        fields={Object.keys(EMPTY)}
-        onSubmit={create}
-        errorHelp={({ code }) =>
-          code === 'no_connection' && <ButtonLink to={WORKSHOPS_PATH}>Ver los talleres</ButtonLink>
-        }
-      >
+      <Form fields={Object.keys(EMPTY)} onSubmit={create} errorHelp={seeWorkshops}>
         {(isSending) => (
           <>
             <TextField label="Nombre del taller" {...bind('name')} autoComplete="off" required />

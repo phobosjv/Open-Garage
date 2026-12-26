@@ -29,7 +29,7 @@ export function SearchOptions({ criteria, onChange }: SearchOptionsProps) {
           />
         </div>
       ) : (
-        <Button look="link" onClick={() => setPicking(true)}>
+        <Button look="shortcut" onClick={() => setPicking(true)}>
           Buscar para un coche
         </Button>
       )}

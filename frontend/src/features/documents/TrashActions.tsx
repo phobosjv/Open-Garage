@@ -28,7 +28,7 @@ export function TrashActions({ document, onRecovered, onDeleted }: TrashActionsP
         Recuperar
       </RecoverButton>
       {canDelete && (
-        <Button look="link" onClick={() => setAsking(true)}>
+        <Button look="danger" onClick={() => setAsking(true)}>
           Eliminar para siempre
         </Button>
       )}
@@ -56,7 +56,7 @@ export function RecoverButton({ id, onRecovered, children }: RecoverButtonProps)
   return (
     <>
       {error && <ErrorNotice error={error} />}
-      <Button look="link" disabled={isSending} onClick={() => void send(recover)}>
+      <Button look="action" disabled={isSending} onClick={() => void send(recover)}>
         {children}
       </Button>
     </>

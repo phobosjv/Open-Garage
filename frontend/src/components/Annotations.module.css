@@ -45,7 +45,8 @@
   justify-items: end;
   width: 100%;
   min-height: 2.75rem;
-  text-decoration: none;
+  margin: 0;
+  padding: 0;
 }
 
 .number {
@@ -66,9 +67,6 @@
 /* El número se puede pulsar: lleva a esa página. */
 :is(a, button) > .number b {
   color: var(--mono);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.12em;
 }
 
 .note {

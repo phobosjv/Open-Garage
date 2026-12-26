@@ -103,7 +103,9 @@ function GoneNotice({ document: { id, title }, isDeleted }: Gone) {
         ) : (
           <>
             <p>«{title}» vuelve a estar con los demás.</p>
-            <ButtonLink to={`/documentos/${id}`}>Ver el documento</ButtonLink>
+            <ButtonLink look="action" to={`/documentos/${id}`}>
+              Ver el documento
+            </ButtonLink>
           </>
         )}
       </DoneNotice>

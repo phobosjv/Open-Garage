@@ -5,7 +5,9 @@ export function NotFoundPage() {
   return (
     <Page title="Esta página no existe">
       <p>Puede que la dirección esté mal escrita.</p>
-      <ButtonLink to="/">Ir al inicio</ButtonLink>
+      <ButtonLink look="second" to="/">
+        Ir al inicio
+      </ButtonLink>
     </Page>
   )
 }

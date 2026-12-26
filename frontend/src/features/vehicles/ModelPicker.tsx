@@ -22,7 +22,7 @@ export function ModelPicker({ onPick, onClose }: ModelPickerProps) {
   if (isCreating) {
     return (
       <Dialog key="create" title="Modelo nuevo" onClose={onClose} isSticky>
-        <Button look="link" onClick={() => setCreating(false)}>
+        <Button look="action" onClick={() => setCreating(false)}>
           Volver a buscar
         </Button>
         <ModelForm draft={draft} onChange={setDraft} onPick={onPick} />

@@ -4,6 +4,12 @@
   gap: 0 1.5rem;
 }
 
+.shortcuts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
 /* La etiqueta cuelga del borde de la foto, como en las listas. */
 .hero h1 {
   position: relative;

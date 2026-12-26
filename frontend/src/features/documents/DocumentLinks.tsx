@@ -35,7 +35,11 @@ export function DocumentLinks({ document, editPath }: DocumentLinksProps) {
           )
         }
       </Loaded>
-      {editPath !== null && <ButtonLink to={editPath}>Elegir mis coches</ButtonLink>}
+      {editPath !== null && (
+        <ButtonLink look="action" to={editPath}>
+          Elegir mis coches
+        </ButtonLink>
+      )}
     </section>
   )
 }

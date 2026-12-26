@@ -6,18 +6,29 @@ import { Icon, type IconName } from './Icon'
 
 type NativeProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'>
 
+/**
+ * Cada control, según lo que hace:
+ * - `main`, la acción principal de la pantalla: uno por pantalla.
+ * - `second`, otra acción, o el paso siguiente al terminar o al fallar algo.
+ * - `shortcut`, un atajo a otra lista, junto a un título o bajo el buscador.
+ * - `action`, algo que se hace con una ficha, dentro de ella o de un aviso.
+ * - `danger`, lo que borra o quita algo: siempre al final.
+ * Nada va subrayado: eso queda para un enlace dentro de una frase.
+ */
+type Look = 'main' | 'second' | 'shortcut' | 'action' | 'danger'
+
 interface ButtonProps extends NativeProps {
-  look?: 'main' | 'second' | 'link'
+  look?: Look
 }
 
-/** El texto dice lo que hace. `main` es el de la acción principal: uno por pantalla. */
+/** El texto dice lo que hace. Un dibujo, si ayuda, va dentro, delante del texto. */
 export function Button({ look = 'main', type = 'button', ...rest }: ButtonProps) {
   return <button type={type} className={styles[look]} {...rest} />
 }
 
 interface ButtonLinkProps {
   to: string
-  look?: 'main' | 'second' | 'link'
+  look: Look
   onClick?: () => void
   /** Lo que necesita saber la otra pantalla y no debe ir en la dirección (WEB-R002). */
   state?: unknown
@@ -25,13 +36,13 @@ interface ButtonLinkProps {
 }
 
 /** Igual que un botón, pero lleva a otra pantalla. */
-export function ButtonLink({ look = 'link', ...rest }: ButtonLinkProps) {
+export function ButtonLink({ look, ...rest }: ButtonLinkProps) {
   return <Link className={styles[look]} {...rest} />
 }
 
 interface FileLinkProps {
   href: string
-  look: 'main' | 'second' | 'link'
+  look: Look
   /** Lo guarda en el dispositivo. Si no, se abre en otra pestaña. */
   isDownload?: boolean
   children: ReactNode

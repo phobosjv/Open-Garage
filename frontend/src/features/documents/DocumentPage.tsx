@@ -165,7 +165,9 @@ function StateNotice({ document, done, onRecovered }: StateNoticeProps) {
           <RecoverButton id={document.id} onRecovered={onRecovered}>
             Deshacer
           </RecoverButton>
-          <ButtonLink to="/papelera">Ver la papelera</ButtonLink>
+          <ButtonLink look="action" to="/papelera">
+            Ver la papelera
+          </ButtonLink>
         </div>
       )}
     </DoneNotice>

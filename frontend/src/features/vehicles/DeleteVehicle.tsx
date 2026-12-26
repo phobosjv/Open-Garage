@@ -21,7 +21,7 @@ export function DeleteVehicle({ vehicle: { id, alias, photo_url } }: { vehicle: 
   }
   return (
     <>
-      <Button look="link" onClick={() => setAsking(true)}>
+      <Button look="danger" onClick={() => setAsking(true)}>
         Eliminar para siempre
       </Button>
       {isAsking && (

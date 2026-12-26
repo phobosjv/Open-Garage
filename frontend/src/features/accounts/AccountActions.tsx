@@ -57,7 +57,7 @@ function DeactivateButton({ username, onDeactivate }: DeactivateButtonProps) {
   const [isAsking, setAsking] = useState(false)
   return (
     <>
-      <Button look="link" onClick={() => setAsking(true)}>
+      <Button look="danger" onClick={() => setAsking(true)}>
         Desactivar
       </Button>
       {isAsking && (
@@ -83,7 +83,7 @@ function ReactivateButton({ onReactivate }: { onReactivate: () => Promise<void> 
     <>
       {error && <ErrorNotice error={error} />}
       <div>
-        <Button look="link" disabled={isSending} onClick={() => void send(onReactivate)}>
+        <Button look="action" disabled={isSending} onClick={() => void send(onReactivate)}>
           Reactivar
         </Button>
       </div>

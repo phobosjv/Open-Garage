@@ -1,6 +1,14 @@
+.search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+/* Con la letra muy grande, «Todos» pasa debajo del título. */
 .header {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
   align-items: center;
   justify-content: space-between;
   min-height: 2.75rem;

@@ -23,7 +23,9 @@ export function Loaded<T>({ from, children }: LoadedProps<T>) {
   return (
     <ErrorNotice error={from.error}>
       {from.error.code === 'not_found' ? (
-        <ButtonLink to="/">Ir al inicio</ButtonLink>
+        <ButtonLink look="second" to="/">
+          Ir al inicio
+        </ButtonLink>
       ) : (
         <Button onClick={from.retry}>Volver a intentarlo</Button>
       )}

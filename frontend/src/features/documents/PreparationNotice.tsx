@@ -32,7 +32,7 @@ export function PreparationNotice({ document, onChange }: PreparationNoticeProps
       {notice && <p>{isHopeless ? 'No se puede leer nada más de este documento' : notice.text}.</p>}
       {error && <ErrorNotice error={error} />}
       {notice?.canRetry && !isHopeless && (
-        <Button look="link" disabled={isSending} onClick={() => void send(retry)}>
+        <Button look="action" disabled={isSending} onClick={() => void send(retry)}>
           Volver a intentarlo
         </Button>
       )}

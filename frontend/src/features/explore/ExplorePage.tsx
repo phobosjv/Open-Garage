@@ -91,13 +91,13 @@ function Trail({ above, whose }: { above: readonly Category[]; whose: Whose }) {
     <nav aria-label="Camino">
       <ol role="list" className={styles.trail}>
         <li>
-          <ButtonLink to="/explorar" state={state}>
+          <ButtonLink look="action" to="/explorar" state={state}>
             Explorar
           </ButtonLink>
         </li>
         {above.map(({ id, name }) => (
           <li key={id}>
-            <ButtonLink to={`/explorar/${id}`} state={state}>
+            <ButtonLink look="action" to={`/explorar/${id}`} state={state}>
               {name}
             </ButtonLink>
           </li>
@@ -111,7 +111,9 @@ function NoSuchCategory() {
   return (
     <Page title="Explorar" parent="/explorar">
       <p>Esta categoría ya no existe.</p>
-      <ButtonLink to="/explorar">Ver todas las categorías</ButtonLink>
+      <ButtonLink look="second" to="/explorar">
+        Ver todas las categorías
+      </ButtonLink>
     </Page>
   )
 }

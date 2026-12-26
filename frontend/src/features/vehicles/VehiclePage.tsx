@@ -177,7 +177,7 @@ function StateNotice({ vehicle, justDone, isSending, onRecover }: StateNoticePro
           : 'Este coche está archivado.'}
       </p>
       <div className={styles.links}>
-        <Button look="link" disabled={isSending} onClick={onRecover}>
+        <Button look="action" disabled={isSending} onClick={onRecover}>
           {justDone ? 'Deshacer' : 'Recuperar'}
         </Button>
         {isManager && <DeleteVehicle vehicle={vehicle} />}

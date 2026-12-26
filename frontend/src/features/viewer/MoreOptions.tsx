@@ -67,11 +67,11 @@ export function DocumentLinks({ document, page }: Pick<MoreOptionsProps, 'docume
   return (
     <>
       {url !== null && (
-        <FileLink look="link" href={url}>
+        <FileLink look="second" href={url}>
           Abrir en otra pestaña
         </FileLink>
       )}
-      <FileLink look="link" href={downloadUrl(document.id)} isDownload>
+      <FileLink look="second" href={downloadUrl(document.id)} isDownload>
         Descargar
       </FileLink>
     </>
