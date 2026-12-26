@@ -50,6 +50,13 @@ mantenimiento                   existe solo mientras se restaura
   `previa`, `importada` o `drive`. Por ejemplo, `20261226T020000Z-diaria`. Una carpeta con otro nombre no
   es una copia, y no se toca.
 - Una copia pasa de `haciendose/` a `copias/` al terminar, de una vez (`OPS-R003`).
+- Se hace en este orden: recorrer `STORAGE_ROOT` y guardar lo que falte, copiar la base de datos y
+  comprobarla, y recorrer otra vez y guardar lo nuevo. La lista junta las dos vueltas. Al subir se guarda
+  el fichero antes que el documento, y al eliminar se borra después: así está todo fichero que use la base
+  copiada, aunque alguien suba o elimine a mitad.
+- El contenido se comprueba mientras se copia, y se guarda con el `sha256` de lo leído: si el fichero cambia
+  a mitad, queda una versión entera. En la segunda vuelta no se vuelve a leer uno que no ha cambiado de
+  tamaño ni de fecha.
 - `lista.json`:
 
 ```json
@@ -323,17 +330,44 @@ class BackupStore(Protocol):
     def list(self) -> Sequence[Backup]: ...
     def missing_files(self, contents: Mapping[str, str]) -> Collection[str]: ...  # hashes
     def begin(self, backup_id: str) -> PendingBackup: ...
+    def manifest(self, backup_id: str) -> Manifest: ...  # BackupFailedError(DAMAGED) si no vale
     def remove(self, backup_id: str) -> None: ...
     def remove_unused_files(self) -> int: ...
+
+
+class PendingBackup(Protocol):
+    """La que se está haciendo, en haciendose/<id>/. Nadie la ve hasta finish (OPS-R003)."""
+
+    @property
+    def database(self) -> Path: ...  # donde va su base.db
+    def add_content(self, content: BinaryIO) -> str: ...  # el sha256 de lo que ha leído
+    def finish(self, manifest: Manifest) -> None: ...  # lista.json, y a copias/ de una vez
+    def abandon(self) -> None: ...
 
 
 class LiveDatabase(Protocol):
     """La base de datos principal."""
 
-    def copy_to(self, target: Path) -> None: ...  # copia en caliente de SQLite
+    def size(self) -> int: ...  # con lo que aún está en el WAL
+    def copy_to(self, target: Path) -> int: ...  # copia en caliente de SQLite; lo que ocupa
     def replace_with(self, source: Path) -> None: ...  # de una vez, con la copia de SQLite
     def schema_revision(self, database: Path) -> str: ...
     def is_sound(self, database: Path) -> bool: ...  # PRAGMA integrity_check
+
+
+@dataclass(frozen=True)
+class SourceFile:
+    path: str  # relativa a STORAGE_ROOT
+    sha256: str
+    size: int
+    changed_ns: int
+
+
+class SourceFiles(Protocol):
+    """STORAGE_ROOT. Solo se lee."""
+
+    def scan(self, known: Collection[SourceFile]) -> Sequence[SourceFile]: ...
+    def open(self, path: str) -> AbstractContextManager[BinaryIO]: ...
 
 
 class RemoteMirror(Protocol):

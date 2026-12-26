@@ -9,7 +9,9 @@ import pytest
 from app.contexts.ops.domain.backup import (
     MIN_FREE_BYTES,
     Backup,
+    BackupFailedError,
     BackupOrigin,
+    FailureReason,
     NotABackupIdError,
     has_room,
 )
@@ -93,6 +95,12 @@ def test_day_is_the_one_on_the_server() -> None:
 )
 def test_room_leaves_two_gigabytes_free(free: int, to_write: int, fits: bool) -> None:
     assert has_room(free, to_write) is fits
+
+
+def test_a_failure_carries_only_its_reason() -> None:
+    failure = BackupFailedError(FailureReason.STORAGE_FULL)
+    assert failure.reason is FailureReason.STORAGE_FULL
+    assert str(failure) == "storage_full"
 
 
 # La copia diaria (OPS-R001)

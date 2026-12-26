@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from enum import StrEnum
@@ -89,6 +90,47 @@ class Backup:
     def day(self, zone: tzinfo) -> date:
         """El dia en la hora del servidor: es el que se ve en la lista."""
         return self.created_at.astimezone(zone).date()
+
+
+MANIFEST_FORMAT = 1
+
+
+@dataclass(frozen=True, kw_only=True)
+class Manifest:
+    """Lo que dice `lista.json`: que es la copia y que ficheros usaba."""
+
+    backup: Backup
+    app_version: str
+    schema_revision: str
+    files: Mapping[str, str]  # ruta en STORAGE_ROOT -> sha256 de su contenido
+    bytes: int
+
+
+class FailureReason(StrEnum):
+    """Lista cerrada: el texto de un error puede llevar parte del permiso de Drive (OPS-R012)."""
+
+    UNEXPECTED_ERROR = "unexpected_error"
+    INTERRUPTED = "interrupted"
+    STORAGE_FULL = "storage_full"
+    TARGET_UNAVAILABLE = "target_unavailable"
+    NO_KEY = "no_key"
+    NOT_CONNECTED = "not_connected"
+    REMOTE_UNAUTHORIZED = "remote_unauthorized"
+    REMOTE_FULL = "remote_full"
+    REMOTE_UNREACHABLE = "remote_unreachable"
+    WRONG_KEY = "wrong_key"
+    NOT_AN_EXPORT = "not_an_export"
+    DAMAGED = "damaged"
+    NEWER_VERSION = "newer_version"
+    MIGRATION_FAILED = "migration_failed"
+
+
+class BackupFailedError(Exception):
+    """Un encargo que no ha salido. Solo lleva el motivo."""
+
+    def __init__(self, reason: FailureReason) -> None:
+        super().__init__(reason.value)
+        self.reason = reason
 
 
 def has_room(free_bytes: int, bytes_to_write: int) -> bool:
