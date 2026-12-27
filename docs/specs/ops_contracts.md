@@ -14,7 +14,6 @@ Qué significa cada cosa, en [`ops_spec.md`](ops_spec.md).
 | `TZ` | La zona horaria del servidor: la de `BACKUP_HOUR` y la de las fechas que se ven. `.env.example` trae `Europe/Madrid`. Una que no existe para el arranque con un error claro | `UTC` |
 | `BACKUP_ENCRYPTION_KEY` | La clave de cifrado. Al menos 32 caracteres | No se sube ni se exporta nada (`OPS-R005`). La copia del servidor se hace igual |
 | `COPIAS_MEMORY` | Tope de memoria del servicio `copias` | `256m` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | El acceso propio de Google para Drive (ver «Google Drive con rclone») | No se puede conectar Drive |
 
 - `.env.example` lleva los nombres con valores neutros (`SEC-R006`). La clave se crea al instalar con
   `openssl rand -base64 33`, que da 44 caracteres, y el manual de administración dice cómo guardarla.
@@ -28,8 +27,8 @@ LibreOffice, y con rclone desde la exportación: cifra en una carpeta del servid
 
 - Nombre fijo, `taller-copias`, para que solo haya uno (`OPS-R010`).
 - Monta `./data` (la base de datos y `secretos/`), `STORAGE_ROOT` y `BACKUP_TARGET_PATH`, como los demás.
-- No publica ningún puerto (`FND-R006`). Tope de memoria `COPIAS_MEMORY`. Hasta la pieza que conecta
-  Drive no tiene red, como el worker; desde ella, solo salida a internet.
+- No publica ningún puerto (`FND-R006`). Tope de memoria `COPIAS_MEMORY`. Hasta la pieza que sube al
+  destino no tiene red, como el worker; desde ella, solo salida: a internet, o a la red local para un NAS.
 - Cada 5 segundos mira si toca la copia diaria, si ha caducado la exportación y si hay encargos. Al
   arrancar, antes de nada, vacía `haciendose/`, da por cortado el encargo que estaba en curso, o deshace
   o termina la restauración cortada, borra de `entrada/` lo que dejó una subida cortada y el fichero que
@@ -57,8 +56,8 @@ mantenimiento                   existe solo mientras se restaura
 ```
 
 - `<id>` es la fecha y hora de la copia en UTC, `AAAAMMDDTHHMMSSZ`, más su origen: `diaria`, `manual`,
-  `previa`, `importada` o `drive`. Por ejemplo, `20261226T020000Z-diaria`. Una carpeta con otro nombre no
-  es una copia, y no se toca.
+  `previa`, `importada` o `drive`, la traída del destino. Por ejemplo, `20261226T020000Z-diaria`. Una
+  carpeta con otro nombre no es una copia, y no se toca.
 - Una copia pasa de `haciendose/` a `copias/` al terminar, de una vez (`OPS-R003`).
 - Se hace en este orden: recorrer `STORAGE_ROOT` y guardar lo que falte, copiar la base de datos y
   comprobarla, y recorrer otra vez y guardar lo nuevo. La lista junta las dos vueltas. Al subir se guarda
@@ -82,13 +81,14 @@ mantenimiento                   existe solo mientras se restaura
 }
 ```
 
-`origin` es `daily`, `manual`, `before_restore`, `imported` o `from_drive`. `files` lleva todas las rutas
-de `STORAGE_ROOT` en el momento de la copia. Ninguna ruta lleva datos de clientes (`DATA-R002`): son
-`sha256` de contenido.
+`origin` es `daily`, `manual`, `before_restore`, `imported` o `from_drive`, la traída del destino.
+`from_drive` y `drive` vienen de cuando el destino era Drive, y no cambian (ADR-0025). `files` lleva
+todas las rutas de `STORAGE_ROOT` en el momento de la copia. Ninguna ruta lleva datos de clientes
+(`DATA-R002`): son `sha256` de contenido.
 
 ## `estado.db`
 
-Una base SQLite aparte, en modo WAL (`PERS-R001`). No viaja en las copias ni en Drive.
+Una base SQLite aparte, en modo WAL (`PERS-R001`). No viaja en las copias ni al destino.
 
 No pasa por Alembic, que lleva solo la base principal: sus tablas las crea quien la abre primero, la
 API o `copias`, y `PRAGMA user_version` dice la versión de su esquema (excepción de `PERS-R004`). Cada
@@ -116,8 +116,10 @@ transacción y mirando otra vez la versión dentro de ella: si la abren dos a la
 | | `key_fingerprint` | TEXT | Sí | `sha256("open-garage:" + clave)`, para notar un cambio de clave. No es la clave |
 | | `last_upload_at`, `last_failure_at` | TEXT | Sí | |
 | | `last_failure_reason` | TEXT | Sí | |
-| `remote_backup` | `id` | TEXT | No | Copias que hay en Drive, según la última vez que se miró |
-| `remote_deletion` | `name` | TEXT | No | Lo que la rotación quitó y falta quitar en Drive (`OPS-R006`) |
+| | `kind` | TEXT | Sí | `s3` o `sftp`. Vacío sin destino |
+| | `host`, `path` | TEXT | Sí | Su servidor, y su *bucket* o su carpeta. Nunca los datos de acceso |
+| `remote_backup` | `id` | TEXT | No | Copias que hay en el destino, según la última vez que se miró |
+| `remote_deletion` | `name` | TEXT | No | Lo que la rotación quitó y falta quitar en el destino (`OPS-R006`) |
 
 Los encargos `done` y `failed` se borran a los 30 días: no llevan datos de nadie.
 
@@ -130,8 +132,8 @@ Lo apuntado de una restauración solo avanza: guardar el encargo al terminar no 
 - Un encargo `restore` no entra si hay otro `pending` o `running`: `conflict`.
 - Al arrancar, un encargo `running` pasa a `failed` con `interrupted`, salvo `restore`, que sigue los
   pasos de [`ops_spec.md`](ops_spec.md#restaurar-paso-a-paso).
-- `upload` se pone a la cola solo tras cada copia nueva, si Drive está conectado y hay clave. Si falla,
-  se repite a la hora (`OPS-R012`).
+- `upload` se pone a la cola solo tras cada copia nueva, si hay destino y clave. Si falla, se repite a
+  la hora (`OPS-R012`).
 - `backup` hace una copia `manual` y rota después.
 - Si `estado.db` no se puede abrir, `copias` no vuelve a mirar los encargos hasta pasada una hora: un
   disco que no está no llena los registros (`OPS-R012`).
@@ -145,11 +147,13 @@ Lo apuntado de una restauración solo avanza: guardar el encargo al terminar no 
 | `storage_full` | No cabe (`OPS-R004`) |
 | `target_unavailable` | No se puede escribir en `BACKUP_TARGET_PATH`: el disco no está montado |
 | `no_key` | Falta `BACKUP_ENCRYPTION_KEY` o es corta |
-| `not_connected` | Drive no está conectado |
-| `remote_unauthorized` | Google no acepta el permiso: revocado o caducado |
-| `remote_full` | Drive está lleno |
-| `remote_unreachable` | No se llega a Google: sin internet |
-| `wrong_key` | El fichero o la copia de Drive no se abre con esta clave |
+| `not_connected` | No hay destino |
+| `remote_unauthorized` | El destino no acepta los datos de acceso |
+| `remote_not_found` | En el destino no está el *bucket* o la carpeta, o no se puede escribir en ellos |
+| `remote_host_changed` | La huella del servidor SFTP no es la que se guardó |
+| `remote_full` | El destino está lleno |
+| `remote_unreachable` | No se llega al destino: sin internet, o el servidor no responde |
+| `wrong_key` | El fichero o la copia del destino no se abre con esta clave |
 | `not_an_export` | El fichero importado no es una exportación de Open Garage |
 | `damaged` | La copia no pasa la comprobación: base de datos dañada o ficheros que no cuadran |
 | `newer_version` | La copia es de una versión más nueva de la aplicación |
@@ -176,10 +180,10 @@ lleno, **507** `storage_full`. La lista de copias sale entonces vacía: no hay n
 | `GET /api/v1/backup-exports/current` | La última exportación |
 | `GET /api/v1/backup-exports/current/file` | Descargarla |
 | `POST /api/v1/backup-imports` | Subir un fichero exportado |
-| `PUT /api/v1/backup-destination` | Conectar Drive |
+| `PUT /api/v1/backup-destination` | Conectar un destino, o cambiarlo |
 | `DELETE /api/v1/backup-destination` | Desconectarlo |
-| `POST /api/v1/backup-uploads` | Subir a Drive ahora |
-| `POST /api/v1/remote-backups/{backup_id}/fetches` | Traer una copia de Drive al servidor |
+| `POST /api/v1/backup-uploads` | Subir al destino ahora |
+| `POST /api/v1/remote-backups/{backup_id}/fetches` | Traer una copia del destino al servidor |
 | `GET /api/v1/backup-requests/{request_id}` | Cómo va un encargo |
 
 Lo que deja un encargo responde **202** con el encargo:
@@ -202,6 +206,9 @@ Lo que deja un encargo responde **202** con el encargo:
   "last_backup": { "id": "…", "label": "2026-12-26 03:00", "bytes": 115343360 },
   "destination": {
     "connected": true,
+    "kind": "s3",
+    "host": "s3.eu-central-003.backblazeb2.com",
+    "path": "copias-del-taller",
     "folder": "open-garage-exportaciones",
     "last_upload_at": "2026-12-26T02:04:00Z",
     "last_failure_at": null,
@@ -216,7 +223,9 @@ Lo que deja un encargo responde **202** con el encargo:
 - `requests`: los `pending` y `running`, en orden.
 - `last_failure`: el último encargo fallido de los 7 últimos días, o `null`.
 - `key_changed`: la clave de `.env` no es la de la última subida.
-- Nunca lleva el permiso de Drive ni la clave (`SEC-R015`, `OPS-R007`).
+- `destination.kind`, `host` y `path`: el destino conectado, o `null` sin él. `path` es el *bucket* o la
+  carpeta. Uno que se está probando no sale aquí, sino en `requests`, como encargo `connect`.
+- Nunca lleva los datos de acceso del destino ni la clave (`SEC-R015`, `OPS-R007`).
 
 ### `GET /api/v1/backups`
 
@@ -234,6 +243,8 @@ Paginada (`API-R004`): `limit` de 1 a 50, 20 si no se dice; `offset`. La más re
 
 - `label`: fecha y hora en la del servidor, como se escribe para restaurar.
 - `bytes`: `null` si la lista de esa copia no se puede leer. La copia se ve igual.
+- `in_drive`: está también en el destino, según su última lista. El nombre viene de cuando el destino
+  era Drive, y no cambia (ADR-0025).
 - `expires_at`: cuándo se borra una `before_restore`, `imported` o `from_drive`. `null` en las demás.
 
 ### `POST /api/v1/backups/{backup_id}/restorations`
@@ -308,30 +319,63 @@ Una copia de una versión más nueva se importa igual: se rechaza al restaurarla
 
 ### `PUT /api/v1/backup-destination`
 
+Conecta un destino, o lo cambia por otro (ADR-0025). Uno S3:
+
 ```json
-{ "token": "lo que imprime rclone authorize, entero o solo el {…}" }
+{ "kind": "s3", "endpoint": "https://s3.eu-central-003.backblazeb2.com", "region": "",
+  "bucket": "copias-del-taller", "access_key_id": "…", "secret_access_key": "…" }
 ```
 
-Guarda el permiso en `secretos/` y deja un encargo `connect`, que crea la carpeta en Drive y comprueba que
-puede escribir y borrar en ella. Si falla, el permiso se borra.
+Uno SFTP:
+
+```json
+{ "kind": "sftp", "host": "u123456.your-storagebox.de", "port": 23, "user": "u123456",
+  "password": "…", "folder": "open-garage", "host_key": "lo que imprime ssh-keyscan" }
+```
+
+| Campo | Regla |
+|---|---|
+| `kind` | `s3` o `sftp` |
+| `endpoint` | `https://` y el nombre del servidor, con su puerto si hace falta. Nada más: ni ruta, ni usuario |
+| `region` | Vacía, o letras minúsculas, cifras y guiones, hasta 32 |
+| `bucket` | De 3 a 63 letras minúsculas, cifras, puntos y guiones. Empieza y acaba con letra o cifra |
+| `access_key_id`, `secret_access_key` | De 1 a 256 caracteres, sin espacios |
+| `host` | El nombre del servidor o su IP, sin espacios ni usuario |
+| `port` | De 1 a 65535. 22 si no se dice |
+| `user` | De 1 a 128 caracteres, sin espacios |
+| `password` | De 1 a 256 caracteres |
+| `folder` | Vacía, o una ruta relativa, sin `..` ni `\`, hasta 200 caracteres. Dentro va `open-garage-exportaciones/` |
+| `host_key` | Lo que imprime `ssh-keyscan` para ese servidor y ese puerto: al menos una línea con una clave de un tipo que rclone acepta. Las que empiezan por `#` no cuentan |
+
+- Ningún campo admite saltos de línea ni caracteres de control, salvo `host_key`, que lleva una clave por
+  línea. Un campo que no es de su tipo se rechaza.
+- Un error dice qué campo y por qué, y nunca repite lo escrito: puede ser un secreto.
+
+Guarda los datos en `secretos/destino-nuevo.json` y deja un encargo `connect`. `copias` crea la carpeta
+en el destino, escribe, lee y borra en ella un fichero de prueba, cifrado como todo lo demás, y mira qué
+copias hay. Si va, los datos nuevos sustituyen a los que había, de una vez, y el estado dice el destino
+nuevo. Queda `backup.destination_connected`. Si falla, los datos nuevos se borran, el destino que había
+sigue igual y el encargo dice el motivo (`OPS-R015`).
 
 | Código | `error.code` | Cuándo |
 |---|---|---|
 | 202 | — | Encargo `connect` |
-| 409 | `conflict` | Falta la clave |
-| 422 | `validation_error` | No es un permiso de rclone con token de renovación (`body.token`) |
+| 409 | `conflict` | Falta la clave, o ya hay un destino probándose |
+| 422 | `validation_error` | Un campo que no vale, en `body.<campo>` |
 
 ### `DELETE /api/v1/backup-destination`
 
-Borra el permiso. No borra nada en Drive. **204**.
+Borra los datos de acceso: los del destino y los de uno que se esté probando. No borra nada en el
+destino. Queda `backup.destination_disconnected`. **204**, también si no había destino.
 
 ### `POST /api/v1/backup-uploads`
 
-**202**: encargo `upload`. **409** `conflict` sin Drive conectado o sin clave.
+**202**: encargo `upload`. **409** `conflict` sin destino o sin clave.
 
 ### `POST /api/v1/remote-backups/{backup_id}/fetches`
 
-**202**: encargo `fetch`. **404** si no está en la última lista de Drive. **409** como `backup-uploads`.
+**202**: encargo `fetch`. **404** si no está en la última lista del destino. **409** como
+`backup-uploads`.
 
 ### `GET /api/v1/backup-requests/{request_id}`
 
@@ -348,24 +392,28 @@ Borra el permiso. No borra nada en Drive. **204**.
 - La web, al recibir ese error, enseña a cualquiera «Se está restaurando una copia. Vuelve a intentarlo en
   unos minutos», sin menú, y pregunta otra vez cada 10 segundos.
 
-## Google Drive con rclone
+## El destino con rclone
 
-- Remoto `drive` con `scope = drive.file`, `client_id` y `client_secret` del acceso propio de Google y el
-  token pegado. Encima, un remoto `crypt` con `filename_encryption = standard`,
-  `directory_name_encryption = true`, `password` = la clave (pasada por `rclone obscure`) y sin
-  `password2`.
-- El `client_id` y el `client_secret` van en `.env`: son de la instalación y no cambian solos.
-- El permiso se pide en un ordenador con navegador, con `rclone authorize "drive"` y la configuración en
-  JSON y base64: `client_id`, `client_secret` y `scope = drive.file`. El panel enseña la orden con huecos
-  para los dos valores, que el `admin` tiene porque los puso en `.env`: ninguna respuesta los devuelve
-  (`SEC-R015`). Que `rclone authorize` acepta `drive.file` así se comprueba en la primera pieza que
-  conecte Drive, y el manual cuenta la orden que funcione.
-- El permiso vive en `./data/secretos/drive.conf`, con permisos `0600`. `copias` lo reescribe cuando
-  Google lo renueva. `secretos/` no entra en las copias.
-- Carpeta en Drive: `open-garage-exportaciones/<huella>/`, con los 8 primeros caracteres de
-  `key_fingerprint`. Con otra clave se empieza en otra carpeta, y la de antes no se toca.
-- Se sube `copias/` y `ficheros/` con `rclone copy` (`OPS-R006`). Luego se borra en Drive cada nombre de
-  `remote_deletion`, con `--drive-use-trash=false`, y se quita de la tabla.
+- Los datos de acceso viven en `./data/secretos/destino.json`, y los de un destino que se está probando,
+  en `destino-nuevo.json`. Los dos con permisos `0600`, escritos al lado y puestos en su sitio de una
+  vez. Los escribe la API. `copias` solo pone el nuevo en el sitio del que había, o lo borra.
+  `secretos/` no entra en las copias (`OPS-R007`).
+- rclone no lee ningún fichero de configuración: le llega en el entorno (`RCLONE_CONFIG_<REMOTO>_…`),
+  como la clave al exportar. Lo que rclone quiere ofuscado, la contraseña de SFTP y la clave, pasa antes
+  por `rclone obscure`, por su entrada. rclone no recibe nada más de `.env`.
+- S3: `type = s3`, `provider = Other`, `endpoint`, `region` si la hay, `access_key_id`,
+  `secret_access_key` y `no_check_bucket = true`: la aplicación no crea *buckets*, y una clave limitada a
+  su *bucket* no podría.
+- SFTP: `type = sftp`, `host`, `port`, `user`, `pass`, `shell_type = none`, para que rclone no ejecute
+  órdenes en el servidor, y `known_hosts_file`, con la huella, que `copias` escribe en `secretos/`. Si la
+  huella no coincide, rclone se para antes de enviar la contraseña.
+- Encima, un remoto `crypt` con `filename_encryption = standard`, `directory_name_encryption = true`,
+  `password` = la clave y sin `password2`.
+- Carpeta: `open-garage-exportaciones/<huella>/`, dentro del *bucket* o de la carpeta del SFTP, con los 8
+  primeros caracteres de `key_fingerprint`. Con otra clave se empieza en otra carpeta, y la de antes no
+  se toca.
+- Se sube `copias/` y `ficheros/` con `rclone copy` (`OPS-R006`). Luego se borra en el destino cada
+  nombre de `remote_deletion`, y se quita de la tabla.
 - Los mensajes de rclone nunca se guardan ni se muestran. Se traducen a un motivo (`OPS-R012`).
 
 ## La exportación
@@ -448,14 +496,32 @@ class StoredFiles(Protocol):
     def delete(self, path: str) -> None: ...  # no falla si ya no estaba
 
 
-class RemoteMirror(Protocol):
-    """Drive, cifrado. Detrás está rclone (ARCH-R003)."""
+@dataclass(frozen=True)
+class RemotePlace:
+    kind: str  # s3 o sftp
+    host: str
+    path: str  # el bucket o la carpeta
 
-    def connect(self) -> None: ...
+
+class RemoteMirror(Protocol):
+    """El destino, cifrado: S3 o SFTP. Detrás está rclone (ARCH-R003)."""
+
+    def connect(self) -> RemotePlace: ...  # prueba el nuevo; si va, sustituye al que había (OPS-R015)
     def upload(self, local_root: Path) -> None: ...
     def delete(self, names: Collection[str]) -> None: ...
     def list_backups(self) -> Sequence[str]: ...
     def fetch(self, backup_id: str, into: Path, skip: Collection[str]) -> None: ...
+
+
+class DestinationSettings(Protocol):
+    """secretos/: los datos de acceso del destino. Ninguna respuesta los lleva (OPS-R007).
+
+    S3Settings y SftpSettings llevan los campos de `PUT /api/v1/backup-destination`, ya comprobados.
+    """
+
+    def save_new(self, settings: S3Settings | SftpSettings) -> None: ...  # destino-nuevo.json
+    def is_testing(self) -> bool: ...  # hay uno probándose: 409 a otro
+    def remove(self) -> None: ...  # el que hay y el que se prueba
 
 
 class ExportPacker(Protocol):
@@ -536,17 +602,21 @@ límite de intentos (`Access.confirm_password` cumple `PasswordCheck`), y cerrar
 | `/administracion/copias` | Copias de seguridad | `admin` |
 
 - «Administración» enlaza a ella.
-- Arriba, el estado: la última copia y la próxima, el espacio libre, si hay clave, Drive y el último
-  fallo, con su texto. Debajo, «Hacer una copia ahora».
-- La lista de copias, con su fecha, su origen, su tamaño y si está en Drive. En cada una, «Exportar» y
-  «Restaurar». Mientras haya una exportación pedida, «Exportar» no se puede pulsar: otra la sustituiría.
+- Arriba, el estado: la última copia y la próxima, el espacio libre, si hay clave, el destino y el
+  último fallo, con su texto. Debajo, «Hacer una copia ahora».
+- La lista de copias, con su fecha, su origen, su tamaño y si está también en el destino. En cada una,
+  «Exportar» y «Restaurar». Mientras haya una exportación pedida, «Exportar» no se puede pulsar: otra la
+  sustituiría.
 - «Exportación»: la última, con su copia, su tamaño y hasta cuándo se descarga. «Descargar» es un enlace
   al fichero: el navegador lo guarda directamente en el disco. Leído por la web, uno de muchos GB no
   cabría en su memoria.
 - «Restaurar» abre una ventana que dice que se sustituyen los datos de **todos** los talleres, pide la
   contraseña y la fecha, y no deja pegar en la fecha.
-- Drive: «Conectar» con un cuadro para pegar el permiso y un enlace al capítulo del manual, o «Subir
-  ahora», «Desconectar» y las copias que hay allí, con «Traer al servidor».
+- El destino. Sin él, «Conectar un destino»: un formulario para elegir S3 o SFTP y escribir sus datos,
+  con un enlace al capítulo del manual. Con él, dónde está (su tipo, su servidor y su *bucket* o su
+  carpeta), la última subida, «Subir ahora», «Cambiar», que abre el mismo formulario vacío,
+  «Desconectar» y las copias que hay allí, con «Traer al servidor». El secreto de S3 y la contraseña de
+  SFTP se escriben como una contraseña, y el formulario se vacía al enviarlo.
 - «Importar una copia», con el avance de la subida, como al subir un documento. Antes de enviarlo, la web
   comprueba lo que puede: que haya clave, que no haya otra importación esperando, que no pase de 64 GB,
   que quepa con el margen de `OPS-R004` y que empiece como un fichero cifrado por rclone. Si el servidor
@@ -562,11 +632,12 @@ límite de intentos (`Access.confirm_password` cumple `PasswordCheck`), y cerrar
 | `backup.exported` | Al terminar una exportación |
 | `backup.downloaded` | Al descargarla |
 | `backup.imported` | Al aceptar un fichero importado |
-| `backup.fetched` | Al traer una copia de Drive |
+| `backup.fetched` | Al traer una copia del destino |
 | `backup.restored` | Al terminar una restauración, en la base ya restaurada (`OPS-R014`) |
-| `backup.destination_connected` / `backup.destination_disconnected` | Al conectar y desconectar Drive |
+| `backup.destination_connected` / `backup.destination_disconnected` | Al conectar o cambiar el destino, y al desconectarlo |
 
-Sin nombres de documentos ni datos de talleres: solo quién, cuándo y qué copia.
+Sin nombres de documentos ni datos de talleres: solo quién, cuándo y qué copia. Del destino, su tipo y
+su servidor, nunca sus datos de acceso.
 
 ## Eventos
 

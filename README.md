@@ -152,8 +152,8 @@ datos y los documentos en `BACKUP_TARGET_PATH`, sin parar nada. Guarda las de la
 una de la anterior (ADR-0024). Desde la web, en «Administración», se ven, se hace una cuando se
 quiere, se vuelve a cualquiera de ellas y se exportan cifradas con `BACKUP_ENCRYPTION_KEY`, para
 guardarlas fuera del servidor e importarlas después. El manual de administración cuenta cómo guardar
-la clave y cómo abrir lo exportado sin la aplicación. El espejo cifrado en Google Drive llegará
-después.
+la clave y cómo abrir lo exportado sin la aplicación. Después llegará subirlas solas, cifradas, a
+un servicio S3 o SFTP que se elige desde la web (ADR-0025).
 
 ## Acceso desde el móvil y desde fuera de casa
 

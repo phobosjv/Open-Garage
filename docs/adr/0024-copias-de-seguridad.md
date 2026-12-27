@@ -1,6 +1,6 @@
 # ADR-0024 — Copias de seguridad: cada día en el servidor, exportables y con espejo cifrado en Google Drive
 
-- **Estado:** aceptado
+- **Estado:** aceptado; sustituido parcialmente por ADR-0025 (destino de las copias)
 - **Fecha:** 2026-12-26
 - **Reglas relacionadas:** `DATA-R005`, `DATA-R008`, `DATA-R009`, `DATA-R014`, `SEC-R015`, `WKS-R005`,
   `FND-R006`, `ARCH-R003`, `ARCH-R004`

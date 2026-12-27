@@ -276,7 +276,7 @@ tabla de cola.
 | `SEC-R007` | Desde fuera se entra solo por la red privada de Tailscale (ADR-0015). Nunca con `tailscale funnel` ni con otro túnel público. `SESSION_COOKIE_SECURE=true`. |
 | `SEC-R008` | Las rutas de fichero se validan contra `STORAGE_ROOT`. Ningún parámetro de usuario construye una ruta directamente (path traversal). |
 | `SEC-R014` | La IA externa está desactivada por defecto. Solo la activa el administrador, la interfaz avisa cuando se usa y **nunca** se pasa de local a externa de forma automática (ADR-0011). |
-| `SEC-R015` | Las claves de API viven solo en `.env`. Nunca en la base de datos, los logs, las copias de seguridad, las respuestas de la API ni el navegador. El panel muestra si hay clave, no su valor. Excepción: el permiso de Google Drive, que se renueva solo, vive en un fichero propio del servidor, con esas mismas garantías (ADR-0024). |
+| `SEC-R015` | Las claves de API viven solo en `.env`. Nunca en la base de datos, los logs, las copias de seguridad, las respuestas de la API ni el navegador. El panel muestra si hay clave, no su valor. Excepción: los datos de acceso del destino de las copias, que el `admin` escribe en la web, viven en un fichero propio del servidor, con esas mismas garantías (ADR-0024, ADR-0025). |
 | `FND-R004` | Todo error sale con el formato de `API-R003`. Un error inesperado devuelve un identificador de petición, nunca el detalle interno. |
 | `FND-R005` | Los registros no incluyen los parámetros de la dirección, el cuerpo, las cookies ni las cabeceras de autenticación. |
 | `SEA-R006` | Lo que se busca no se guarda, no aparece en los registros y no va en la dirección de la página. |

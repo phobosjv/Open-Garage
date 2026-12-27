@@ -6,9 +6,10 @@
 Salvo que se diga otra cosa:
 
 - El reloj es simulado: ninguna prueba espera de verdad a las 3:00.
-- Drive se prueba con rclone sobre una carpeta local, con el mismo `crypt` que en Drive. Ninguna prueba
-  sale a internet. Lo que solo pasa con Google (permiso revocado, Drive lleno) se prueba con un
-  `RemoteMirror` falso que pasa la misma suite de contrato (`TEST-R005`).
+- El destino se prueba con un servidor S3 y otro SFTP de prueba en el propio equipo, con el mismo
+  `crypt` que en uno de verdad. Ninguna prueba sale a internet. Lo que solo pasa con un servicio de
+  verdad (lleno, o con la clave retirada) se prueba con un `RemoteMirror` falso que pasa la misma suite
+  de contrato (`TEST-R005`).
 - Las bases de datos y las carpetas son temporales y reales (`TEST-R004`). Los datos son inventados.
 
 ## Camino feliz
@@ -65,30 +66,42 @@ Salvo que se diga otra cosa:
   como cualquier otra.
 - **Y** en `audit_log` queda `backup.imported`.
 
-### AC-009 — Conectar Drive
-- **Dado** un permiso de rclone válido y la clave en `.env`
-- **Cuando** el `admin` lo pega en el panel
-- **Entonces** se crea la carpeta `open-garage-exportaciones` y el panel dice que Drive está conectado.
-- **Y** el permiso está en `./data/secretos/drive.conf`, con permisos `0600`.
-- **Y** en `audit_log` queda `backup.destination_connected`.
+### AC-009 — Conectar un destino
+- **Dado** los datos de un *bucket* S3, y en otra prueba los de un servidor SFTP con su huella, y la
+  clave en `.env`
+- **Cuando** el `admin` los guarda en el panel
+- **Entonces** `copias` escribe, lee y borra un fichero de prueba en
+  `open-garage-exportaciones/<huella>/`, y el panel dice el tipo, el servidor y el *bucket* o la carpeta.
+- **Y** los datos están en `./data/secretos/destino.json`, con permisos `0600`.
+- **Y** en `audit_log` queda `backup.destination_connected`, con el tipo y el servidor.
 
-### AC-010 — Subir a Drive tras cada copia
-- **Dado** Drive conectado
+### AC-010 — Subir al destino tras cada copia
+- **Dado** un destino conectado
 - **Cuando** termina la copia diaria
-- **Entonces** se sube sola, cifrada, y la copia aparece «en Drive» en la lista.
+- **Entonces** se sube sola, cifrada, y la copia aparece en la lista como «también fuera».
 - **Y** solo se suben los ficheros que no estaban ya.
 
-### AC-011 — Traer una copia de Drive
-- **Dado** una copia que está en Drive y ya no en el servidor
+### AC-011 — Traer una copia del destino
+- **Dado** una copia que está en el destino y ya no en el servidor
 - **Cuando** el `admin` pulsa «Traer al servidor»
 - **Entonces** aparece como copia `from_drive`, que caduca a los 2 días, sin bajar los ficheros que ya
   había en el servidor.
 - **Y** en `audit_log` queda `backup.fetched`.
 
-### AC-012 — Desconectar Drive
-- **Dado** Drive conectado, con copias
+### AC-012 — Desconectar el destino
+- **Dado** un destino conectado, con copias
 - **Cuando** el `admin` lo desconecta
-- **Entonces** el permiso se borra del servidor, las copias de Drive siguen allí y no se sube nada más.
+- **Entonces** sus datos de acceso se borran del servidor, las copias siguen en el destino y no se sube
+  nada más.
+- **Y** en `audit_log` queda `backup.destination_disconnected`.
+
+### AC-013 — Cambiar de destino
+- **Dado** un destino conectado, con copias
+- **Cuando** el `admin` guarda otro cuyos datos el servicio no acepta
+- **Entonces** el encargo `connect` falla con su motivo, los datos nuevos se borran y el destino de antes
+  sigue conectado, igual que estaba.
+- **Y** cuando guarda otro que sí vale, este sustituye al de antes, la siguiente subida le manda todas
+  las copias del servidor y en el de antes no se borra nada.
 
 ## Casos límite
 
@@ -138,7 +151,7 @@ Salvo que se diga otra cosa:
 
 ### AC-109 — De uno en uno
 - **Dado** una exportación en marcha
-- **Cuando** el `admin` pide una copia y luego una subida a Drive
+- **Cuando** el `admin` pide una copia y luego una subida al destino
 - **Entonces** esperan, y se hacen en ese orden cuando termina la exportación.
 
 ### AC-110 — Solo la última exportación
@@ -147,17 +160,17 @@ Salvo que se diga otra cosa:
 - **Entonces** la anterior se borra del servidor.
 
 ### AC-111 — Cambia la clave
-- **Dado** Drive conectado y una clave nueva en `.env`
+- **Dado** un destino conectado y una clave nueva en `.env`
 - **Cuando** el `admin` abre el panel
 - **Entonces** ve el aviso de que lo subido antes no se abre con la clave nueva.
 - **Y** la siguiente subida va a otra carpeta dentro de `open-garage-exportaciones`, y la anterior no se
   toca.
 
-### AC-112 — En Drive solo se borra lo que rota
-- **Dado** Drive con copias, y la carpeta de copias del servidor vacía porque el disco no se montó
+### AC-112 — En el destino solo se borra lo que rota
+- **Dado** un destino con copias, y la carpeta de copias del servidor vacía porque el disco no se montó
 - **Cuando** toca subir
-- **Entonces** en Drive no se borra nada.
-- **Y** cuando la rotación borra una copia, en Drive se borra esa misma, sin pasar por la papelera.
+- **Entonces** en el destino no se borra nada.
+- **Y** cuando la rotación borra una copia, en el destino se borra esa misma.
 
 ### AC-113 — Un cliente borrado sale de las copias
 - **Dado** un cliente borrado el día 1, con una copia diaria cada día
@@ -184,7 +197,7 @@ Salvo que se diga otra cosa:
 - **Y** tras demasiados intentos responde 429, como al entrar.
 
 ### AC-204 — Restaurar con otro encargo pendiente
-- **Dado** una subida a Drive en marcha
+- **Dado** una subida al destino en marcha
 - **Cuando** el `admin` pide restaurar
 - **Entonces** responde 409 y dice que espere a que termine.
 
@@ -207,7 +220,7 @@ Salvo que se diga otra cosa:
 
 ### AC-208 — Sin clave
 - **Dado** `BACKUP_ENCRYPTION_KEY` vacía
-- **Cuando** el `admin` pide exportar, importar, conectar Drive o subir
+- **Cuando** el `admin` pide exportar, importar, conectar un destino o subir
 - **Entonces** responde 409 y dice que falta la clave en el servidor.
 - **Y** la copia diaria del servidor se hace igual.
 
@@ -222,20 +235,21 @@ Salvo que se diga otra cosa:
 - **Cuando** el `admin` lo importa
 - **Entonces** responde 507 antes de escribir nada en disco.
 
-### AC-211 — Un permiso que no vale
-- **Dado** un texto que no es un permiso de rclone, o uno sin token de renovación
-- **Cuando** el `admin` lo pega
-- **Entonces** responde 422 en `body.token` y no se guarda.
-- **Y** si es un permiso que Google no acepta, el encargo `connect` falla con `remote_unauthorized` y el
-  permiso se borra del servidor.
+### AC-211 — Unos datos que no valen
+- **Dado** una dirección S3 sin `https://`, un puerto fuera de rango, una carpeta con `..`, una huella
+  que no sale de `ssh-keyscan` o un campo con un salto de línea
+- **Cuando** el `admin` los guarda
+- **Entonces** responde 422 en ese campo, sin repetir lo escrito, y no se guarda nada.
+- **Y** con unos datos bien escritos que el servicio no acepta, el encargo `connect` falla con
+  `remote_unauthorized`, o con `remote_not_found` si no está el *bucket*, y se borran del servidor.
 
-### AC-212 — Drive deja de aceptar el permiso
-- **Dado** Drive conectado con un permiso revocado
+### AC-212 — El destino deja de aceptar los datos de acceso
+- **Dado** un destino conectado cuya clave se ha retirado en el servicio
 - **Cuando** toca subir
 - **Entonces** falla con `remote_unauthorized`, y el panel pide conectar otra vez.
 
 ### AC-213 — Sin internet
-- **Dado** Drive conectado y sin salida a internet
+- **Dado** un destino conectado y sin salida a internet
 - **Cuando** llegan las 3:00
 - **Entonces** la copia del servidor se hace, la subida falla con `remote_unreachable` y se vuelve a
   intentar a la hora.
@@ -245,6 +259,13 @@ Salvo que se diga otra cosa:
 - **Cuando** se pide restaurarla o exportarla
 - **Entonces** responde 404.
 
+### AC-215 — Cambia la huella del servidor SFTP
+- **Dado** un destino SFTP conectado
+- **Cuando** el servidor responde con otra huella
+- **Entonces** no se le envía nada, tampoco la contraseña, y el encargo falla con
+  `remote_host_changed`.
+- **Y** el panel lo dice, sin volver a conectar solo.
+
 ## Seguridad
 
 ### AC-301 — Solo el administrador
@@ -252,19 +273,19 @@ Salvo que se diga otra cosa:
 - **Cuando** piden cualquiera de las rutas de `ops`
 - **Entonces** responden 403 `permission_denied`, y en su menú no está «Copias de seguridad».
 
-### AC-302 — El permiso de Drive no sale de su fichero
-- **Dado** Drive conectado
-- **Cuando** se mira la base de datos, `estado.db`, las copias, lo subido a Drive, los registros del
-  servidor y todas las respuestas de la API
-- **Entonces** el token no aparece en ninguno. Tampoco la clave, ni `GOOGLE_CLIENT_SECRET`.
+### AC-302 — Los datos de acceso no salen de su fichero
+- **Dado** un destino S3 conectado, y otro SFTP
+- **Cuando** se mira la base de datos, `estado.db`, las copias, lo subido al destino, los registros del
+  servidor, `audit_log` y todas las respuestas de la API, también las de error
+- **Entonces** ni el secreto de S3 ni la contraseña de SFTP aparecen en ninguno. Tampoco la clave.
 
 ### AC-303 — Lo que no viaja en la copia
 - **Dado** una copia
 - **Cuando** se mira lo que lleva
 - **Entonces** no lleva `.env`, `secretos/`, `estado.db`, los certificados ni las copias previas a migrar.
 
-### AC-304 — En Drive no hay nada legible
-- **Dado** una subida a Drive
+### AC-304 — En el destino no hay nada legible
+- **Dado** una subida al destino
 - **Cuando** se mira lo que hay en la carpeta, sin la clave
 - **Entonces** ningún nombre de copia, de fichero ni de carpeta, ni ningún contenido, se lee.
 
@@ -289,8 +310,8 @@ Salvo que se diga otra cosa:
 - **Cuando** se hacen copias, se exportan y se restauran
 - **Entonces** todo funciona igual.
 
-### AC-312 — Sin internet y sin Drive
-- **Dado** una instalación sin salida a internet y sin Drive conectado
+### AC-312 — Sin internet y sin destino
+- **Dado** una instalación sin salida a internet y sin destino
 - **Cuando** pasan los días
 - **Entonces** se hacen las copias diarias, rotan, se exportan, se importan y se restauran.
 
@@ -299,8 +320,8 @@ Salvo que se diga otra cosa:
 ### AC-401 — Lo que se ve
 - **Dado** el `admin` en «Copias de seguridad»
 - **Cuando** la abre
-- **Entonces** ve la última copia y la próxima, el espacio libre, si hay clave, el estado de Drive y el
-  último fallo, con un texto también para un motivo que no conozca.
+- **Entonces** ve la última copia y la próxima, el espacio libre, si hay clave, el destino y el último
+  fallo, con un texto también para un motivo que no conozca.
 
 ### AC-402 — La ventana de restaurar
 - **Dado** el `admin` pulsando «Restaurar» en una copia
@@ -334,6 +355,14 @@ Salvo que se diga otra cosa:
 - **Y** sin clave, con otra importación esperando, si pasa de 64 GB, si no cabe con su margen o si no
   empieza como un fichero de rclone, se le dice antes de enviar nada.
 
+### AC-407 — Conectar un destino desde la pantalla
+- **Dado** el `admin` en «Copias de seguridad», sin destino
+- **Cuando** elige S3 o SFTP, escribe sus datos y los guarda
+- **Entonces** ve el encargo `connect` avanzar y, al terminar, dónde está el destino, o el motivo si no
+  vale.
+- **Y** la clave, el secreto y la contraseña no se rellenan solos, ni al volver a abrir el formulario
+  con «Cambiar».
+
 ## Trazabilidad
 
 | Regla | Criterios |
@@ -343,19 +372,20 @@ Salvo que se diga otra cosa:
 | `OPS-R003` | AC-001, AC-002, AC-106, AC-107 |
 | `OPS-R004` | AC-201, AC-210, AC-406 |
 | `OPS-R005` | AC-007, AC-208, AC-209, AC-304, AC-405, AC-406 |
-| `OPS-R006` | AC-010, AC-111, AC-112 |
-| `OPS-R007` | AC-009, AC-211, AC-302 |
+| `OPS-R006` | AC-010, AC-013, AC-111, AC-112 |
+| `OPS-R007` | AC-009, AC-211, AC-215, AC-302, AC-407 |
 | `OPS-R008` | AC-004, AC-203, AC-402 |
 | `OPS-R009` | AC-004, AC-005, AC-108, AC-205, AC-206, AC-207, AC-306 |
 | `OPS-R010` | AC-109, AC-204 |
 | `OPS-R011` | AC-004, AC-303 |
 | `OPS-R012` | AC-212, AC-213, AC-305, AC-312 |
 | `OPS-R013` | AC-110, AC-405 |
-| `OPS-R014` | AC-004, AC-006, AC-008, AC-009, AC-011 |
+| `OPS-R014` | AC-004, AC-006, AC-008, AC-009, AC-011, AC-012 |
+| `OPS-R015` | AC-009, AC-013, AC-211 |
 | `WKS-R005` | AC-301 |
 | `SEC-R001` | AC-305 |
 | `SEC-R004` | AC-203 |
-| `SEC-R015` | AC-302 |
+| `SEC-R015` | AC-302, AC-407 |
 | `DATA-R014` | AC-113 |
 | `API-R005` | AC-209, AC-210 |
 | `PERS-R002` | AC-001 |

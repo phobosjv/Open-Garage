@@ -3,7 +3,7 @@
 - **Contexto:** `ops`
 - **Épica:** `E11`, parte 4: las copias. El estado del sistema irá después, con su propia parte.
 - **Estado:** borrador
-- **ADRs relacionados:** 0002, 0003, 0012, 0013, 0017, 0019, 0024
+- **ADRs relacionados:** 0002, 0003, 0012, 0013, 0017, 0019, 0024, 0025
 
 ## Propósito
 
@@ -14,32 +14,35 @@ acordarse de copiar. Y poder llevarse la instalación entera a otro equipo.
 
 - Una copia cada día a las 3:00, en el servidor, y otra cuando la pida el `admin`.
 - Guardar las de la última semana y una de la anterior, y borrar las demás.
-- Un espejo cifrado en Google Drive: conectarlo, subir solo y cuando se pida, ver lo que hay allí y
-  traer una copia al servidor.
+- Un espejo cifrado fuera del servidor, en un servicio S3 o SFTP que elige el `admin` (ADR-0025):
+  configurarlo, subir solo y cuando se pida, ver lo que hay allí y traer una copia al servidor.
 - Exportar una copia cifrada para descargarla, e importar una.
 - Restaurar una copia, con seguros.
 - La pantalla «Copias de seguridad», dentro de «Administración».
 - El servicio `copias` en `docker-compose.yml`.
-- Un capítulo en el manual de administración: guardar la clave, crear el acceso de Google, restaurar y
-  recuperar la instalación en otro equipo.
+- Un capítulo en el manual de administración: guardar la clave, dar de alta el destino en Backblaze B2
+  o en una Hetzner Storage Box, restaurar y recuperar la instalación en otro equipo.
 
 ## Fuera de alcance
 
 - La página de estado del sistema: espacio, cola de trabajos, servicios en marcha. Va después.
 - Copias de un solo taller, o que un taller se lleve sus datos (ADR-0012).
-- Otros destinos: OneDrive, Dropbox, un servidor propio.
+- Destinos que se conectan con un permiso del navegador: Google Drive, OneDrive o Dropbox (ADR-0025).
+- Dos destinos a la vez.
+- Entrar por SFTP con una clave SSH: solo con contraseña.
 - Avisar por correo o por mensaje de que algo ha fallado: el servidor no envía nada.
 - Cambiar desde la web la hora, la retención o la clave. La hora y la clave van en `.env`; la retención
   es fija (`OPS-R002`).
-- Copiar `.env`, el permiso de Drive, los certificados o el código. No van en la copia, a propósito.
+- Copiar `.env`, los datos de acceso del destino, los certificados o el código. No van en la copia, a
+  propósito.
 
 ## Entidades y ciclo de vida
 
 | Entidad | Qué es | Estados |
 |---|---|---|
 | Copia | La base de datos de un momento y la lista de ficheros que usaba, con el contenido de cada uno | Haciéndose, hecha. Una que falla no deja nada |
-| Encargo | Algo que pide la web a `copias`: hacer una copia, subir a Drive, exportar, traer de Drive o restaurar | Pendiente, en curso, hecho o fallido |
-| Destino | La conexión con Drive: si hay permiso, la última subida buena y el último fallo | Sin conectar, conectado |
+| Encargo | Algo que pide la web a `copias`: hacer una copia, subir al destino, exportar, importar, traer del destino, conectar un destino o restaurar | Pendiente, en curso, hecho o fallido |
+| Destino | Dónde se suben las copias fuera del servidor: S3 o SFTP, dónde está, la última subida buena y el último fallo | Sin conectar, probándose, conectado |
 | Exportación | Un fichero cifrado con una copia entera, para descargarla | Haciéndose, lista. Caduca a las 24 horas |
 
 Cada copia dice de dónde viene:
@@ -50,7 +53,7 @@ Cada copia dice de dónde viene:
 | A mano | Cuando la pide el `admin` | Según `OPS-R002`, como las diarias |
 | Previa | Justo antes de restaurar | 14 días, fuera de la rotación: es para deshacer |
 | Importada | Al subir un fichero exportado | 2 días: está para restaurarla |
-| De Drive | Al traerla de Drive | 2 días: está para restaurarla |
+| Traída | Al traerla del destino | 2 días: está para restaurarla |
 
 ## Quién puede hacer qué
 
@@ -66,15 +69,16 @@ Todo, solo el `admin`. Un `owner` o un `user` no ven la pantalla y la API les re
 | `OPS-R003` | Una copia solo aparece cuando está entera: su base de datos se ha comprobado y cada fichero está copiado y comprobado por su contenido. Una que se corta a medias no aparece, y lo que dejó se limpia. |
 | `OPS-R004` | Antes de escribir nada se comprueba el espacio: lo que falta por copiar, más 2 GB de margen. Si no cabe, no se escribe nada y se dice. |
 | `OPS-R005` | Todo lo que sale del servidor va cifrado con `BACKUP_ENCRYPTION_KEY`, también los nombres. Sin esa clave no se sube ni se exporta nada. |
-| `OPS-R006` | A Drive se sube copiando lo nuevo, nunca igualando las carpetas. En Drive solo se borra lo que la rotación ha quitado en el servidor, por su nombre exacto y sin pasar por la papelera. |
-| `OPS-R007` | El permiso de Drive se pega en el panel y se guarda en un fichero propio del servidor. No va en la base de datos, ni en las copias, ni en los registros, y ninguna respuesta lo devuelve. Se pide el permiso `drive.file`. |
+| `OPS-R006` | Al destino se sube copiando lo nuevo, nunca igualando las carpetas. En el destino solo se borra lo que la rotación ha quitado en el servidor, por su nombre exacto. |
+| `OPS-R007` | El destino es S3 o SFTP, uno cada vez, y el `admin` lo configura en el panel. Sus datos de acceso se guardan en un fichero propio del servidor. No van en la base de datos, ni en las copias, ni en los registros, y ninguna respuesta los devuelve. Un destino SFTP exige la huella del servidor. |
 | `OPS-R008` | Restaurar pide la contraseña del `admin` y escribir la fecha y la hora de la copia. Antes se hace una copia previa de lo que hay. |
 | `OPS-R009` | Restaurar comprueba la copia antes de tocar nada. Mientras dura, la web está en mantenimiento. Al acabar, la base de datos se pone al día y todas las sesiones se cierran. |
 | `OPS-R010` | Se hace un encargo cada vez. Los demás esperan, en el orden en que se pidieron. |
 | `OPS-R011` | Los encargos, el estado del destino y la lista de copias viven junto a las copias, fuera de la base de datos principal. |
-| `OPS-R012` | Sin internet o sin Drive, la copia diaria se hace igual. Una copia diaria o una subida que falla se reintenta a la hora. De un fallo se guarda un motivo de una lista cerrada, nunca el texto del error. |
+| `OPS-R012` | Sin internet o sin destino, la copia diaria se hace igual. Una copia diaria o una subida que falla se reintenta a la hora. De un fallo se guarda un motivo de una lista cerrada, nunca el texto del error. |
 | `OPS-R013` | Se guarda solo la última exportación, y se borra a las 24 horas. |
-| `OPS-R014` | Exportar, importar, traer de Drive, conectar o desconectar Drive y restaurar quedan en `audit_log` (`DATA-R009`). |
+| `OPS-R014` | Exportar, importar, traer del destino, conectar, cambiar o desconectar el destino y restaurar quedan en `audit_log` (`DATA-R009`). |
+| `OPS-R015` | Un destino nuevo se prueba antes de sustituir al que había: escribir, leer y borrar en su carpeta. Si falla, el que había sigue igual. |
 
 Aclaraciones:
 
@@ -94,20 +98,27 @@ Aclaraciones:
   dejar a la aplicación sin sitio.
 - **`OPS-R005`.** Con la clave y rclone, una copia se abre en cualquier ordenador, sin la aplicación. Sin
   ella, no se abre en ninguno.
-- **`OPS-R006`.** Igualar las carpetas borraría Drive entero si un día la del servidor apareciera vacía.
-  La papelera de Drive guardaría 30 días más lo que la rotación ya quitó.
-- **`OPS-R007`.** Con `drive.file`, rclone solo ve lo que ha subido él: nada más del Drive del
-  propietario. Por eso la carpeta, `open-garage-exportaciones`, la crea la aplicación al conectar.
+- **`OPS-R006`.** Igualar las carpetas borraría el destino entero si un día la del servidor apareciera
+  vacía. Algunos servicios guardan las versiones anteriores de lo borrado, o instantáneas: entonces lo
+  que rota sigue allí, cifrado. El manual dice cómo evitarlo en Backblaze B2 y en una Storage Box
+  (ADR-0025).
+- **`OPS-R007`.** La aplicación prepara la configuración de rclone con una lista cerrada de datos:
+  nunca se pega una, porque con algunas opciones rclone ejecuta programas en el servidor. Sin la huella,
+  otro servidor podría hacerse pasar por el de SFTP y quedarse con la contraseña. Para cambiar un dato,
+  se escriben todos otra vez: la web no los recibe de vuelta.
 - **`OPS-R008`.** La fecha se escribe a mano: es la que se ve en la lista, y obliga a mirar cuál se ha
   elegido. Los intentos con una contraseña equivocada cuentan como los de entrar (`SEC-R004`).
 - **`OPS-R009`.** Restaurar sustituye los datos de todos los talleres. Las sesiones guardadas en la copia
   volverían a valer, también las de alguien a quien se quitó el acceso después: por eso se cierran todas.
 - **`OPS-R011`.** Restaurar sustituye la base de datos. Si los encargos estuvieran en ella, se perdería el
   propio encargo de restaurar, y la lista de copias volvería a la del día de la copia.
-- **`OPS-R012`.** El texto de un error de rclone puede llevar parte del permiso de Drive. Reintentar a la
-  hora, y no cada minuto, es para que un disco lleno no llene también los registros.
+- **`OPS-R012`.** El texto de un error de rclone puede llevar parte de los datos de acceso. Reintentar a
+  la hora, y no cada minuto, es para que un disco lleno no llene también los registros.
 - **`OPS-R014`.** El `audit_log` está en la base de datos. La restauración se apunta en la ya restaurada,
   al terminar, para que no se pierda.
+- **`OPS-R015`.** Así, unos datos mal escritos no dejan la instalación sin destino. Cambiar de destino no
+  mueve nada: el nuevo empieza vacío y la siguiente subida le manda todas las copias del servidor. Lo
+  que tenía el anterior se queda allí, y la aplicación deja de verlo.
 
 ## Restaurar, paso a paso
 
@@ -148,19 +159,23 @@ volver a la copia previa: `copias` lo registra y lo quita quien administra.
 
 - En la lista nunca hay una copia a medias.
 - Todo fichero que usa una copia está guardado junto a las copias.
-- En Drive nunca hay nada sin cifrar.
-- La clave y el permiso de Drive nunca están en la base de datos, las copias, los registros ni las
-  respuestas.
+- En el destino nunca hay nada sin cifrar.
+- La clave y los datos de acceso del destino nunca están en la base de datos, las copias, los registros ni
+  las respuestas.
 - Nunca hay dos encargos en curso.
 - Ninguna copia mantiene una transacción abierta mientras copia ficheros (`PERS-R002`).
 
 ## Casos particulares
 
 - **Llega un encargo mientras se hace otro.** Espera (`OPS-R010`). El panel lo dice.
-- **Drive lleno, o sin internet.** La copia del servidor sigue. La subida falla con su motivo y se
+- **El destino lleno, o sin internet.** La copia del servidor sigue. La subida falla con su motivo y se
   reintenta a la hora.
-- **El permiso de Drive deja de valer**, porque se revocó o porque el acceso de Google estaba «en
-  pruebas» y caducó a los 7 días. El panel pide conectar otra vez.
+- **El destino deja de aceptar los datos de acceso**, porque se retiró la clave en el servicio o se
+  cambió la contraseña. El panel pide conectar otra vez.
+- **Cambia la huella del servidor SFTP.** No se envía nada, tampoco la contraseña, y el panel lo dice.
+  Puede que el servidor se haya reinstalado, o que otro se haga pasar por él: conectar otra vez, con la
+  huella nueva, lo decide quien administra.
+- **Se cambia de destino** (`OPS-R015`). Si el nuevo no vale, sigue el anterior.
 - **Cambia la clave en `.env`.** Lo subido y exportado antes no se abre con la nueva. El panel lo avisa
   al notar el cambio, y la siguiente subida empieza de cero.
 - **Un fichero exportado con otra clave.** Se rechaza al importarlo, sin escribir nada.
@@ -174,7 +189,7 @@ volver a la copia previa: `copias` lo registra y lo quita quien administra.
 |---|---|---|
 | Contraseña al restaurar | La del `admin` que lo pide | `validation_error`, en `body.password` |
 | Fecha escrita al restaurar | La de la copia, tal cual se ve | `validation_error`, en `body.confirmation` |
-| Permiso de Drive | Lo que da `rclone authorize`, con su token de renovación | `validation_error`, en `body.token` |
+| Datos del destino | Los de su tipo, en [`ops_contracts.md`](ops_contracts.md#put-apiv1backup-destination) | `validation_error`, en el campo de `body` |
 | Fichero importado | Una exportación de Open Garage, cifrada con la clave de este servidor | `validation_error`, en `body.file` |
 
 ## Errores esperados
@@ -184,7 +199,7 @@ volver a la copia previa: `copias` lo registra y lo quita quien administra.
 | `permission_denied` | Quien lo pide no es `admin` | «No tienes permiso para esta operación» |
 | `validation_error` | Ver «Validaciones» | El motivo, junto al campo |
 | `not_found` | La copia o la exportación ya no existe | «Esa copia ya no está» |
-| `conflict` | Restaurar con otro encargo en curso, o subir sin Drive conectado | Qué hay que esperar o hacer antes |
+| `conflict` | Restaurar con otro encargo en curso, subir sin destino, o guardar un destino mientras se prueba otro | Qué hay que esperar o hacer antes |
 | `storage_full` | No hay sitio para la copia, la exportación o el fichero importado | Cuánto falta |
 | `service_unavailable` | Cualquier petición mientras se restaura | «Se está restaurando una copia. Vuelve a intentarlo en unos minutos» |
 | `too_many_attempts` | Demasiadas contraseñas equivocadas | Cuándo se puede volver a intentar |
