@@ -8,8 +8,10 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.contexts.ops.application.exporting import CurrentExport, ExportBackup
 from app.contexts.ops.application.panel import BackupPanel, BackupStatus, ListedBackup
 from app.contexts.ops.domain.backup import BackupFailedError, FailureReason
 from app.contexts.ops.domain.request import BackupRequest
@@ -84,6 +86,14 @@ class LastFailureResponse(BaseModel):
     at: datetime
 
 
+class ExportResponse(BaseModel):
+    backup_id: str
+    label: str
+    file_name: str
+    bytes: int
+    expires_at: datetime
+
+
 class StatusResponse(BaseModel):
     has_key: bool
     key_changed: bool
@@ -149,6 +159,16 @@ def _status(backups: BackupStatus) -> StatusResponse:
     )
 
 
+def _export(current: CurrentExport) -> ExportResponse:
+    return ExportResponse(
+        backup_id=current.export.backup.id,
+        label=current.label,
+        file_name=current.path.name,
+        bytes=current.export.bytes,
+        expires_at=current.export.expires_at,
+    )
+
+
 @contextmanager
 def _usable_target() -> Iterator[None]:
     """La carpeta de las copias puede estar en otro disco, y ese disco puede no estar."""
@@ -163,7 +183,7 @@ def _usable_target() -> Iterator[None]:
         ) from failure
 
 
-def create_backups_router(panel: BackupPanel) -> APIRouter:
+def create_backups_router(panel: BackupPanel, exports: ExportBackup) -> APIRouter:
     router = APIRouter(prefix=API_PREFIX, tags=["copias"])
 
     @router.get("/backup-status", summary="El estado de las copias")
@@ -192,6 +212,35 @@ def create_backups_router(panel: BackupPanel) -> APIRouter:
                 actor, backup_id, password=body.password, confirmation=body.confirmation
             )
         return _request(restore)
+
+    @router.post(
+        "/backups/{backup_id}/exports",
+        status_code=status.HTTP_202_ACCEPTED,
+        summary="Exportar una copia, cifrada",
+    )
+    def request_export(actor: _Admin, backup_id: str) -> RequestResponse:
+        with _usable_target():
+            return _request(exports.request(actor, backup_id))
+
+    @router.get("/backup-exports/current", summary="La última exportación")
+    def get_export(actor: _Admin) -> ExportResponse:
+        with _usable_target():
+            return _export(exports.current(actor))
+
+    @router.get(
+        "/backup-exports/current/file",
+        summary="Descargar la última exportación",
+        response_class=FileResponse,
+    )
+    def download_export(actor: _Admin) -> FileResponse:
+        with _usable_target():
+            current = exports.download(actor)
+        return FileResponse(
+            current.path,
+            media_type="application/octet-stream",
+            filename=current.path.name,
+            headers={"Cache-Control": "no-store"},
+        )
 
     @router.get("/backup-requests/{request_id}", summary="Cómo va un encargo")
     def get_request(actor: _Admin, request_id: str) -> RequestResponse:

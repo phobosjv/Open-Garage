@@ -40,7 +40,7 @@ _MOMENT = "%Y-%m-%dT%H:%M:%SZ"
 
 
 @contextmanager
-def _target_errors() -> Iterator[None]:
+def target_errors() -> Iterator[None]:
     """El disco lleno, o uno que no esta montado: el motivo, sin el texto del error."""
     try:
         yield
@@ -53,7 +53,7 @@ def _target_errors() -> Iterator[None]:
         raise BackupFailedError(reason) from error
 
 
-def _save_names(folder: Path, root: Path) -> None:
+def save_names(folder: Path, root: Path) -> None:
     """El nombre de un fichero lo guarda su carpeta.
 
     Windows no lo permite, y alli solo se desarrolla.
@@ -84,7 +84,7 @@ class LocalBackupStore:
         self._disk_free = disk_free
 
     def free_bytes(self) -> int:
-        with _target_errors():
+        with target_errors():
             self._root.mkdir(parents=True, exist_ok=True)
             return self._disk_free(self._root)
 
@@ -112,7 +112,7 @@ class LocalBackupStore:
     def begin(self, backup_id: str) -> LocalPendingBackup:
         Backup.from_id(backup_id)
         folder = self._root / UNFINISHED_DIR / backup_id
-        with _target_errors():
+        with target_errors():
             folder.mkdir(parents=True)
         return LocalPendingBackup(self._root, folder)
 
@@ -123,6 +123,10 @@ class LocalBackupStore:
             return _manifest_from_json(json.loads(path.read_bytes()))
         except (ValueError, KeyError, TypeError, AttributeError) as error:
             raise BackupFailedError(FailureReason.DAMAGED) from error
+
+    def manifest_file(self, backup_id: str) -> Path:
+        Backup.from_id(backup_id)
+        return self._root / COPIES_DIR / backup_id / MANIFEST_NAME
 
     def database_of(self, backup_id: str) -> Path:
         Backup.from_id(backup_id)
@@ -142,11 +146,11 @@ class LocalBackupStore:
         folder = self._root / COPIES_DIR / backup_id
         if not folder.is_dir():
             return
-        with _target_errors():
+        with target_errors():
             leaving = self._root / UNFINISHED_DIR / f"{backup_id}-borrando"
             leaving.parent.mkdir(exist_ok=True)
             folder.replace(leaving)
-            _save_names(folder.parent, self._root)
+            save_names(folder.parent, self._root)
             shutil.rmtree(leaving)
 
     def remove_unused_files(self) -> int:
@@ -158,7 +162,7 @@ class LocalBackupStore:
             sha256 for backup in self.list() for sha256 in self.manifest(backup.id).files.values()
         }
         removed = 0
-        with _target_errors():
+        with target_errors():
             for path in sorted((self._root / CONTENTS_DIR).glob("*/*/*")):
                 if path.is_file() and path.name not in used:
                     path.unlink()
@@ -173,7 +177,7 @@ class LocalBackupStore:
         folder = self._root / UNFINISHED_DIR
         if not folder.is_dir():
             return
-        with _target_errors():
+        with target_errors():
             for each in folder.iterdir():
                 shutil.rmtree(each)
 
@@ -191,7 +195,7 @@ class LocalPendingBackup:
         # Dentro de su carpeta: si se corta, lo que deja se va con ella.
         partial = self._folder / f"{uuid4().hex}.parcial"
         digest = hashlib.sha256()
-        with _target_errors():
+        with target_errors():
             with partial.open("xb") as target:
                 for chunk in iter(lambda: content.read(_CHUNK_BYTES), b""):
                     digest.update(chunk)
@@ -201,11 +205,11 @@ class LocalPendingBackup:
             final = _content_path(self._root, digest.hexdigest())
             final.parent.mkdir(parents=True, exist_ok=True)
             partial.replace(final)
-            _save_names(final.parent, self._root)
+            save_names(final.parent, self._root)
         return digest.hexdigest()
 
     def finish(self, manifest: Manifest) -> None:
-        with _target_errors():
+        with target_errors():
             listing = self._folder / MANIFEST_NAME
             with listing.open("xb") as target:
                 target.write(json.dumps(_manifest_to_json(manifest), indent=1).encode())
@@ -214,8 +218,8 @@ class LocalPendingBackup:
             copies = self._root / COPIES_DIR
             copies.mkdir(exist_ok=True)
             self._folder.replace(copies / self._folder.name)
-            _save_names(copies, self._root)
-            _save_names(self._folder.parent, self._root)
+            save_names(copies, self._root)
+            save_names(self._folder.parent, self._root)
 
     def abandon(self) -> None:
         shutil.rmtree(self._folder, ignore_errors=True)

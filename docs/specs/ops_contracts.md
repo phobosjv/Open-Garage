@@ -24,13 +24,13 @@ Qué significa cada cosa, en [`ops_spec.md`](ops_spec.md).
 ## El servicio `copias`
 
 En `docker-compose.yml`, con su propia etapa del `Dockerfile`, `copias`: las mismas capas que la API, sin
-LibreOffice, y con rclone desde que se conecta Drive.
+LibreOffice, y con rclone desde la exportación: cifra en una carpeta del servidor, sin red.
 
 - Nombre fijo, `taller-copias`, para que solo haya uno (`OPS-R010`).
 - Monta `./data` (la base de datos y `secretos/`), `STORAGE_ROOT` y `BACKUP_TARGET_PATH`, como los demás.
 - No publica ningún puerto (`FND-R006`). Tope de memoria `COPIAS_MEMORY`. Hasta la pieza que conecta
   Drive no tiene red, como el worker; desde ella, solo salida a internet.
-- Cada 5 segundos mira si toca la copia diaria y si hay encargos. Al arrancar, antes de nada, vacía
+- Cada 5 segundos mira si toca la copia diaria, si ha caducado la exportación y si hay encargos. Al arrancar, antes de nada, vacía
   `haciendose/`, da por cortado el encargo que estaba en curso, o deshace o termina la restauración
   cortada, y después rota. Si el mantenimiento sigue puesto, lo registra (`maintenance_left_on`).
 - Espera a `migrate`, como la API y el worker. Con el mantenimiento puesto, `migrate` no toca la base y
@@ -48,7 +48,7 @@ copias/<id>/base.db             la base de datos de esa copia
 copias/<id>/lista.json          qué es y qué ficheros usa
 ficheros/ab/cd/<sha256>         el contenido de cada fichero, una sola vez
 haciendose/                     lo que está a medias. Se vacía al empezar y al arrancar
-exportacion/                    la última exportación (OPS-R013)
+exportacion/<id>/<fichero>      la última exportación y de qué copia es (OPS-R013)
 entrada/                        un fichero importado, mientras se comprueba
 mantenimiento                   existe solo mientras se restaura
 ```
@@ -354,6 +354,15 @@ Borra el permiso. No borra nada en Drive. **204**.
   `.bin`, y así hay que dejarlo para abrirlo con rclone.
 - Se abre en cualquier ordenador configurando en rclone un remoto `crypt` sobre la carpeta del fichero,
   con la misma clave y `filename_encryption = off`. El manual de administración lo cuenta.
+- El `tar` se hace al vuelo y va directo a `rclone rcat`: nada se guarda sin cifrar. Lleva `lista.json` y
+  `base.db` primero, y después cada contenido una vez, en `ficheros/ab/cd/<sha256>`.
+- Antes de empezar se comprueba que cabe, con su margen (`OPS-R004`): lo que ocupa la copia, más lo que
+  añaden el `tar` y el cifrado. Si no, el encargo falla con `storage_full`.
+- Se hace en `haciendose/` y solo al terminar bien sustituye a la anterior, de una vez. Si falla, la
+  anterior se queda. La fecha del fichero es cuándo se terminó: a las 24 horas, la API deja de darla y
+  `copias` la borra.
+- La clave llega a rclone ofuscada (`rclone obscure`, por su entrada) y en el entorno, nunca en la línea de
+  órdenes. rclone no recibe nada más de `.env`, ni lee una configuración suya.
 
 ## Puertos
 
@@ -366,6 +375,7 @@ class BackupStore(Protocol):
     def missing_files(self, contents: Mapping[str, str]) -> Collection[str]: ...  # hashes
     def begin(self, backup_id: str) -> PendingBackup: ...
     def manifest(self, backup_id: str) -> Manifest: ...  # BackupFailedError(DAMAGED) si no vale
+    def manifest_file(self, backup_id: str) -> Path: ...  # su lista.json, para exportarla tal cual
     def database_of(self, backup_id: str) -> Path: ...  # su base.db
     def open_content(self, sha256: str) -> AbstractContextManager[BinaryIO]: ...  # DAMAGED si falta
     def remove(self, backup_id: str) -> None: ...
@@ -428,8 +438,17 @@ class RemoteMirror(Protocol):
 
 
 class ExportPacker(Protocol):
-    def pack(self, backup: Backup, target: Path) -> Path: ...
+    def pack(self, backup: Backup, target: Path) -> Path: ...  # NO_KEY, DAMAGED, STORAGE_FULL
     def unpack(self, source: Path, into: Path) -> Backup: ...  # WrongKey, NotAnExport
+
+
+class ExportFolder(Protocol):
+    """exportacion/: solo la última (OPS-R013)."""
+
+    def workspace(self) -> AbstractContextManager[Path]: ...  # en haciendose/, se borra al salir
+    def keep(self, file: Path, backup: Backup, finished_at: datetime) -> None: ...  # sustituye
+    def current(self) -> ExportFile | None: ...  # la última, aunque haya caducado
+    def remove(self) -> None: ...
 
 
 class OpsState(Protocol):

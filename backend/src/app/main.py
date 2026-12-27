@@ -114,5 +114,5 @@ def _protected_routes(container: Container) -> APIRouter:
     router.include_router(create_annotations_router(container.annotations))
     router.include_router(create_document_settings_router(container.uploads))
     router.include_router(create_jobs_router(container.queue))
-    router.include_router(create_backups_router(container.backup_panel))
+    router.include_router(create_backups_router(container.backup_panel, container.export_backup))
     return router

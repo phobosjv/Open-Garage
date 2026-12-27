@@ -3656,6 +3656,118 @@
         }
       }
     },
+    "/api/v1/backups/{backup_id}/exports": {
+      "post": {
+        "tags": [
+          "copias"
+        ],
+        "summary": "Exportar una copia, cifrada",
+        "operationId": "request_export_api_v1_backups__backup_id__exports_post",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "backup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Backup Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/backup-exports/current": {
+      "get": {
+        "tags": [
+          "copias"
+        ],
+        "summary": "La última exportación",
+        "operationId": "get_export_api_v1_backup_exports_current_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
+    "/api/v1/backup-exports/current/file": {
+      "get": {
+        "tags": [
+          "copias"
+        ],
+        "summary": "Descargar la última exportación",
+        "operationId": "download_export_api_v1_backup_exports_current_file_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
+    },
     "/api/v1/backup-requests/{request_id}": {
       "get": {
         "tags": [
@@ -4840,6 +4952,40 @@
           "error"
         ],
         "title": "ErrorResponse"
+      },
+      "ExportResponse": {
+        "properties": {
+          "backup_id": {
+            "type": "string",
+            "title": "Backup Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "file_name": {
+            "type": "string",
+            "title": "File Name"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "backup_id",
+          "label",
+          "file_name",
+          "bytes",
+          "expires_at"
+        ],
+        "title": "ExportResponse"
       },
       "FailureResponse": {
         "properties": {

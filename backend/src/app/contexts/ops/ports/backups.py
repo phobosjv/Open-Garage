@@ -1,14 +1,16 @@
-"""Lo que `ops` pide al disco y a la base de datos para hacer y restaurar copias (ARCH-R003)."""
+"""Lo que `ops` pide al disco, a la base de datos y a rclone para las copias (ARCH-R003)."""
 
 from __future__ import annotations
 
 from collections.abc import Collection, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import BinaryIO, Protocol
 
 from app.contexts.ops.domain.backup import Backup, Manifest
+from app.contexts.ops.domain.export import Export
 
 
 @dataclass(frozen=True)
@@ -112,6 +114,9 @@ class BackupStore(Protocol):
 
     def manifest(self, backup_id: str) -> Manifest: ...
 
+    def manifest_file(self, backup_id: str) -> Path:
+        """Su lista, tal cual: va dentro de lo que se exporta."""
+
     def database_of(self, backup_id: str) -> Path:
         """Su base de datos, para comprobarla y restaurarla."""
 
@@ -129,3 +134,36 @@ class BackupStore(Protocol):
 
     def discard_unfinished(self) -> None:
         """Lo que dejo a medias una copia o un borrado cortados."""
+
+
+class ExportPacker(Protocol):
+    """Una copia en un solo fichero, cifrado con BACKUP_ENCRYPTION_KEY (OPS-R005)."""
+
+    def pack(self, backup: Backup, target: Path) -> Path:
+        """Lo deja en la carpeta `target` y devuelve su ruta.
+
+        Si no hay clave, BackupFailedError(NO_KEY); si falta un contenido, DAMAGED; si el disco se
+        llena, STORAGE_FULL. La clave no aparece en ningun registro ni en la linea de ordenes.
+        """
+
+
+@dataclass(frozen=True)
+class ExportFile:
+    export: Export
+    path: Path
+
+
+class ExportFolder(Protocol):
+    """`exportacion/`: solo la ultima exportacion (OPS-R013)."""
+
+    def workspace(self) -> AbstractContextManager[Path]:
+        """Una carpeta vacia donde hacer la nueva. Se borra al salir; si se corta, al arrancar."""
+
+    def keep(self, file: Path, backup: Backup, finished_at: datetime) -> None:
+        """La pone como la ultima y borra la anterior. Si se corta, queda una de las dos."""
+
+    def current(self) -> ExportFile | None:
+        """La ultima, aunque haya caducado. Nada si no hay ninguna."""
+
+    def remove(self) -> None:
+        """No falla si no habia."""

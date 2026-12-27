@@ -51,6 +51,10 @@ CMD ["python", "-m", "app.worker.main"]
 # Lleva las migraciones: una copia restaurada se pone al día con ellas (OPS-R009).
 FROM system AS copias
 
+# Cifra lo que se exporta (OPS-R005). Sin red: cifra en una carpeta del servidor.
+RUN apt-get update && apt-get install -y --no-install-recommends rclone \
+    && rm -rf /var/lib/apt/lists/*
+
 COPY alembic.ini ./
 COPY alembic/ ./alembic/
 COPY src/ ./src/

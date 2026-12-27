@@ -14,10 +14,12 @@ from typing import Any
 
 import pytest
 import sqlalchemy as sa
+from pydantic import SecretStr
 
-from app.backup_service.main import run_once, start
+from app.backup_service.main import check_key, run_once, start
 from app.config import Settings
 from app.container import Container
+from app.contexts.ops.adapters.exports import LocalExportFolder
 from app.contexts.ops.adapters.live_data import LocalStoredFiles
 from app.contexts.ops.adapters.restoration_log import SqlInstallLog
 from app.contexts.ops.domain.backup import Backup, BackupFailedError, BackupOrigin, FailureReason
@@ -264,6 +266,39 @@ def test_maintenance_left_on_without_a_restoration_is_said(container: Container)
 
     assert log.events == [("error", "maintenance_left_on", {})]
     assert container.maintenance.is_on()
+
+
+def test_an_expired_export_is_removed(container: Container) -> None:
+    """OPS-R013: a las 24 horas, aunque nadie la pida."""
+    folder = LocalExportFolder(container.settings.backup_target_path)
+    with folder.workspace() as workspace:
+        file = workspace / "open-garage-2026-12-25-0900.tar.bin"
+        file.write_bytes(b"RCLONE\x00\x00 inventado")
+        backup = Backup(BackupOrigin.DAILY, NOW - timedelta(days=1))
+        folder.keep(file, backup, NOW - timedelta(hours=24))
+    log = FakeLog()
+
+    run_once(container, log)
+
+    assert ("info", "export_expired", {}) in log.events
+    assert folder.current() is None
+
+
+@pytest.mark.parametrize(
+    ("key", "stops"),
+    [("una clave corta", True), ("", False), (None, False), ("x" * 32, False)],
+    ids=["short", "empty", "missing", "enough"],
+)
+def test_a_short_key_stops_the_service(settings: Settings, key: str | None, stops: bool) -> None:
+    """Un descuido al instalar. Sin clave, la copia del servidor se hace igual (OPS-R005)."""
+    secret = None if key is None else SecretStr(key)
+    configured = settings.model_copy(update={"backup_encryption_key": secret})
+    if not stops:
+        check_key(configured)
+        return
+    with pytest.raises(SystemExit, match="BACKUP_ENCRYPTION_KEY: debe tener al menos 32") as stop:
+        check_key(configured)
+    assert "corta" not in str(stop.value)
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Windows no envia SIGTERM: cierra el proceso")

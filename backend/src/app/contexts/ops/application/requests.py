@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from datetime import datetime, timedelta
+from typing import TYPE_CHECKING
 
 from app.contexts.ops.application.restoring import RestoreBackup
 from app.contexts.ops.application.rotation import RotateBackups
@@ -17,6 +18,10 @@ from app.contexts.ops.domain.request import (
 )
 from app.contexts.ops.ports.state import OpsState
 from app.shared.clock import Clock
+
+if TYPE_CHECKING:
+    # Solo el tipo: exportar lee la etiqueta del panel, y el panel, la diaria, que usa esto.
+    from app.contexts.ops.application.exporting import ExportBackup
 
 # Si estado.db no se puede usar, no se vuelve a mirar hasta pasado este tiempo: un disco que no
 # esta no debe llenar los registros con un aviso cada pocos segundos.
@@ -52,13 +57,15 @@ class ServeRequests:
         rotate: RotateBackups,
         clock: Clock,
         restore: RestoreBackup | None = None,
+        export: ExportBackup | None = None,
     ) -> None:
-        """Sin `restore`, un encargo de restaurar falla como uno que no se sabe hacer."""
+        """Sin `restore` o `export`, ese encargo falla como uno que no se sabe hacer."""
         self._state = state
         self._take = take
         self._rotate = rotate
         self._clock = clock
         self._restore = restore
+        self._export = export
         self._retry_at: datetime | None = None
 
     def recover(self) -> Sequence[BackupRequest]:
@@ -104,6 +111,8 @@ class ServeRequests:
     def _work(self, request: BackupRequest) -> Backup:
         if request.kind is RequestKind.RESTORE and self._restore is not None:
             return self._restore.run(request)
+        if request.kind is RequestKind.EXPORT and self._export is not None:
+            return self._export.run(request)
         if request.kind is not RequestKind.BACKUP:
             # Uno que esta version no sabe hacer, dejado por otra mas nueva.
             raise BackupFailedError(FailureReason.UNEXPECTED_ERROR)

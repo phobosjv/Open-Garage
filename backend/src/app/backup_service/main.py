@@ -15,7 +15,7 @@ from types import FrameType
 
 from structlog.stdlib import BoundLogger
 
-from app.config import get_settings
+from app.config import MIN_BACKUP_KEY_LENGTH, Settings, get_settings
 from app.container import Container
 from app.contexts.ops.domain.backup import BackupFailedError
 from app.contexts.ops.domain.request import BackupRequest, RequestKind
@@ -37,11 +37,14 @@ def _logged(log: BoundLogger, failed: str, error: str) -> Iterator[None]:
 
 
 def run_once(container: Container, log: BoundLogger) -> None:
-    """La diaria si toca, y luego el siguiente encargo de la web."""
+    """La diaria si toca, la exportacion caducada fuera, y el siguiente encargo de la web."""
     with _logged(log, "backup_failed", "backup_error"):
         backup = container.daily_backups.run_if_due(container.clock())
         if backup is not None:
             log.info("backup_done", backup=backup.id)
+    with _logged(log, "export_cleanup_failed", "export_cleanup_error"):
+        if container.export_backup.discard_expired():
+            log.info("export_expired")
     with _logged(log, "requests_unavailable", "request_error"):
         request = container.serve_requests.run_next()
         if request is not None:
@@ -79,8 +82,22 @@ def start(container: Container, log: BoundLogger) -> None:
             container.rotate_backups.run(container.clock())
 
 
+def check_key(settings: Settings) -> None:
+    """Una clave corta es un descuido al instalar: mejor no arrancar que exportar sin ella.
+
+    Vacia es no tenerla: la copia del servidor se hace igual (OPS-R005).
+    """
+    key = settings.backup_encryption_key
+    if key is not None and key.get_secret_value() and not settings.has_backup_key:
+        raise SystemExit(
+            "Configuracion no valida. Revisa el fichero .env:\n"
+            f"  - BACKUP_ENCRYPTION_KEY: debe tener al menos {MIN_BACKUP_KEY_LENGTH} caracteres"
+        )
+
+
 def run_service(container: Container) -> None:
     settings = container.settings
+    check_key(settings)
     configure_logging(settings.log_level)
     log = get_logger("backups")
     stop = threading.Event()

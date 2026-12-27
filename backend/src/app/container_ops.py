@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import Settings
 from app.contexts.identity.application.access import Access
 from app.contexts.ops.adapters.backup_folder import LocalBackupStore
+from app.contexts.ops.adapters.exports import LocalExportFolder, RcloneExportPacker
 from app.contexts.ops.adapters.live_data import (
     LocalSourceFiles,
     LocalStoredFiles,
@@ -21,12 +22,14 @@ from app.contexts.ops.adapters.maintenance_flag import MaintenanceFlag
 from app.contexts.ops.adapters.restoration_log import SqlInstallLog
 from app.contexts.ops.adapters.state_db import SqliteOpsState
 from app.contexts.ops.application.daily import DailyBackups
+from app.contexts.ops.application.exporting import ExportBackup
 from app.contexts.ops.application.panel import BackupPanel
 from app.contexts.ops.application.requests import ServeRequests
 from app.contexts.ops.application.restoring import RestoreBackup
 from app.contexts.ops.application.rotation import RotateBackups
 from app.contexts.ops.application.taking import TakeBackup
 from app.contexts.ops.domain.schedule import DailySchedule
+from app.contexts.ops.ports.accounts import InstallLog
 from app.contexts.ops.ports.backups import BackupStore, LiveDatabase
 from app.contexts.ops.ports.maintenance import Maintenance
 from app.contexts.ops.ports.state import OpsState
@@ -78,6 +81,28 @@ class OpsProviders:
         return TakeBackup(self.backup_store, self.live_database, files, APP_VERSION)
 
     @cached_property
+    def install_log(self) -> InstallLog:
+        """`audit_log`, para lo que anotan las copias (OPS-R014)."""
+        return SqlInstallLog(self.session_factory)
+
+    @cached_property
+    def export_backup(self) -> ExportBackup:
+        settings = self.settings
+        packer = RcloneExportPacker(
+            self.backup_store, settings.backup_encryption_key, settings.zone
+        )
+        return ExportBackup(
+            self.backup_store,
+            packer,
+            LocalExportFolder(settings.backup_target_path),
+            self.ops_state,
+            self.install_log,
+            self.clock,
+            settings.zone,
+            has_key=settings.has_backup_key,
+        )
+
+    @cached_property
     def restore_backup(self) -> RestoreBackup:
         return RestoreBackup(
             self.backup_store,
@@ -86,7 +111,7 @@ class OpsProviders:
             self.take_backup,
             self.maintenance,
             self.access,
-            SqlInstallLog(self.session_factory),
+            self.install_log,
             self.ops_state,
             self.clock,
         )
@@ -114,6 +139,7 @@ class OpsProviders:
             self.rotate_backups,
             self.clock,
             self.restore_backup,
+            self.export_backup,
         )
 
     @cached_property
