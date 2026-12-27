@@ -28,6 +28,7 @@ from app.shared.errors import (
     UnauthenticatedError,
     ValidationError,
 )
+from app.shared.principal import Principal
 
 
 @dataclass(frozen=True)
@@ -118,6 +119,23 @@ class Access:
             store.accounts.update(changed)
             store.sessions.delete_by_account(changed.id)
             return self._open_session(store, changed, current_state.workshop, now)
+
+    def confirm_password(self, actor: Principal, password: str) -> bool:
+        """Para lo que pide repetirla, como restaurar una copia (OPS-R008).
+
+        Cuenta como un intento de entrar, con su espera (SEC-R004). Acertar borra los fallos.
+        """
+        with self._read() as store:
+            account = store.accounts.get(actor.workshop_id, actor.account_id)
+        if account is None:
+            raise UnauthenticatedError
+        counted = self._count_attempt(account.username)
+        if not self._matches(counted, normalize_password(password)):
+            self._log_attempt("login_failed", counted)
+            return False
+        with self._write() as store:
+            store.login_attempts.delete(self._fingerprint(account.username))
+        return True
 
     def _count_attempt(self, username: str) -> Account | None:
         """Antes de comprobar la contrasena: si no, muchos a la vez evitarian la espera."""

@@ -71,7 +71,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         redoc_url=None,
         openapi_url="/api/openapi.json" if docs else None,
     )
-    install_http_conventions(app)
+    install_http_conventions(app, container.maintenance.is_on)
     # Al anadirla la ultima envuelve a todo: la cookie va tambien con un error inesperado.
     app.add_middleware(
         SessionCookieMiddleware,

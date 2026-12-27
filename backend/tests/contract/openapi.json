@@ -3599,6 +3599,63 @@
         }
       }
     },
+    "/api/v1/backups/{backup_id}/restorations": {
+      "post": {
+        "tags": [
+          "copias"
+        ],
+        "summary": "Restaurar una copia",
+        "operationId": "request_restore_api_v1_backups__backup_id__restorations_post",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "backup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Backup Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestorationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/backup-requests/{request_id}": {
       "get": {
         "tags": [
@@ -5722,6 +5779,27 @@
           "finished_at"
         ],
         "title": "RequestResponse"
+      },
+      "RestorationRequest": {
+        "properties": {
+          "password": {
+            "type": "string",
+            "maxLength": 512,
+            "title": "Password"
+          },
+          "confirmation": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Confirmation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "password",
+          "confirmation"
+        ],
+        "title": "RestorationRequest"
       },
       "Role": {
         "type": "string",

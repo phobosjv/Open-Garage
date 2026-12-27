@@ -114,9 +114,9 @@ Aclaraciones:
 1. La web comprueba la contraseña y la fecha escrita, y deja el encargo.
 2. `copias` comprueba la copia: que su base de datos está sana, que no es de una versión más nueva de la
    aplicación y que tiene todos sus ficheros. Si algo falla, termina sin tocar nada.
-3. Hace la copia previa.
-4. Pone la web en mantenimiento. La API responde `service_unavailable` a todo salvo a la salud, y el
-   worker deja de tomar trabajos.
+3. Pone la web en mantenimiento. La API responde `service_unavailable` a todo salvo a la salud, y el
+   worker deja de tomar trabajos. Va antes de la copia previa: así nadie cambia nada después de hacerla.
+4. Hace la copia previa.
 5. Devuelve al almacén los ficheros que faltan. Solo añade: hasta aquí, nada ha cambiado para nadie.
 6. Sustituye la base de datos de una vez, con la copia de SQLite.
 7. La pone al día con las migraciones y cierra todas las sesiones.

@@ -14,6 +14,7 @@ from types import FrameType
 
 from app.config import get_settings
 from app.container import Container
+from app.contexts.jobs.ports.handlers import StopRequested
 from app.platform.logging import configure_logging, get_logger
 from app.worker.runner import JobRunner
 
@@ -35,6 +36,26 @@ def keep_working(run_next: Callable[[], bool], stop: threading.Event) -> None:
             stop.wait(POLL_INTERVAL_SECONDS)
 
 
+def unless_restoring(
+    run_next: Callable[[], bool], is_restoring: Callable[[], bool]
+) -> Callable[[], bool]:
+    """Mientras se restaura una copia no toma trabajos (OPS-R009). Lo mira antes de cada uno."""
+
+    def run_next_unless_restoring() -> bool:
+        return not is_restoring() and run_next()
+
+    return run_next_unless_restoring
+
+
+def stop_or_restoring(stop: threading.Event, is_restoring: Callable[[], bool]) -> StopRequested:
+    """Restaurar es una orden de parar: el trabajo vuelve a la cola sin gastar intento."""
+
+    def stop_requested() -> bool:
+        return stop.is_set() or is_restoring()
+
+    return stop_requested
+
+
 def run_worker(container: Container) -> None:
     configure_logging(container.settings.log_level)
     log = get_logger("worker")
@@ -46,11 +67,15 @@ def run_worker(container: Container) -> None:
     signal.signal(signal.SIGTERM, request_stop)
     signal.signal(signal.SIGINT, request_stop)
 
+    is_restoring = container.maintenance.is_on
     runner = JobRunner(
-        container.jobs_transaction, container.job_handlers, container.clock, stop.is_set
+        container.jobs_transaction,
+        container.job_handlers,
+        container.clock,
+        stop_or_restoring(stop, is_restoring),
     )
     log.info("worker_started", poll_interval=POLL_INTERVAL_SECONDS)
-    keep_working(runner.run_next, stop)
+    keep_working(unless_restoring(runner.run_next, is_restoring), stop)
     log.info("worker_stopped")
 
 

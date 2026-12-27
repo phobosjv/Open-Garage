@@ -233,6 +233,9 @@ Paginada (`API-R004`): `limit` de 1 a 50, 20 si no se dice; `offset`. La más re
 | 422 | `validation_error` | Contraseña equivocada (`body.password`) o fecha que no es la de la copia (`body.confirmation`) |
 | 429 | `too_many_attempts` | Como al entrar (`SEC-R004`) |
 
+Se comprueba en este orden: que la copia exista, la fecha, la contraseña y, al apuntar el encargo, que no
+haya otro. La fecha se compara con `label` sin los espacios de los extremos.
+
 La contraseña no se guarda ni se registra (`SEC-R001`).
 
 ### `POST /api/v1/backups/{backup_id}/exports`
@@ -303,7 +306,8 @@ Borra el permiso. No borra nada en Drive. **204**.
 
 - Existe `BACKUP_TARGET_PATH/mantenimiento` solo durante una restauración.
 - Mientras existe, la API responde a todo **503** `service_unavailable`, con
-  `details: { "reason": "restoring" }`. Salvo `/health/live`, que sigue respondiendo.
+  `details: { "reason": "restoring" }`. Salvo la salud, `/health` y `/health/ready`, que siguen
+  respondiendo: Docker no debe dar la API por averiada mientras se restaura.
 - El worker no toma trabajos y lo mira antes de cada uno.
 - La web, al recibir ese error, enseña a cualquiera «Se está restaurando una copia. Vuelve a intentarlo en
   unos minutos», sin menú, y pregunta otra vez cada 10 segundos.
@@ -406,6 +410,7 @@ class OpsState(Protocol):
     """estado.db (OPS-R011)."""
 
     def enqueue(self, request: BackupRequest) -> None: ...
+    def enqueue_alone(self, request: BackupRequest) -> bool: ...  # restore: falso si hay otro abierto
     def take_next(self, now: datetime) -> BackupRequest | None: ...
     def save(self, request: BackupRequest) -> None: ...
     def destination(self) -> Destination: ...
@@ -416,10 +421,21 @@ class Maintenance(Protocol):
     def is_on(self) -> bool: ...
     def turn_on(self) -> None: ...
     def turn_off(self) -> None: ...
+
+
+class PasswordCheck(Protocol):
+    """La contraseña de quien pide restaurar. Cuenta como un intento de entrar (SEC-R004)."""
+
+    def confirm_password(self, actor: Principal, password: str) -> bool: ...  # TooManyAttemptsError
 ```
 
 De `identity`, por sus casos de uso públicos (`ARCH-R002`): comprobar la contraseña de una cuenta, con el
-límite de intentos, y cerrar todas las sesiones.
+límite de intentos (`Access.confirm_password` cumple `PasswordCheck`), y cerrar todas las sesiones.
+
+- `enqueue_alone` mira si hay otro encargo pendiente o en curso y apunta el nuevo en la misma
+  transacción: dos peticiones a la vez no dejan dos restauraciones.
+- `Maintenance.is_on` mira si existe el fichero `mantenimiento`. Si el disco de las copias no está, no
+  hay mantenimiento: sin él no se puede estar restaurando.
 
 ## Web
 

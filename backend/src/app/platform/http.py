@@ -45,6 +45,7 @@ from app.shared.pagination import DEFAULT_LIMIT, MAX_LIMIT, MAX_OFFSET, Page, Pa
 # Va en el router de cada modulo. Si se anadiera al incluirlo, el registro lo perderia.
 API_PREFIX = "/api/v1"
 REQUEST_ID_HEADER = "X-Request-ID"
+RESTORING_MESSAGE = "Se está restaurando una copia. Vuelve a intentarlo en unos minutos"
 
 _DOMAIN_STATUS: tuple[tuple[type[DomainError], HTTPStatus], ...] = (
     (UnauthenticatedError, HTTPStatus.UNAUTHORIZED),
@@ -240,6 +241,29 @@ class RequestContextMiddleware:
                 self._log.info("http_request", **_summary(scope, status, started_at))
 
 
+class MaintenanceMiddleware:
+    """Mientras se restaura una copia, la API responde 503 a todo (OPS-R009).
+
+    La salud no esta bajo /api/: sigue respondiendo, y Docker no da la API por averiada.
+    """
+
+    def __init__(self, app: ASGIApp, is_on: Callable[[], bool]) -> None:
+        self._app = app
+        self._is_on = is_on
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"].startswith("/api/") and self._is_on():
+            response = _error(
+                HTTPStatus.SERVICE_UNAVAILABLE,
+                ServiceUnavailableError.code,
+                RESTORING_MESSAGE,
+                {"reason": "restoring"},
+            )
+            await response(scope, receive, send)
+            return
+        await self._app(scope, receive, send)
+
+
 def _summary(scope: Scope, status: int, started_at: float) -> dict[str, Any]:
     route = scope.get("route")
     return {
@@ -250,7 +274,13 @@ def _summary(scope: Scope, status: int, started_at: float) -> dict[str, Any]:
     }
 
 
-def install_http_conventions(app: FastAPI) -> None:
+def install_http_conventions(
+    app: FastAPI, in_maintenance: Callable[[], bool] | None = None
+) -> None:
+    """`in_maintenance`: si se esta restaurando una copia. Sin el, nunca."""
+    if in_maintenance is not None:
+        # Antes que el registro, para quedar dentro: el 503 lleva su identificador y se anota.
+        app.add_middleware(MaintenanceMiddleware, is_on=in_maintenance)
     app.add_middleware(RequestContextMiddleware)
     app.add_exception_handler(DomainError, _handle_domain_error)
     app.add_exception_handler(RequestValidationError, _handle_invalid_request)

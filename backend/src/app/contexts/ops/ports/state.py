@@ -19,6 +19,12 @@ class OpsState(Protocol):
     def enqueue(self, request: BackupRequest) -> None:
         """Uno nuevo, pendiente."""
 
+    def enqueue_alone(self, request: BackupRequest) -> bool:
+        """Uno nuevo, pendiente, solo si no hay otro pendiente ni en curso. Falso si lo habia.
+
+        Lo mira y lo apunta en la misma transaccion: dos peticiones a la vez no dejan dos.
+        """
+
     def save(self, request: BackupRequest) -> None:
         """Lo apunta como esta, sea nuevo o no."""
 

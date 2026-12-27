@@ -285,6 +285,12 @@ class Principal:
 `create_app` cuelga las rutas de todos los módulos de `protected_router`, que exige sesión y
 contraseña definitiva (`IDN-R012`). Un módulo no tiene que acordarse de protegerlas.
 
+`contexts/identity/application/access.py`, que `container.py` pasa a quien lo necesita (`ARCH-R002`)
+
+| Caso de uso | Qué hace |
+|---|---|
+| `Access.confirm_password(actor, password)` | Si la contraseña es la de quien lo pide. Cuenta como un intento de entrar: tras demasiados fallos, `TooManyAttemptsError` (`SEC-R004`). Acertar borra los fallos, como al entrar. Lo usa `ops` para restaurar (`OPS-R008`) |
+
 `platform/http.py`
 
 | Pieza | Qué hace |

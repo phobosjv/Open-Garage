@@ -710,6 +710,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/backups/{backup_id}/restorations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restaurar una copia */
+        post: operations["request_restore_api_v1_backups__backup_id__restorations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/backup-requests/{request_id}": {
         parameters: {
             query?: never;
@@ -1410,6 +1427,13 @@ export interface components {
             /** Finished At */
             finished_at: string | null;
         };
+        /** RestorationRequest */
+        RestorationRequest: {
+            /** Password */
+            password: string;
+            /** Confirmation */
+            confirmation: string;
+        };
         /**
          * Role
          * @enum {string}
@@ -1629,6 +1653,7 @@ export type PreparationResponse = components['schemas']['PreparationResponse'];
 export type PreparationState = components['schemas']['PreparationState'];
 export type QueueResponse = components['schemas']['QueueResponse'];
 export type RequestResponse = components['schemas']['RequestResponse'];
+export type RestorationRequest = components['schemas']['RestorationRequest'];
 export type Role = components['schemas']['Role'];
 export type SessionAccount = components['schemas']['SessionAccount'];
 export type SessionResponse = components['schemas']['SessionResponse'];
@@ -3784,6 +3809,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_restore_api_v1_backups__backup_id__restorations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                backup_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RestorationRequest"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             202: {

@@ -8,13 +8,13 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, status
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.contexts.ops.application.panel import BackupPanel, BackupStatus, ListedBackup
 from app.contexts.ops.domain.backup import BackupFailedError, FailureReason
 from app.contexts.ops.domain.request import BackupRequest
 from app.platform.auth import require_role
-from app.platform.http import API_PREFIX, CollectionResponse, collection
+from app.platform.http import API_PREFIX, CollectionResponse, collection, fields_in_body
 from app.shared.errors import ServiceUnavailableError, StorageFullError
 from app.shared.pagination import Page
 from app.shared.principal import Principal, Role
@@ -33,6 +33,14 @@ def _backups_page(
 
 
 _BackupsPage = Annotated[Page, Depends(_backups_page)]
+
+
+class RestorationRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    # repr=False: si algun dia se registra la peticion, la contrasena no va en ella (SEC-R001).
+    password: Annotated[str, Field(max_length=512, repr=False)]
+    confirmation: Annotated[str, Field(max_length=64)]
 
 
 class RequestResponse(BaseModel):
@@ -172,6 +180,18 @@ def create_backups_router(panel: BackupPanel) -> APIRouter:
     def request_backup(actor: _Admin) -> RequestResponse:
         with _usable_target():
             return _request(panel.request_backup(actor))
+
+    @router.post(
+        "/backups/{backup_id}/restorations",
+        status_code=status.HTTP_202_ACCEPTED,
+        summary="Restaurar una copia",
+    )
+    def request_restore(actor: _Admin, backup_id: str, body: RestorationRequest) -> RequestResponse:
+        with _usable_target(), fields_in_body({}):
+            restore = panel.request_restore(
+                actor, backup_id, password=body.password, confirmation=body.confirmation
+            )
+        return _request(restore)
 
     @router.get("/backup-requests/{request_id}", summary="Cómo va un encargo")
     def get_request(actor: _Admin, request_id: str) -> RequestResponse:

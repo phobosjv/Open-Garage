@@ -10,10 +10,11 @@ from app.contexts.ops.application.daily import last_daily
 from app.contexts.ops.domain.backup import Backup, BackupFailedError, FailureReason
 from app.contexts.ops.domain.request import FAILURE_SHOWN_FOR, BackupRequest, RequestKind
 from app.contexts.ops.domain.schedule import DailySchedule
+from app.contexts.ops.ports.accounts import PasswordCheck
 from app.contexts.ops.ports.backups import BackupStore
 from app.contexts.ops.ports.state import OpsState
 from app.shared.clock import Clock
-from app.shared.errors import NotFoundError
+from app.shared.errors import ConflictError, NotFoundError, ValidationError
 from app.shared.pagination import Page, PagedResult
 from app.shared.principal import Principal, Role
 
@@ -48,6 +49,7 @@ class BackupPanel:
         store: BackupStore,
         state: OpsState,
         schedule: DailySchedule,
+        passwords: PasswordCheck,
         *,
         has_key: bool,
         clock: Clock,
@@ -55,6 +57,7 @@ class BackupPanel:
         self._store = store
         self._state = state
         self._schedule = schedule
+        self._passwords = passwords
         self._has_key = has_key
         self._clock = clock
 
@@ -90,12 +93,45 @@ class BackupPanel:
         self._state.enqueue(request)
         return request
 
+    def request_restore(
+        self, actor: Principal, backup_id: str, *, password: str, confirmation: str
+    ) -> BackupRequest:
+        """La hace `copias` (OPS-R008, OPS-R009). Nada se apunta si algo no cuadra.
+
+        La fecha va antes que la contrasena: un descuido con la fecha no gasta un intento.
+        """
+        actor.require_role(Role.ADMIN)
+        # Sin el disco de las copias, la lista sale vacia: hay que decir que falta el disco, y no
+        # que falta la copia. free_bytes lo comprueba (AC-202).
+        self._store.free_bytes()
+        backup = self._listed_backup(backup_id)
+        if confirmation.strip() != label(backup, self._schedule.zone):
+            raise ValidationError(
+                "Escribe la fecha y la hora de la copia, como se ven en la lista",
+                {"fields": ["confirmation"]},
+            )
+        if not self._passwords.confirm_password(actor, password):
+            raise ValidationError("La contraseña no es correcta", {"fields": ["password"]})
+        request = BackupRequest.new(
+            RequestKind.RESTORE, self._clock(), requested_by=actor.account_id, backup_id=backup.id
+        )
+        if not self._state.enqueue_alone(request):
+            raise ConflictError("Hay otro encargo pendiente o en curso. Espera a que termine")
+        return request
+
     def request(self, actor: Principal, request_id: str) -> BackupRequest:
         actor.require_role(Role.ADMIN)
         request = self._state.get(request_id)
         if request is None:
             raise NotFoundError("Ese encargo ya no está")
         return request
+
+    def _listed_backup(self, backup_id: str) -> Backup:
+        """Solo las de la lista: una a medias no esta, y una que ha rotado ya no (AC-214)."""
+        found = next((backup for backup in self._store.list() if backup.id == backup_id), None)
+        if found is None:
+            raise NotFoundError("Esa copia ya no está")
+        return found
 
     def _listed(self, backup: Backup) -> ListedBackup:
         return ListedBackup(

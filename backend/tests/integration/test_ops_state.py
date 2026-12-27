@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from identity_support import at_once
 
 from app.contexts.ops.adapters.state_db import SCHEMA_VERSION, STATE_NAME, SqliteOpsState
 from app.contexts.ops.domain.backup import BackupFailedError, FailureReason
@@ -66,6 +67,40 @@ def test_requests_are_taken_in_order_one_at_a_time(state: SqliteOpsState) -> Non
 
 def test_nothing_to_take(state: SqliteOpsState) -> None:
     assert state.take_next(NOW) is None
+
+
+def test_a_restore_is_enqueued_only_alone(state: SqliteOpsState) -> None:
+    """AC-204: con otro pendiente o en curso no entra. Uno terminado no estorba."""
+    restore = new(kind=RequestKind.RESTORE)
+    state.enqueue(new())
+    assert not state.enqueue_alone(restore)
+
+    taken = state.take_next(NOW)
+    assert taken is not None
+    assert not state.enqueue_alone(restore)
+
+    state.save(taken.done(NOW))
+    assert state.enqueue_alone(restore)
+    assert state.get(restore.id) == restore
+    assert state.open_requests() == [restore]
+
+
+def test_only_a_pending_request_is_enqueued_alone(state: SqliteOpsState) -> None:
+    with pytest.raises(ValueError, match="pendiente"):
+        state.enqueue_alone(new(kind=RequestKind.RESTORE).started(NOW))
+
+
+def test_two_restores_asked_at_once_leave_one(tmp_path: Path) -> None:
+    """Lo mira y lo apunta en la misma transaccion, aunque los pidan dos procesos."""
+    target = tmp_path / "backups"
+    SqliteOpsState(target).open_requests()
+
+    entered = at_once(
+        4, lambda: SqliteOpsState(target).enqueue_alone(new(kind=RequestKind.RESTORE))
+    )
+
+    assert sorted(entered) == [False, False, False, True]
+    assert len(SqliteOpsState(target).open_requests()) == 1
 
 
 def test_open_requests_are_the_pending_and_running_in_order(state: SqliteOpsState) -> None:

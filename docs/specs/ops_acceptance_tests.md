@@ -276,8 +276,9 @@ Salvo que se diga otra cosa:
 ### AC-306 — Mantenimiento
 - **Dado** una restauración en marcha
 - **Cuando** cualquier cuenta usa la web o la API
-- **Entonces** recibe 503 `service_unavailable` con `reason: restoring`, salvo `/health/live`, y la web
-  enseña «Se está restaurando una copia. Vuelve a intentarlo en unos minutos».
+- **Entonces** recibe 503 `service_unavailable` con `reason: restoring`, salvo `/health` y
+  `/health/ready`, y la web enseña «Se está restaurando una copia. Vuelve a intentarlo en unos
+  minutos».
 - **Y** el worker no toma ningún trabajo.
 - **Y** al terminar, la web vuelve sola a la pantalla de entrar.
 

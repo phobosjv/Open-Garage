@@ -57,6 +57,7 @@ SELECT id, kind, backup_id, status, reason, requested_by, requested_at, started_
 FROM backup_request WHERE id = ?
 """
 _ANY_RUNNING = "SELECT 1 FROM backup_request WHERE status = 'running'"
+_ANY_OPEN = "SELECT 1 FROM backup_request WHERE status IN ('pending', 'running')"
 _NEXT_PENDING = """
 SELECT id, kind, backup_id, status, reason, requested_by, requested_at, started_at, finished_at
 FROM backup_request WHERE status = 'pending' ORDER BY requested_at, rowid LIMIT 1
@@ -127,6 +128,15 @@ class SqliteOpsState:
             raise ValueError("Un encargo nuevo esta pendiente")
         with self._connection() as connection:
             connection.execute(_INSERT, _row(request))
+
+    def enqueue_alone(self, request: BackupRequest) -> bool:
+        if request.status is not RequestStatus.PENDING:
+            raise ValueError("Un encargo nuevo esta pendiente")
+        with self._connection() as connection, _transaction(connection):
+            if connection.execute(_ANY_OPEN).fetchone() is not None:
+                return False
+            connection.execute(_INSERT, _row(request))
+            return True
 
     def save(self, request: BackupRequest) -> None:
         with self._connection() as connection:

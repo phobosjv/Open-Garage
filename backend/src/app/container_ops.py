@@ -8,8 +8,10 @@ from __future__ import annotations
 from functools import cached_property
 
 from app.config import Settings
+from app.contexts.identity.application.access import Access
 from app.contexts.ops.adapters.backup_folder import LocalBackupStore
 from app.contexts.ops.adapters.live_data import LocalSourceFiles, SqliteLiveDatabase
+from app.contexts.ops.adapters.maintenance_flag import MaintenanceFlag
 from app.contexts.ops.adapters.state_db import SqliteOpsState
 from app.contexts.ops.application.daily import DailyBackups
 from app.contexts.ops.application.panel import BackupPanel
@@ -18,6 +20,7 @@ from app.contexts.ops.application.rotation import RotateBackups
 from app.contexts.ops.application.taking import TakeBackup
 from app.contexts.ops.domain.schedule import DailySchedule
 from app.contexts.ops.ports.backups import BackupStore
+from app.contexts.ops.ports.maintenance import Maintenance
 from app.contexts.ops.ports.state import OpsState
 from app.shared.clock import Clock
 from app.shared.version import APP_VERSION
@@ -27,6 +30,11 @@ class OpsProviders:
     settings: Settings
     clock: Clock
 
+    @property
+    def access(self) -> Access:
+        """Lo da Container: comprueba la contrasena de quien pide restaurar (ARCH-R002)."""
+        raise NotImplementedError
+
     @cached_property
     def backup_store(self) -> BackupStore:
         return LocalBackupStore(self.settings.backup_target_path)
@@ -35,6 +43,11 @@ class OpsProviders:
     def ops_state(self) -> OpsState:
         """La API deja aqui los encargos y `copias` los atiende (OPS-R011)."""
         return SqliteOpsState(self.settings.backup_target_path)
+
+    @cached_property
+    def maintenance(self) -> Maintenance:
+        """Mientras se restaura. La API y el worker lo miran (OPS-R009)."""
+        return MaintenanceFlag(self.settings.backup_target_path)
 
     @cached_property
     def daily_schedule(self) -> DailySchedule:
@@ -71,6 +84,7 @@ class OpsProviders:
             self.backup_store,
             self.ops_state,
             self.daily_schedule,
+            self.access,
             has_key=self.settings.has_backup_key,
             clock=self.clock,
         )
