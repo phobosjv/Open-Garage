@@ -47,3 +47,32 @@
   background: var(--mono-suave);
   list-style: none;
 }
+
+/* «Restaurar», que es el peligroso, siempre al final. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+}
+
+.notes {
+  color: var(--gris);
+  font-size: 0.9375rem;
+}
+
+.sending {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
+/* Recibe el teclado para que se anuncie, pero no se puede pulsar. */
+.sending:focus-visible {
+  outline: 0;
+}
+
+.sending progress {
+  width: 100%;
+  height: 0.75rem;
+  accent-color: var(--mono);
+}

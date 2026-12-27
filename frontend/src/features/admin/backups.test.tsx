@@ -12,6 +12,8 @@ const CURRENT = 'GET /sessions/current'
 const STATUS = 'GET /backup-status'
 const LIST = 'GET /backups?limit=20&offset=0'
 const TAKE = 'POST /backups'
+const EXPORTED = 'GET /backup-exports/current'
+const NO_EXPORT = failure(404, 'not_found', 'No hay ninguna exportación. Exporta una copia')
 const RESTORE = 'POST /backups/20261226T020000Z-diaria/restorations'
 const GB = 1024 ** 3
 
@@ -72,6 +74,7 @@ function openPage(replies: Parameters<typeof fakeApi>[0] = {}) {
     [CURRENT]: ok(anAdminSession()),
     [STATUS]: ok(aStatus()),
     [LIST]: aPage([aBackup()]),
+    [EXPORTED]: NO_EXPORT,
     ...replies,
   })
   return { api, ...renderApp('/administracion/copias') }
@@ -96,7 +99,12 @@ function late(response: Response) {
 }
 
 test('se llega desde «Administración»', async () => {
-  fakeApi({ [CURRENT]: ok(anAdminSession()), [STATUS]: ok(aStatus()), [LIST]: aPage([]) })
+  fakeApi({
+    [CURRENT]: ok(anAdminSession()),
+    [STATUS]: ok(aStatus()),
+    [LIST]: aPage([]),
+    [EXPORTED]: NO_EXPORT,
+  })
   const { user, path } = renderApp('/administracion')
   await user.click(await screen.findByRole('link', { name: /^Copias de seguridad/ }))
   await heading()

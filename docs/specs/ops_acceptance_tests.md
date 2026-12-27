@@ -319,6 +319,21 @@ Salvo que se diga otra cosa:
 - **Entonces** todo se puede hacer, el foco vuelve a su sitio al cerrar una ventana, y la revisión
   automática de accesibilidad no encuentra fallos.
 
+### AC-405 — Exportar y descargar desde la pantalla
+- **Dado** el `admin` en «Copias de seguridad», con la clave en `.env`
+- **Cuando** pulsa «Exportar» en una copia
+- **Entonces** ve el encargo avanzar y, al terminar, «Exportación» dice de qué copia es, cuánto ocupa y
+  hasta cuándo se descarga, con «Descargar», que guarda el fichero.
+- **Y** mientras haya una exportación pedida, no puede pedir otra. Sin clave, se le dice por qué no.
+
+### AC-406 — Importar viendo cuánto lleva
+- **Dado** el `admin` en «Importar una copia», con un fichero exportado
+- **Cuando** lo elige
+- **Entonces** ve cuánto lleva subido, puede cancelarlo hasta que ha salido entero y, al terminar, ve el
+  encargo `import`. Al acabar este, la copia está en la lista como «Importada».
+- **Y** sin clave, con otra importación esperando, si pasa de 64 GB, si no cabe con su margen o si no
+  empieza como un fichero de rclone, se le dice antes de enviar nada.
+
 ## Trazabilidad
 
 | Regla | Criterios |
@@ -326,8 +341,8 @@ Salvo que se diga otra cosa:
 | `OPS-R001` | AC-001, AC-103 |
 | `OPS-R002` | AC-101, AC-102, AC-103, AC-104, AC-105, AC-113 |
 | `OPS-R003` | AC-001, AC-002, AC-106, AC-107 |
-| `OPS-R004` | AC-201, AC-210 |
-| `OPS-R005` | AC-007, AC-208, AC-209, AC-304 |
+| `OPS-R004` | AC-201, AC-210, AC-406 |
+| `OPS-R005` | AC-007, AC-208, AC-209, AC-304, AC-405, AC-406 |
 | `OPS-R006` | AC-010, AC-111, AC-112 |
 | `OPS-R007` | AC-009, AC-211, AC-302 |
 | `OPS-R008` | AC-004, AC-203, AC-402 |
@@ -335,7 +350,7 @@ Salvo que se diga otra cosa:
 | `OPS-R010` | AC-109, AC-204 |
 | `OPS-R011` | AC-004, AC-303 |
 | `OPS-R012` | AC-212, AC-213, AC-305, AC-312 |
-| `OPS-R013` | AC-110 |
+| `OPS-R013` | AC-110, AC-405 |
 | `OPS-R014` | AC-004, AC-006, AC-008, AC-009, AC-011 |
 | `WKS-R005` | AC-301 |
 | `SEC-R001` | AC-305 |

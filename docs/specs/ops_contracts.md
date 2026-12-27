@@ -539,12 +539,18 @@ límite de intentos (`Access.confirm_password` cumple `PasswordCheck`), y cerrar
 - Arriba, el estado: la última copia y la próxima, el espacio libre, si hay clave, Drive y el último
   fallo, con su texto. Debajo, «Hacer una copia ahora».
 - La lista de copias, con su fecha, su origen, su tamaño y si está en Drive. En cada una, «Exportar» y
-  «Restaurar».
+  «Restaurar». Mientras haya una exportación pedida, «Exportar» no se puede pulsar: otra la sustituiría.
+- «Exportación»: la última, con su copia, su tamaño y hasta cuándo se descarga. «Descargar» es un enlace
+  al fichero: el navegador lo guarda directamente en el disco. Leído por la web, uno de muchos GB no
+  cabría en su memoria.
 - «Restaurar» abre una ventana que dice que se sustituyen los datos de **todos** los talleres, pide la
   contraseña y la fecha, y no deja pegar en la fecha.
 - Drive: «Conectar» con un cuadro para pegar el permiso y un enlace al capítulo del manual, o «Subir
   ahora», «Desconectar» y las copias que hay allí, con «Traer al servidor».
-- «Importar una copia», con el avance de la subida, como al subir un documento.
+- «Importar una copia», con el avance de la subida, como al subir un documento. Antes de enviarlo, la web
+  comprueba lo que puede: que haya clave, que no haya otra importación esperando, que no pase de 64 GB,
+  que quepa con el margen de `OPS-R004` y que empiece como un fichero cifrado por rclone. Si el servidor
+  corta un envío a medias, el navegador solo ve un fallo de la red.
 - Un encargo en marcha se ve en la pantalla, que pregunta cada 5 segundos mientras haya alguno.
 - nginx: `client_max_body_size` de 64G solo en `= /api/v1/backup-imports`, sin guardar el cuerpo antes de
   pasarlo (`proxy_request_buffering off`). Quien decide si cabe es la API.

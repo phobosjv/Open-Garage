@@ -78,3 +78,17 @@ test('las copias de seguridad', async ({ page, admin }) => {
   await password.fill('una frase inventada')
   await shoot(page, 'restaurar', [date, password])
 })
+
+test('exportar e importar', async ({ page }) => {
+  await page.goto('/administracion/copias')
+  await button(page, 'Exportar').first().click()
+  await expect(page.getByRole('status').filter({ hasText: 'Exportación pedida' })).toBeVisible()
+  // Ha terminado cuando la pantalla deja de decir que hay algo en marcha.
+  const running = page.getByRole('status').filter({ has: page.getByRole('list') })
+  await expect(running).toHaveCount(0, { timeout: 60_000 })
+  const download = link(page, 'Descargar')
+  await expect(download).toBeVisible()
+  const choose = page.getByText('Elegir el fichero', { exact: true })
+  await choose.scrollIntoViewIfNeeded()
+  await shoot(page, 'exportar', [button(page, 'Exportar').last(), download, choose])
+})

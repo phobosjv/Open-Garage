@@ -1,7 +1,8 @@
-import { request } from './api'
+import { request, upload, type UploadOptions } from './api'
 import type {
   BackupResponse,
   DestinationResponse,
+  ExportResponse,
   LastBackupResponse,
   RequestResponse,
   RestorationRequest,
@@ -14,6 +15,7 @@ import type { Page } from './use-pages'
 export type Backup = BackupResponse
 export type BackupStatus = StatusResponse
 export type BackupRequest = RequestResponse
+export type CurrentExport = ExportResponse
 
 interface PageQuery {
   limit: number
@@ -28,7 +30,23 @@ export const backupsApi = {
   take: () => request<BackupRequest>('POST', '/backups'),
   restore: (id: string, body: RestorationRequest) =>
     request<BackupRequest>('POST', `/backups/${encodeURIComponent(id)}/restorations`, { body }),
+  export: (id: string) =>
+    request<BackupRequest>('POST', `/backups/${encodeURIComponent(id)}/exports`),
+  /** Si no hay ninguna, o ya ha caducado, falla con «no encontrado». */
+  currentExport: (signal?: AbortSignal) =>
+    request<CurrentExport>('GET', '/backup-exports/current', { signal }),
+  import: (file: File, options: UploadOptions) => {
+    const form = new FormData()
+    form.append('file', file)
+    return upload<BackupRequest>('/backup-imports', form, options)
+  },
 }
+
+/**
+ * Se descarga con un enlace: el navegador la guarda directamente en el disco. Leída por la web, una de
+ * muchos GB no cabría en su memoria.
+ */
+export const EXPORT_FILE_URL = '/api/v1/backup-exports/current/file'
 
 // La API puede traer valores nuevos que esta web aún no conoce: cada texto tiene uno para entonces.
 
@@ -97,6 +115,36 @@ export function spaceText(bytes: number): string {
   if (bytes < BYTES_PER_GB) return sizeText(bytes)
   const amount = (bytes / BYTES_PER_GB).toLocaleString('es-ES', { maximumFractionDigits: 1 })
   return `${amount} GB`
+}
+
+/** Lo más que deja subir el servidor web (`frontend/nginx.conf`). */
+export const MAX_IMPORT_BYTES = 64 * BYTES_PER_GB
+/** Lo que deja siempre libre en el disco de las copias (OPS-R004). */
+const MARGIN_BYTES = 2 * BYTES_PER_GB
+/** Como empieza todo lo que cifra rclone: «RCLONE» y dos ceros. */
+const ENCRYPTED_START = [0x52, 0x43, 0x4c, 0x4f, 0x4e, 0x45, 0x00, 0x00]
+
+/**
+ * Por qué no se puede importar ese fichero ahora, o `null`. Se mira antes de enviarlo: si el servidor
+ * lo rechaza a medias, el navegador solo ve un fallo de la red.
+ */
+export async function importProblem(file: File, status: BackupStatus): Promise<string | null> {
+  if (!status.has_key) return 'Falta la clave de cifrado en el servidor. Sin ella no se abre.'
+  if (status.requests.some(({ kind }) => kind === 'import')) {
+    return 'Ya hay una copia esperando a importarse. Espera a que termine.'
+  }
+  if (file.size > MAX_IMPORT_BYTES) return 'Pasa de 64 GB, lo más que se puede subir.'
+  if (status.free_bytes - file.size < MARGIN_BYTES) {
+    const free = spaceText(status.free_bytes)
+    return `No cabe: en el disco de las copias quedan ${free}, y siempre se dejan 2 GB libres.`
+  }
+  const start = new Uint8Array(await file.slice(0, ENCRYPTED_START.length).arrayBuffer())
+  const isEncrypted =
+    start.length === ENCRYPTED_START.length &&
+    ENCRYPTED_START.every((byte, at) => start[at] === byte)
+  return isEncrypted
+    ? null
+    : 'No es una copia exportada de Open Garage. Su nombre acaba en .tar.bin.'
 }
 
 /** «2026-12-26 03:00, 110 MB». Sin tamaño si su lista no se pudo leer. */

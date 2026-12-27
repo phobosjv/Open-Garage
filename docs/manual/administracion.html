@@ -110,10 +110,15 @@ git clone &lt;dirección del repositorio&gt; open-garage
 cd open-garage</pre>
         </li>
         <li>
-          Crea su configuración, con una clave que solo tendrá este servidor.
+          Crea su configuración, con dos claves que solo tendrá este servidor:
+          la de las sesiones y la que cifra las copias que exportes. Guarda la
+          segunda también fuera de él, como cuenta
+          <a href="#clave">La clave de cifrado</a>.
           <pre>
 clave=$(head -c 48 /dev/urandom | base64)
 sed "s|^SECRET_KEY=.*|SECRET_KEY=$clave|" .env.example &gt; .env
+cifrado=$(head -c 33 /dev/urandom | base64)
+sed -i "s|^BACKUP_ENCRYPTION_KEY=$|&amp;$cifrado|" .env
 chmod 600 .env</pre>
         </li>
         <li>
@@ -406,8 +411,9 @@ tailscale serve status</pre>
       <h1>Copias y versiones nuevas</h1>
       <p class="entrada">
         Todo lo que se guarda está en la carpeta <code>data</code>. La
-        aplicación la copia sola cada día, y desde la web puedes volver a
-        cualquiera de esas copias.
+        aplicación la copia sola cada día. Desde la web puedes volver a
+        cualquiera de esas copias, y exportarlas para guardarlas fuera del
+        servidor.
       </p>
 
       <div class="tarea">
@@ -448,9 +454,9 @@ tailscale serve status</pre>
       <div class="ojo">
         <p>
           <b>Estas copias están en el mismo disco.</b> Si se estropea, se
-          pierden con él. Exportarlas y subirlas solas a Google Drive llegará
-          pronto. Hasta entonces, llévate de vez en cuando una
-          <a href="#a-otro-sitio">a otro sitio</a>.
+          pierden con él. Exporta una de vez en cuando y guárdala en otro sitio,
+          como se cuenta en <a href="#exportar">Exportar e importar</a>. Que se
+          suban solas a Google Drive llegará pronto.
         </p>
       </div>
 
@@ -487,8 +493,99 @@ tailscale serve status</pre>
         los datos de antes, y el motivo sale en la pantalla.
       </p>
 
-      <h2 id="a-otro-sitio">Llevarte una copia a otro sitio</h2>
-      <p>Mientras dura, nadie puede usar la aplicación.</p>
+      <div class="tarea">
+        <div>
+          <h2 id="exportar">Exportar e importar</h2>
+          <p>
+            Para guardar una copia fuera del servidor: en otro disco, en otro
+            equipo o donde guardes lo importante. Va cifrada con
+            <a href="#clave">la clave</a>, y lleva los datos de todos los
+            talleres.
+          </p>
+          <ol class="pasos">
+            <li>
+              Pulsa <i>Exportar</i> en la copia. Para llevarte lo de este
+              momento, antes pulsa <i>Hacer una copia ahora</i>.
+            </li>
+            <li>
+              Al terminar, sale en <i>Exportación</i>. Pulsa <i>Descargar</i>:
+              es un fichero que acaba en <code>.tar.bin</code>. Se puede
+              descargar durante 24 horas, y exportar otra la sustituye.
+            </li>
+            <li>
+              Para traerla de vuelta, pulsa <i>Elegir el fichero</i> y elige el
+              <code>.tar.bin</code>. La pantalla dice cuánto lleva subido: no la
+              cierres hasta que termine.
+            </li>
+          </ol>
+        </div>
+        <img
+          class="alta-7"
+          src="generado/administracion/exportar.png"
+          alt="Exportar una copia, descargarla e importarla"
+        />
+      </div>
+      <p>
+        Vale lo exportado aquí o en otra instalación con la misma clave. La
+        aplicación lo comprueba y lo añade a la lista como <i>Importada</i>
+        durante dos días, y desde ahí se restaura. Si no pasa la comprobación,
+        el motivo sale arriba. Hasta 64 GB, si quedan además 2 GB libres.
+      </p>
+
+      <h2 id="clave">La clave de cifrado</h2>
+      <p>
+        Lo exportado va cifrado con <code>BACKUP_ENCRYPTION_KEY</code>, de
+        <code>.env</code>, y sin ella no se abre. Si instalaste con este manual,
+        ya la tienes. Si no, o si tu <code>.env</code> es anterior, créala así;
+        si ya hay una, no la cambia:
+      </p>
+      <pre>
+grep -q ^BACKUP_ENCRYPTION_KEY= .env ||
+  echo BACKUP_ENCRYPTION_KEY= &gt;&gt; .env
+cifrado=$(head -c 33 /dev/urandom | base64)
+sed -i "s|^BACKUP_ENCRYPTION_KEY=$|&amp;$cifrado|" .env
+docker compose up -d</pre>
+      <p>Para verla y apuntarla:</p>
+      <pre>grep BACKUP_ENCRYPTION_KEY .env</pre>
+      <div class="ojo">
+        <p>
+          <b>Guárdala también fuera del servidor</b>, en un gestor de
+          contraseñas o en papel. Si el servidor se estropea y la clave solo
+          estaba en él, lo exportado ya no se puede abrir. Y no la cambies: lo
+          exportado antes dejaría de abrirse.
+        </p>
+      </div>
+
+      <h2 id="abrir">Abrir una copia sin la aplicación</h2>
+      <p>
+        Se abre con la clave y <a href="https://rclone.org">rclone</a>, en
+        cualquier Linux; en Debian y Ubuntu,
+        <code>sudo apt install rclone</code>. En la carpeta del fichero, cambia
+        su nombre en la última orden, sin el <code>.bin</code>. La clave no se
+        ve al escribirla.
+      </p>
+      <pre>
+export RCLONE_CONFIG_COPIA_TYPE=crypt
+export RCLONE_CONFIG_COPIA_REMOTE=.
+export RCLONE_CONFIG_COPIA_FILENAME_ENCRYPTION=off
+export RCLONE_CONFIG_COPIA_DIRECTORY_NAME_ENCRYPTION=false
+read -rsp 'Clave: ' clave; echo
+export RCLONE_CONFIG_COPIA_PASSWORD=$(echo "$clave" | rclone obscure -)
+mkdir abierta
+rclone cat copia:open-garage-2026-12-26-0300.tar | tar -x -C abierta</pre>
+      <p>
+        En <code>abierta</code> quedan <code>base.db</code>, la base de datos,
+        que se abre con SQLite; <code>ficheros</code>, los documentos, y
+        <code>lista.json</code>. Que avise de que falta un fichero de
+        configuración es normal. Si dice <code>bad password?</code>, no es la
+        clave con la que se exportó.
+      </p>
+
+      <h2 id="carpeta">Copiar la carpeta entera</h2>
+      <p>
+        Para cambiar de versión o de equipo. Mientras dura, nadie puede usar la
+        aplicación.
+      </p>
       <pre>
 docker compose down
 sudo cp -a data ../copia-open-garage
@@ -506,8 +603,8 @@ docker compose up -d</pre>
       <h2>Pasar a una versión nueva</h2>
       <ol class="pasos sin-captura">
         <li>
-          Llévate una copia <a href="#a-otro-sitio">a otro sitio</a>: si hay que
-          volver a la versión de antes, es la que sirve.
+          Copia <a href="#carpeta">la carpeta entera</a>: si hay que volver a la
+          versión de antes, es la que sirve.
         </li>
         <li>
           Apunta la versión que tienes, por si hay que volver.
@@ -550,7 +647,8 @@ docker compose up -d --build</pre>
       <h2>Pasarla a otro equipo</h2>
       <p>
         Lleva la copia al equipo nuevo y sigue los tres primeros pasos de
-        <a href="#instalar">Instalarla</a>. Antes del cuarto, pon la copia en el
+        <a href="#instalar">Instalarla</a>, con la clave de cifrado de antes en
+        <code>BACKUP_ENCRYPTION_KEY</code>. Antes del cuarto, pon la copia en el
         sitio de los datos:
       </p>
       <pre>
@@ -587,6 +685,13 @@ sudo chown -R 1000:1000 data</pre>
             <th scope="row"><code>BACKUP_HOUR</code></th>
             <td>
               La hora de la copia de cada día, de 0 a 23. Si no está, a las 3.
+            </td>
+          </tr>
+          <tr>
+            <th scope="row"><code>BACKUP_ENCRYPTION_KEY</code></th>
+            <td>
+              La clave que cifra lo que se exporta, como se cuenta en
+              <a href="#clave">La clave de cifrado</a>.
             </td>
           </tr>
           <tr>
@@ -761,8 +866,8 @@ docker compose exec api python -m app.cli rebuild-search-index</pre>
       </p>
       <ul>
         <li>
-          <b>Más copias de seguridad:</b> exportarlas e importarlas desde la
-          web, y subirlas cifradas a Google Drive. Y el estado del servidor.
+          <b>Google Drive:</b> que las copias se suban solas, cifradas, y
+          traerlas de vuelta desde la web. Y el estado del servidor.
         </li>
         <li>
           <b>Lo que comparten todos los talleres:</b> ordenar las categorías,

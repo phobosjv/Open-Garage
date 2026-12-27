@@ -39,8 +39,11 @@ en_api() {
 }
 
 clave=$(head -c 48 /dev/urandom | base64 | tr -d '\n/+=')
+# La de cifrar lo que se exporta: sin ella, los recorridos no pueden exportar ni importar.
+cifrado=$(head -c 33 /dev/urandom | base64 | tr -d '\n/+=')
 # Con la hora a 0, la primera copia diaria se hace nada más arrancar.
-sed -e "s/^SECRET_KEY=.*/SECRET_KEY=$clave/" -e "s/^BACKUP_HOUR=.*/BACKUP_HOUR=0/" .env.example > .env
+sed -e "s/^SECRET_KEY=.*/SECRET_KEY=$clave/" -e "s/^BACKUP_HOUR=.*/BACKUP_HOUR=0/" \
+    -e "s/^BACKUP_ENCRYPTION_KEY=.*/BACKUP_ENCRYPTION_KEY=$cifrado/" .env.example > .env
 mkdir -p data/storage data/backups
 $SUDO chown -R 1000:1000 data
 

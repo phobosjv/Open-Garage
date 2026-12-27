@@ -38,6 +38,8 @@ está en el [manual de administración](frontend/public/manual-de-administracion
 ```bash
 # Crea .env con una clave propia en SECRET_KEY:
 sed "s|^SECRET_KEY=.*|SECRET_KEY=$(head -c 48 /dev/urandom | base64)|" .env.example > .env
+# Y otra en BACKUP_ENCRYPTION_KEY, que cifra las copias que exportes. Guárdala también fuera.
+sed -i "s|^BACKUP_ENCRYPTION_KEY=$|&$(head -c 33 /dev/urandom | base64)|" .env
 
 # El contenedor escribe con el usuario 1000; sin esto no podrá guardar datos.
 mkdir -p data/storage data/backups
@@ -148,8 +150,10 @@ puedes mover el almacén a un disco externo cambiando esa variable, sin migrar n
 Cada día, a la hora de `BACKUP_HOUR` en la zona de `TZ`, el servicio `copias` copia la base de
 datos y los documentos en `BACKUP_TARGET_PATH`, sin parar nada. Guarda las de la última semana y
 una de la anterior (ADR-0024). Desde la web, en «Administración», se ven, se hace una cuando se
-quiere y se vuelve a cualquiera de ellas. Exportarlas y el espejo cifrado en Google Drive llegarán
-después; mientras, cómo llevarse una copia a otro sitio está en el manual de administración.
+quiere, se vuelve a cualquiera de ellas y se exportan cifradas con `BACKUP_ENCRYPTION_KEY`, para
+guardarlas fuera del servidor e importarlas después. El manual de administración cuenta cómo guardar
+la clave y cómo abrir lo exportado sin la aplicación. El espejo cifrado en Google Drive llegará
+después.
 
 ## Acceso desde el móvil y desde fuera de casa
 

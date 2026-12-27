@@ -11,6 +11,9 @@ const ADMIN: Account = {
 /** Lo que tarda `copias` en verlo, más lo que tarda la pantalla en volver a preguntar, con margen. */
 const BACKUP_TAKES = { timeout: 90_000 }
 
+// Uno detrás de otro: una copia importada, o hecha a mano, cambia cuál es la primera de la lista.
+test.describe.configure({ mode: 'serial' })
+
 async function openBackups(page: Page) {
   await page.goto('/administracion/copias')
   await signIn(page, ADMIN)
@@ -85,4 +88,40 @@ test('AC-402: la fecha no se puede pegar', async ({ page, browserName }) => {
   await expect(date).toHaveValue('')
   await page.keyboard.type(label!)
   await expect(date).toHaveValue(label!)
+})
+
+test('AC-405, AC-406 y AC-404: exporta una copia, la descarga y la vuelve a importar', async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    testInfo.project.name !== 'ordenador',
+    'Una importación cada vez: la instalación es una',
+  )
+  test.setTimeout(240_000)
+  await openBackups(page)
+  const key = page
+    .getByText('Clave de cifrado', { exact: true })
+    .locator('xpath=following-sibling::dd')
+  test.skip((await key.textContent())?.startsWith('Falta') ?? true, 'Sin clave no se exporta')
+
+  await page.getByRole('button', { name: 'Exportar' }).first().click()
+  await expect(page.getByRole('status').filter({ hasText: 'Exportación pedida' })).toBeFocused()
+  const download = page.getByRole('link', { name: 'Descargar' })
+  // Puede quedar la de antes: la nueva llega cuando ya no hay nada en marcha.
+  const progress = page.getByRole('status').filter({ has: page.getByRole('list') })
+  await expect(progress).toHaveCount(0, BACKUP_TAKES)
+  await expect(download).toBeVisible()
+  await expectAccessible(page)
+  const [file] = await Promise.all([page.waitForEvent('download'), download.click()])
+  expect(file.suggestedFilename()).toMatch(/^open-garage-\d{4}-\d\d-\d\d-\d{4}\.tar\.bin$/)
+
+  const imported = page.getByRole('listitem').filter({ hasText: 'Importada' })
+  const before = await imported.count()
+  await page.getByLabel('Elegir el fichero').setInputFiles(await file.path())
+  await expect(page.getByRole('status').filter({ hasText: 'Copia subida' })).toBeFocused(
+    BACKUP_TAKES,
+  )
+  await expect(progress).toHaveCount(0, BACKUP_TAKES)
+  await expect(imported).toHaveCount(before + 1)
+  await expect(firstBackup(page)).toContainText('Importada')
 })

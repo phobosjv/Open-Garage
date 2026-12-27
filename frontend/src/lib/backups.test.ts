@@ -5,11 +5,13 @@ import {
   backupsApi,
   backupText,
   driveText,
+  importProblem,
   kindText,
   originText,
   reasonText,
   requestText,
   spaceText,
+  type BackupStatus,
 } from './backups'
 import { dayAndTimeOf } from './dates'
 
@@ -94,10 +96,70 @@ test('un identificador de copia no puede llevar la petición a otro sitio', asyn
   expect(api.sent).toHaveLength(1)
 })
 
-function aRequest() {
+test('exportar tampoco puede llevar la petición a otro sitio', async () => {
+  const api = fakeApi({ 'POST /backups/..%2Fsessions%3Fx/exports': ok(aRequest(), 202) })
+  await backupsApi.export('../sessions?x')
+  expect(api.sent).toHaveLength(1)
+})
+
+const GB = 1024 ** 3
+/** Como empieza todo lo que cifra rclone. */
+const ENCRYPTED = 'RCLONE\0\0'
+
+/** Un fichero exportado. `size` es lo que dice que mide, si no es verdad. */
+function anExport(content = `${ENCRYPTED}y lo demás`, size?: number) {
+  const file = new File([content], 'open-garage-2026-12-26-0300.tar.bin')
+  if (size !== undefined) Object.defineProperty(file, 'size', { value: size })
+  return file
+}
+
+function aStatus(changes: Partial<BackupStatus> = {}): BackupStatus {
+  const destination = { connected: false, folder: 'x', last_upload_at: null }
+  return {
+    has_key: true,
+    key_changed: false,
+    free_bytes: 52 * GB,
+    next_daily_at: '2026-12-27T02:00:00Z',
+    last_backup: null,
+    destination: {
+      ...destination,
+      last_failure_at: null,
+      last_failure_reason: null,
+      remote_backups: [],
+    },
+    requests: [],
+    last_failure: null,
+    ...changes,
+  }
+}
+
+test('se puede importar lo que empieza como un fichero de rclone, si hay clave y cabe', async () => {
+  expect(await importProblem(anExport(), aStatus())).toBeNull()
+  // Siempre quedan 2 GB libres (OPS-R004): justo eso, vale.
+  expect(await importProblem(anExport(undefined, GB), aStatus({ free_bytes: 3 * GB }))).toBeNull()
+})
+
+test.each([
+  ['sin clave', anExport(), { has_key: false }, 'Falta la clave de cifrado en el servidor'],
+  [
+    'con otra esperando',
+    anExport(),
+    { requests: [aRequest('import')] },
+    'Ya hay una copia esperando',
+  ],
+  ['de más de 64 GB', anExport(undefined, 64 * GB + 1), { free_bytes: 200 * GB }, 'Pasa de 64 GB'],
+  ['sin su margen', anExport(undefined, GB + 1), { free_bytes: 3 * GB }, 'No cabe: en el disco'],
+  ['sin los dos ceros', anExport('RCLONE y lo demás'), {}, 'No es una copia exportada'],
+  ['más corto', anExport('RCLONE'), {}, 'No es una copia exportada'],
+  ['un PDF', anExport('%PDF-1.7'), {}, 'No es una copia exportada'],
+])('no se importa %s, y se dice antes de enviarlo', async (_, file, changes, text) => {
+  expect(await importProblem(file, aStatus(changes))).toMatch(new RegExp(`^${text}`))
+})
+
+function aRequest(kind = 'backup') {
   return {
     id: 'encargo-1',
-    kind: 'backup',
+    kind,
     status: 'pending',
     reason: null,
     backup_id: null,
