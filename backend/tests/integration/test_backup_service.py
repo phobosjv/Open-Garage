@@ -97,6 +97,22 @@ def test_start_clears_what_a_cut_left(container: Container) -> None:
     assert log.events == []
 
 
+def test_start_removes_what_a_cut_upload_left(container: Container) -> None:
+    """Una subida cortada, y el fichero de un encargo de importar cortado: nadie los importa."""
+    inbox = container.settings.backup_target_path / "entrada"
+    inbox.mkdir(parents=True)
+    (inbox / "cortada.parcial").write_bytes(b"una subida cortada")
+    (inbox / "importacion.tar.bin").write_bytes(b"RCLONE\x00\x00 inventado")
+    running = BackupRequest.new(RequestKind.IMPORT, NOW, requested_by="ana").started(NOW)
+    container.ops_state.save(running)
+    log = FakeLog()
+
+    start(container, log)
+
+    assert list(inbox.iterdir()) == []
+    assert log.events == [("warning", "request_interrupted", {"kind": "import"})]
+
+
 class Unreachable:
     def __init__(self, error: Exception) -> None:
         self.error = error

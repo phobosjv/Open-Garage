@@ -1,14 +1,16 @@
-"""Una exportacion: una copia entera, cifrada, para descargarla (OPS-R005, OPS-R013)."""
+"""Una exportacion: una copia entera y cifrada, para descargarla o importarla (OPS-R005)."""
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, tzinfo
 
-from app.contexts.ops.domain.backup import Backup, Manifest
+from app.contexts.ops.domain.backup import Backup, BackupOrigin, Manifest
 
 # Se guarda solo la ultima, y a las 24 horas se borra (OPS-R013).
 EXPORT_LIFETIME = timedelta(hours=24)
+# Como empieza todo lo que cifra rclone. Asi se reconoce antes de escribir nada (API-R005).
+ENCRYPTED_START = b"RCLONE\x00\x00"
 
 # Lo que anaden el tar y el cifrado a lo que ocupa la copia. Mejor de mas: si no cabe, no se
 # empieza (OPS-R004).
@@ -50,3 +52,16 @@ class Export:
 
     def is_expired(self, now: datetime) -> bool:
         return now >= self.expires_at
+
+
+def looks_encrypted(start: bytes) -> bool:
+    """Si empieza como un fichero cifrado por rclone. Si es de esta clave, solo lo dice rclone."""
+    return start.startswith(ENCRYPTED_START)
+
+
+def imported_manifest(original: Manifest, imported_at: datetime) -> Manifest:
+    """La copia importada lleva la fecha de la importacion: caduca 2 dias despues.
+
+    La de sus datos sigue en el nombre del fichero exportado.
+    """
+    return replace(original, backup=Backup(BackupOrigin.IMPORTED, imported_at))

@@ -146,6 +146,14 @@ class ExportPacker(Protocol):
         llena, STORAGE_FULL. La clave no aparece en ningun registro ni en la linea de ordenes.
         """
 
+    def unpack(self, source: Path, into: PendingBackup) -> Manifest:
+        """Lo descifra al vuelo y guarda en `into` su base de datos y sus contenidos.
+
+        Devuelve la lista que trae, sin comprobar que esten todos sus contenidos. Comprueba cada uno
+        con su sha256. Si no es de esta clave, BackupFailedError(WRONG_KEY); si no es una
+        exportacion, NOT_AN_EXPORT; si esta danado, DAMAGED. Nada sin cifrar queda fuera de `into`.
+        """
+
 
 @dataclass(frozen=True)
 class ExportFile:
@@ -167,3 +175,37 @@ class ExportFolder(Protocol):
 
     def remove(self) -> None:
         """No falla si no habia."""
+
+
+@dataclass(frozen=True)
+class WaitingImport:
+    path: Path
+    bytes: int
+
+
+class IncomingFile(Protocol):
+    """Un fichero que esta llegando a `entrada/`. Nadie lo ve hasta `keep`."""
+
+    def write(self, data: bytes) -> None:
+        """Si el disco se llena, BackupFailedError(STORAGE_FULL)."""
+
+    def keep(self) -> None:
+        """Pasa a ser el que espera a importarse, de una vez. Sustituye al que hubiera."""
+
+    def discard(self) -> None:
+        """Lo borra. No falla si ya no estaba."""
+
+
+class ImportInbox(Protocol):
+    """`entrada/`: el fichero importado, hasta que `copias` lo convierte en una copia."""
+
+    def receive(self) -> IncomingFile: ...
+
+    def waiting(self) -> WaitingImport | None:
+        """El que espera, ya entero. Nada si no hay."""
+
+    def remove_waiting(self) -> None:
+        """Al terminar de importarlo, salga bien o mal. No falla si no habia."""
+
+    def remove_partial(self) -> None:
+        """Lo que dejo una subida cortada. Al arrancar `copias`."""

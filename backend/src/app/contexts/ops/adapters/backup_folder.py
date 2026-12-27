@@ -120,7 +120,7 @@ class LocalBackupStore:
         Backup.from_id(backup_id)
         path = self._root / COPIES_DIR / backup_id / MANIFEST_NAME
         try:
-            return _manifest_from_json(json.loads(path.read_bytes()))
+            return manifest_from_json(json.loads(path.read_bytes()))
         except (ValueError, KeyError, TypeError, AttributeError) as error:
             raise BackupFailedError(FailureReason.DAMAGED) from error
 
@@ -239,7 +239,7 @@ def _manifest_to_json(manifest: Manifest) -> dict[str, Any]:
     }
 
 
-def _manifest_from_json(data: Any) -> Manifest:  # Any: es lo que da json.loads
+def manifest_from_json(data: Any) -> Manifest:  # Any: es lo que da json.loads
     """Puede venir de fuera, en una importacion: nada que no sea lo esperado."""
     if data["format"] != MANIFEST_FORMAT:
         raise ValueError("Formato desconocido")

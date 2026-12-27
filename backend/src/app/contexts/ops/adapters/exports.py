@@ -1,4 +1,4 @@
-"""Exportar: la copia en un tar cifrado por rclone, y la carpeta `exportacion/` (ops_contracts.md).
+"""Exportar e importar: la copia en un tar cifrado por rclone, y `exportacion/` (ops_contracts.md).
 
 rclone cifra con su `crypt` sobre una carpeta local, sin cifrar el nombre. Asi el fichero se abre
 en cualquier ordenador con rclone y la clave, sin la aplicacion (AC-007).
@@ -9,7 +9,10 @@ cuando se termino.
 
 from __future__ import annotations
 
+import io
+import json
 import os
+import re
 import shutil
 import subprocess
 import tarfile
@@ -18,7 +21,7 @@ from collections.abc import Iterator, Mapping
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
-from typing import IO, BinaryIO
+from typing import IO, Any, BinaryIO, cast
 from uuid import uuid4
 
 from pydantic import SecretStr
@@ -28,6 +31,7 @@ from app.contexts.ops.adapters.backup_folder import (
     DATABASE_NAME,
     MANIFEST_NAME,
     UNFINISHED_DIR,
+    manifest_from_json,
     save_names,
     target_errors,
 )
@@ -35,10 +39,11 @@ from app.contexts.ops.domain.backup import (
     Backup,
     BackupFailedError,
     FailureReason,
+    Manifest,
     NotABackupIdError,
 )
 from app.contexts.ops.domain.export import Export, export_file_name
-from app.contexts.ops.ports.backups import BackupStore, ExportFile
+from app.contexts.ops.ports.backups import BackupStore, ExportFile, PendingBackup
 
 EXPORT_DIR = "exportacion"
 # rclone anade `.bin` al nombre de lo que cifra, aunque no cifre el nombre.
@@ -48,8 +53,19 @@ _REMOTE = "exportacion"
 _QUIET = ("--log-level", "ERROR")
 # Lo que dice rclone si el disco se llena. Su texto no se guarda: solo el motivo (OPS-R012).
 _DISK_FULL = ("no space left on device", "not enough space on the disk")
+# Lo que dice rclone si el fichero no se abre con esta clave, o si no lo cifro rclone.
+_NOT_AUTHENTIC = "failed to authenticate"
+_NOT_ENCRYPTED = ("bad magic", "too short")
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _NO_CONFIG = "sin-configuracion.conf"
+_CONTENT_NAME = re.compile(
+    rf"{CONTENTS_DIR}/(?P<a>[0-9a-f]{{2}})/(?P<b>[0-9a-f]{{2}})/(?P<sha256>(?P=a)(?P=b)[0-9a-f]{{60}})"
+)
+# Una lista mayor no es de una exportacion: no cabria en la memoria de `copias`.
+_MAX_MANIFEST_BYTES = 32 * 1024 * 1024
+_COPY_CHUNK_BYTES = 1024 * 1024
+# Lo que se espera a que rclone se pare, despues de cerrarle la salida.
+_STOP_SECONDS = 30
 
 
 class RcloneExportPacker:
@@ -75,6 +91,49 @@ class RcloneExportPacker:
                 with self._store.open_content(sha256) as content:
                     _add(tar, f"{CONTENTS_DIR}/{sha256[:2]}/{sha256[2:4]}/{sha256}", content)
         return target / name
+
+    def unpack(self, source: Path, into: PendingBackup) -> Manifest:
+        """Solo lo que lleva una exportacion: si hay algo mas, no lo es."""
+        with self._decrypting(source) as stream:
+            try:
+                with tarfile.open(fileobj=stream, mode="r|") as tar:
+                    return _unpack_members(tar, into)
+            except tarfile.TarError as error:
+                raise BackupFailedError(FailureReason.NOT_AN_EXPORT) from error
+
+    @contextmanager
+    def _decrypting(self, source: Path) -> Iterator[IO[bytes]]:
+        """Si rclone no ha podido abrirlo, su motivo manda sobre lo que haya fallado al leerlo."""
+        environment = self._environment(source.parent)
+        with tempfile.TemporaryFile() as messages:
+            name = source.name.removesuffix(ENCRYPTED_SUFFIX)
+            process = subprocess.Popen(  # noqa: S603
+                [self._program, "cat", f"{_REMOTE}:{name}", *_QUIET],
+                env=environment,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE,
+                stderr=messages,
+            )
+            if process.stdout is None:
+                raise RuntimeError("Sin salida de rclone")
+            counted = _Counted(process.stdout)
+            stream = io.BufferedReader(counted, _COPY_CHUNK_BYTES)
+            try:
+                yield stream
+                counted.drain()
+            except BaseException:
+                # Si ya habia cerrado su salida, rclone se paro solo: su motivo explica el fallo.
+                stopped_alone = counted.ended
+                stream.close()
+                code = _stopped(process)
+                if stopped_alone:
+                    _ensure_opened(code, messages, counted.read_bytes)
+                raise
+            stream.close()
+            code = process.wait()
+            _ensure_opened(code, messages, counted.read_bytes)
+            if code != 0:
+                raise RuntimeError(f"rclone ha terminado con el codigo {code}")
 
     @contextmanager
     def _encrypting(self, target: Path, name: str) -> Iterator[IO[bytes]]:
@@ -151,6 +210,105 @@ def _ensure_success(code: int, messages: IO[bytes]) -> None:
         raise BackupFailedError(FailureReason.STORAGE_FULL)
     # Sin su texto: podria llevar algo que no debe ir al registro (OPS-R012).
     raise RuntimeError(f"rclone ha terminado con el codigo {code}")
+
+
+def _ensure_opened(code: int, messages: IO[bytes], read_bytes: int) -> None:
+    """Si para a mitad, el fichero esta danado, diga lo que diga: cada version lo dice a su modo.
+
+    Sin haber dado nada, la clave no es esta, o no lo cifro rclone.
+    """
+    if code == 0:
+        return
+    if read_bytes > 0:
+        raise BackupFailedError(FailureReason.DAMAGED)
+    messages.seek(0)
+    text = messages.read().decode(errors="replace").lower()
+    if _NOT_AUTHENTIC in text:
+        raise BackupFailedError(FailureReason.WRONG_KEY)
+    if any(sign in text for sign in _NOT_ENCRYPTED):
+        raise BackupFailedError(FailureReason.NOT_AN_EXPORT)
+
+
+def _stopped(process: subprocess.Popen[bytes]) -> int:
+    try:
+        return process.wait(timeout=_STOP_SECONDS)
+    except subprocess.TimeoutExpired:
+        process.kill()
+        return process.wait()
+
+
+class _Counted(io.RawIOBase):
+    """Lo que da rclone, contado."""
+
+    def __init__(self, stream: IO[bytes]) -> None:
+        super().__init__()
+        self._stream = stream
+        self.read_bytes = 0
+        self.ended = False  # rclone ha cerrado su salida
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: Any) -> int:  # Any: un buffer escribible, como lo da io
+        data = self._stream.read(len(buffer))
+        if not data and len(buffer) > 0:
+            self.ended = True
+        buffer[: len(data)] = data
+        self.read_bytes += len(data)
+        return len(data)
+
+    def drain(self) -> None:
+        """Lo que queda tras el final del tar: si no se lee, rclone se queda esperando."""
+        while self._stream.read(_COPY_CHUNK_BYTES):
+            pass
+
+    def close(self) -> None:
+        self._stream.close()
+        super().close()
+
+
+def _unpack_members(tar: tarfile.TarFile, into: PendingBackup) -> Manifest:
+    manifest: Manifest | None = None
+    has_database = False
+    for member in tar:
+        content = tar.extractfile(member) if member.isfile() else None
+        if content is None:
+            raise BackupFailedError(FailureReason.NOT_AN_EXPORT)
+        if member.name == MANIFEST_NAME and manifest is None:
+            manifest = _read_manifest(content, member.size)
+        elif member.name == DATABASE_NAME and not has_database:
+            _copy_database(content, into.database)
+            has_database = True
+        else:
+            # Es un BufferedReader, aunque typeshed lo de como IO[bytes].
+            _unpack_content(member.name, cast("BinaryIO", content), into)
+    if manifest is None or not has_database:
+        raise BackupFailedError(FailureReason.NOT_AN_EXPORT)
+    return manifest
+
+
+def _read_manifest(content: IO[bytes], size: int) -> Manifest:
+    if size > _MAX_MANIFEST_BYTES:
+        raise BackupFailedError(FailureReason.NOT_AN_EXPORT)
+    try:
+        return manifest_from_json(json.loads(content.read()))
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        raise BackupFailedError(FailureReason.NOT_AN_EXPORT) from error
+
+
+def _copy_database(content: IO[bytes], target: Path) -> None:
+    with target_errors(), target.open("xb") as copy:
+        shutil.copyfileobj(content, copy, _COPY_CHUNK_BYTES)
+        copy.flush()
+        os.fsync(copy.fileno())
+
+
+def _unpack_content(name: str, content: BinaryIO, into: PendingBackup) -> None:
+    found = _CONTENT_NAME.fullmatch(name)
+    if found is None:
+        raise BackupFailedError(FailureReason.NOT_AN_EXPORT)
+    if into.add_content(content) != found["sha256"]:
+        raise BackupFailedError(FailureReason.DAMAGED)
 
 
 def _add_path(tar: tarfile.TarFile, name: str, path: Path) -> None:

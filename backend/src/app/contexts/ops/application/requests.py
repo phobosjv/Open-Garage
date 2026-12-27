@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
+from app.contexts.ops.application.importing import ImportBackup
 from app.contexts.ops.application.restoring import RestoreBackup
 from app.contexts.ops.application.rotation import RotateBackups
 from app.contexts.ops.application.taking import TakeBackup
@@ -58,14 +59,16 @@ class ServeRequests:
         clock: Clock,
         restore: RestoreBackup | None = None,
         export: ExportBackup | None = None,
+        imports: ImportBackup | None = None,
     ) -> None:
-        """Sin `restore` o `export`, ese encargo falla como uno que no se sabe hacer."""
+        """Sin `restore`, `export` o `imports`, ese encargo falla como uno que no se sabe hacer."""
         self._state = state
         self._take = take
         self._rotate = rotate
         self._clock = clock
         self._restore = restore
         self._export = export
+        self._imports = imports
         self._retry_at: datetime | None = None
 
     def recover(self) -> Sequence[BackupRequest]:
@@ -113,6 +116,8 @@ class ServeRequests:
             return self._restore.run(request)
         if request.kind is RequestKind.EXPORT and self._export is not None:
             return self._export.run(request)
+        if request.kind is RequestKind.IMPORT and self._imports is not None:
+            return self._imports.run(request)
         if request.kind is not RequestKind.BACKUP:
             # Uno que esta version no sabe hacer, dejado por otra mas nueva.
             raise BackupFailedError(FailureReason.UNEXPECTED_ERROR)

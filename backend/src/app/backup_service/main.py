@@ -74,6 +74,9 @@ def start(container: Container, log: BoundLogger) -> None:
                 _log_finished(log, request)
             else:
                 log.warning("request_interrupted", kind=request.kind.value)
+    with _logged(log, "import_cleanup_failed", "import_cleanup_error"):
+        # Despues de recuperar: un fichero cuyo encargo se corto ya no lo importa nadie.
+        container.import_backup.clean_inbox()
     if container.maintenance.is_on():
         # Solo queda puesto si no se pudo volver a la copia previa: lo quita quien administra.
         log.error("maintenance_left_on")

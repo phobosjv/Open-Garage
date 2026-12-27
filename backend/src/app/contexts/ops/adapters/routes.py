@@ -105,7 +105,7 @@ class StatusResponse(BaseModel):
     last_failure: LastFailureResponse | None
 
 
-def _request(request: BackupRequest) -> RequestResponse:
+def describe_request(request: BackupRequest) -> RequestResponse:
     return RequestResponse(
         id=request.id,
         kind=request.kind.value,
@@ -154,7 +154,7 @@ def _status(backups: BackupStatus) -> StatusResponse:
             last_failure_reason=None,
             remote_backups=[],
         ),
-        requests=[_request(request) for request in backups.requests],
+        requests=[describe_request(request) for request in backups.requests],
         last_failure=_last_failure(backups.last_failure),
     )
 
@@ -170,7 +170,7 @@ def _export(current: CurrentExport) -> ExportResponse:
 
 
 @contextmanager
-def _usable_target() -> Iterator[None]:
+def usable_target() -> Iterator[None]:
     """La carpeta de las copias puede estar en otro disco, y ese disco puede no estar."""
     try:
         yield
@@ -188,18 +188,18 @@ def create_backups_router(panel: BackupPanel, exports: ExportBackup) -> APIRoute
 
     @router.get("/backup-status", summary="El estado de las copias")
     def get_status(actor: _Admin) -> StatusResponse:
-        with _usable_target():
+        with usable_target():
             return _status(panel.status(actor))
 
     @router.get("/backups", summary="Las copias del servidor, la más reciente primero")
     def list_backups(actor: _Admin, page: _BackupsPage) -> CollectionResponse[BackupResponse]:
-        with _usable_target():
+        with usable_target():
             return collection(panel.list_backups(actor, page), page, _backup)
 
     @router.post("/backups", status_code=status.HTTP_202_ACCEPTED, summary="Hacer una copia ahora")
     def request_backup(actor: _Admin) -> RequestResponse:
-        with _usable_target():
-            return _request(panel.request_backup(actor))
+        with usable_target():
+            return describe_request(panel.request_backup(actor))
 
     @router.post(
         "/backups/{backup_id}/restorations",
@@ -207,11 +207,11 @@ def create_backups_router(panel: BackupPanel, exports: ExportBackup) -> APIRoute
         summary="Restaurar una copia",
     )
     def request_restore(actor: _Admin, backup_id: str, body: RestorationRequest) -> RequestResponse:
-        with _usable_target(), fields_in_body({}):
+        with usable_target(), fields_in_body({}):
             restore = panel.request_restore(
                 actor, backup_id, password=body.password, confirmation=body.confirmation
             )
-        return _request(restore)
+        return describe_request(restore)
 
     @router.post(
         "/backups/{backup_id}/exports",
@@ -219,12 +219,12 @@ def create_backups_router(panel: BackupPanel, exports: ExportBackup) -> APIRoute
         summary="Exportar una copia, cifrada",
     )
     def request_export(actor: _Admin, backup_id: str) -> RequestResponse:
-        with _usable_target():
-            return _request(exports.request(actor, backup_id))
+        with usable_target():
+            return describe_request(exports.request(actor, backup_id))
 
     @router.get("/backup-exports/current", summary="La última exportación")
     def get_export(actor: _Admin) -> ExportResponse:
-        with _usable_target():
+        with usable_target():
             return _export(exports.current(actor))
 
     @router.get(
@@ -233,7 +233,7 @@ def create_backups_router(panel: BackupPanel, exports: ExportBackup) -> APIRoute
         response_class=FileResponse,
     )
     def download_export(actor: _Admin) -> FileResponse:
-        with _usable_target():
+        with usable_target():
             current = exports.download(actor)
         return FileResponse(
             current.path,
@@ -244,7 +244,7 @@ def create_backups_router(panel: BackupPanel, exports: ExportBackup) -> APIRoute
 
     @router.get("/backup-requests/{request_id}", summary="Cómo va un encargo")
     def get_request(actor: _Admin, request_id: str) -> RequestResponse:
-        with _usable_target():
-            return _request(panel.request(actor, request_id))
+        with usable_target():
+            return describe_request(panel.request(actor, request_id))
 
     return router

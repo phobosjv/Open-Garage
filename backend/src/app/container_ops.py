@@ -13,6 +13,7 @@ from app.config import Settings
 from app.contexts.identity.application.access import Access
 from app.contexts.ops.adapters.backup_folder import LocalBackupStore
 from app.contexts.ops.adapters.exports import LocalExportFolder, RcloneExportPacker
+from app.contexts.ops.adapters.imports import LocalImportInbox
 from app.contexts.ops.adapters.live_data import (
     LocalSourceFiles,
     LocalStoredFiles,
@@ -23,6 +24,7 @@ from app.contexts.ops.adapters.restoration_log import SqlInstallLog
 from app.contexts.ops.adapters.state_db import SqliteOpsState
 from app.contexts.ops.application.daily import DailyBackups
 from app.contexts.ops.application.exporting import ExportBackup
+from app.contexts.ops.application.importing import ImportBackup
 from app.contexts.ops.application.panel import BackupPanel
 from app.contexts.ops.application.requests import ServeRequests
 from app.contexts.ops.application.restoring import RestoreBackup
@@ -86,20 +88,35 @@ class OpsProviders:
         return SqlInstallLog(self.session_factory)
 
     @cached_property
+    def export_packer(self) -> RcloneExportPacker:
+        settings = self.settings
+        return RcloneExportPacker(self.backup_store, settings.backup_encryption_key, settings.zone)
+
+    @cached_property
     def export_backup(self) -> ExportBackup:
         settings = self.settings
-        packer = RcloneExportPacker(
-            self.backup_store, settings.backup_encryption_key, settings.zone
-        )
         return ExportBackup(
             self.backup_store,
-            packer,
+            self.export_packer,
             LocalExportFolder(settings.backup_target_path),
             self.ops_state,
             self.install_log,
             self.clock,
             settings.zone,
             has_key=settings.has_backup_key,
+        )
+
+    @cached_property
+    def import_backup(self) -> ImportBackup:
+        return ImportBackup(
+            self.backup_store,
+            self.export_packer,
+            LocalImportInbox(self.settings.backup_target_path),
+            self.live_database,
+            self.ops_state,
+            self.install_log,
+            self.clock,
+            has_key=self.settings.has_backup_key,
         )
 
     @cached_property
@@ -140,6 +157,7 @@ class OpsProviders:
             self.clock,
             self.restore_backup,
             self.export_backup,
+            self.import_backup,
         )
 
     @cached_property

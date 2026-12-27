@@ -30,9 +30,11 @@ LibreOffice, y con rclone desde la exportación: cifra en una carpeta del servid
 - Monta `./data` (la base de datos y `secretos/`), `STORAGE_ROOT` y `BACKUP_TARGET_PATH`, como los demás.
 - No publica ningún puerto (`FND-R006`). Tope de memoria `COPIAS_MEMORY`. Hasta la pieza que conecta
   Drive no tiene red, como el worker; desde ella, solo salida a internet.
-- Cada 5 segundos mira si toca la copia diaria, si ha caducado la exportación y si hay encargos. Al arrancar, antes de nada, vacía
-  `haciendose/`, da por cortado el encargo que estaba en curso, o deshace o termina la restauración
-  cortada, y después rota. Si el mantenimiento sigue puesto, lo registra (`maintenance_left_on`).
+- Cada 5 segundos mira si toca la copia diaria, si ha caducado la exportación y si hay encargos. Al
+  arrancar, antes de nada, vacía `haciendose/`, da por cortado el encargo que estaba en curso, o deshace
+  o termina la restauración cortada, borra de `entrada/` lo que dejó una subida cortada y el fichero que
+  ya no va a importar nadie, y después rota. Si el mantenimiento sigue puesto, lo registra
+  (`maintenance_left_on`).
 - Espera a `migrate`, como la API y el worker. Con el mantenimiento puesto, `migrate` no toca la base y
   termina bien: la pone al día `copias` al terminar la restauración (`OPS-R009`).
 - Lleva las migraciones, como la API: con ellas pone al día una base restaurada.
@@ -49,7 +51,8 @@ copias/<id>/lista.json          qué es y qué ficheros usa
 ficheros/ab/cd/<sha256>         el contenido de cada fichero, una sola vez
 haciendose/                     lo que está a medias. Se vacía al empezar y al arrancar
 exportacion/<id>/<fichero>      la última exportación y de qué copia es (OPS-R013)
-entrada/                        un fichero importado, mientras se comprueba
+entrada/                        el fichero importado: <uuid>.parcial mientras llega, y entero,
+                                importacion.tar.bin hasta que copias lo importa
 mantenimiento                   existe solo mientras se restaura
 ```
 
@@ -271,19 +274,37 @@ El fichero, con `Content-Disposition: attachment` y `Cache-Control: no-store`. *
 
 ### `POST /api/v1/backup-imports`
 
-`multipart/form-data`, con el fichero en `file`. Se escribe en `entrada/` y deja un encargo `import`, que
-lo comprueba y lo convierte en una copia `imported`. Restaurarla es otro paso.
+`multipart/form-data`, con el fichero en `file` y nada más. Se escribe en `entrada/` y deja un encargo
+`import`, que lo comprueba y lo convierte en una copia `imported`. Restaurarla es otro paso.
 
 | Código | `error.code` | Cuándo |
 |---|---|---|
 | 202 | — | Encargo `import` |
-| 409 | `conflict` | Falta la clave, o ya hay un fichero esperando |
-| 422 | `validation_error` | No empieza como un fichero cifrado por rclone (`body.file`) |
+| 409 | `conflict` | Falta la clave, o ya hay un fichero esperando: un encargo `import` pendiente o en curso |
+| 411 | `validation_error` | La petición no dice cuánto ocupa |
+| 422 | `validation_error` | No empieza como un fichero cifrado por rclone (`body.file`), no lleva fichero (`body.file`), o el formulario lleva otra cosa (`body`) |
 | 507 | `storage_full` | No cabe, con su margen (`OPS-R004`), según su tamaño anunciado y mientras llega |
 
-Antes de escribir en disco se comprueban el tamaño anunciado y los primeros bytes (`API-R005`). Si es de
-otra clave o no es una exportación, el encargo falla con `wrong_key` o `not_an_export` y el fichero se
-borra.
+Antes de escribir en disco se comprueban el tamaño anunciado y los primeros bytes (`API-R005`). La API lee
+el formulario según llega y lo escribe directamente en `entrada/`: el lector habitual lo guardaría antes
+entero en el disco del contenedor. Mientras llega, cada 256 MB vuelve a mirar si cabe lo que falta.
+
+El encargo `import`, en `copias`:
+
+1. Comprueba que cabe lo que ocupa el fichero cifrado, con su margen. Si no, `storage_full`.
+2. Lo descifra con `rclone cat`, al vuelo, y lee el `tar` según sale: `lista.json`, `base.db` y
+   `ficheros/ab/cd/<sha256>`, en `haciendose/<id>/` y `ficheros/`. Cada contenido se comprueba con su
+   `sha256`.
+3. Si no se abre con esta clave, `wrong_key`. Si se abre a mitad y luego no, `damaged`. Si no lo cifró
+   rclone, o el `tar` no es el de una exportación (otro miembro, sin lista o sin base de datos, una lista
+   que no se entiende), `not_an_export`. Si falta un contenido de la lista o la base de datos no pasa
+   `PRAGMA integrity_check`, `damaged`.
+4. La copia lleva la fecha de la importación, `<id>` acabado en `importada`, y caduca 2 días después. La
+   fecha de sus datos sigue en el nombre del fichero que se subió. Su `lista.json` es la del fichero, con
+   esa fecha y ese origen.
+5. El fichero se borra al terminar, salga bien o mal. Queda `backup.imported`.
+
+Una copia de una versión más nueva se importa igual: se rechaza al restaurarla (`newer_version`).
 
 ### `PUT /api/v1/backup-destination`
 
@@ -439,7 +460,8 @@ class RemoteMirror(Protocol):
 
 class ExportPacker(Protocol):
     def pack(self, backup: Backup, target: Path) -> Path: ...  # NO_KEY, DAMAGED, STORAGE_FULL
-    def unpack(self, source: Path, into: Path) -> Backup: ...  # WrongKey, NotAnExport
+    # Lo guarda en `into` y devuelve la lista que trae. WRONG_KEY, NOT_AN_EXPORT o DAMAGED.
+    def unpack(self, source: Path, into: PendingBackup) -> Manifest: ...
 
 
 class ExportFolder(Protocol):
@@ -449,6 +471,15 @@ class ExportFolder(Protocol):
     def keep(self, file: Path, backup: Backup, finished_at: datetime) -> None: ...  # sustituye
     def current(self) -> ExportFile | None: ...  # la última, aunque haya caducado
     def remove(self) -> None: ...
+
+
+class ImportInbox(Protocol):
+    """entrada/: el fichero importado."""
+
+    def receive(self) -> IncomingFile: ...  # <uuid>.parcial: write, keep (pasa a esperar) o discard
+    def waiting(self) -> WaitingImport | None: ...  # el que espera, entero: ruta y tamaño
+    def remove_waiting(self) -> None: ...  # al terminar de importarlo, salga bien o mal
+    def remove_partial(self) -> None: ...  # al arrancar copias: lo que dejó una subida cortada
 
 
 class OpsState(Protocol):
