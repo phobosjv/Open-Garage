@@ -19,7 +19,7 @@ Se entrega por partes. Aquí se detalla la primera; cada una de las demás se de
 | 1 | Talleres, sus responsables y las cuentas de cada taller. El manual de administración | Está hecha, salvo una ruta |
 | 2 | Lo común a todos los talleres: categorías, modelos y tamaño máximo de un documento | Está hecha |
 | 3 | El nombre de la aplicación y su logo | Falta |
-| 4 | Las copias de seguridad, en [`ops_spec.md`](ops_spec.md). Después, el estado del sistema | Falta |
+| 4 | Las copias de seguridad, en [`ops_spec.md`](ops_spec.md). Después, el estado del sistema | En marcha: se ven, se hacen y se restauran. Faltan exportar, importar y Drive |
 
 ## Fuera de alcance
 
@@ -109,8 +109,9 @@ que no existe.
 - Se abre desde «Administración», en otra pestaña. No lleva direcciones, claves ni nombres de ninguna
   instalación.
 - Sus órdenes se copian del PDF tal cual: cada una cabe en su línea.
-- Solo cuenta lo que ya se puede hacer. Mientras la web no haga copias de seguridad (parte 4), explica cómo
-  hacerlas a mano. Lo previsto va en el último capítulo.
+- Solo cuenta lo que ya se puede hacer. Las copias de seguridad se ven, se hacen y se restauran desde la
+  web (parte 4). Mientras no se puedan exportar, explica cómo llevarse una a otro sitio a mano. Lo
+  previsto va en el último capítulo.
 - Abrir la web a la red local es una orden, `scripts/abrir-red-local.sh`. Qué hace está en
   [`cimientos_acceptance_tests.md`](cimientos_acceptance_tests.md), AC-403.
 

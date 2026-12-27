@@ -140,9 +140,9 @@ Los ficheros viven en `STORAGE_ROOT` y se referencian con rutas relativas, así 
 puedes mover el almacén a un disco externo cambiando esa variable, sin migrar nada.
 Cada día, a la hora de `BACKUP_HOUR` en la zona de `TZ`, el servicio `copias` copia la base de
 datos y los documentos en `BACKUP_TARGET_PATH`, sin parar nada. Guarda las de la última semana y
-una de la anterior (ADR-0024). Recuperarlas, exportarlas y el espejo cifrado en Google Drive
-llegarán desde la web; mientras, cómo hacer una copia a mano y volver atrás está en el manual de
-administración.
+una de la anterior (ADR-0024). Desde la web, en «Administración», se ven, se hace una cuando se
+quiere y se vuelve a cualquiera de ellas. Exportarlas y el espejo cifrado en Google Drive llegarán
+después; mientras, cómo llevarse una copia a otro sitio está en el manual de administración.
 
 ## Acceso desde el móvil y desde fuera de casa
 

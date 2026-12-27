@@ -1,0 +1,107 @@
+import { afterEach, expect, test, vi } from 'vitest'
+
+import { fakeApi, ok } from '../test/fake-api'
+import {
+  backupsApi,
+  backupText,
+  driveText,
+  kindText,
+  originText,
+  reasonText,
+  requestText,
+  spaceText,
+} from './backups'
+import { dayAndTimeOf } from './dates'
+
+afterEach(() => void vi.unstubAllGlobals())
+
+const REASONS = [
+  'unexpected_error',
+  'interrupted',
+  'storage_full',
+  'target_unavailable',
+  'no_key',
+  'not_connected',
+  'remote_unauthorized',
+  'remote_full',
+  'remote_unreachable',
+  'wrong_key',
+  'not_an_export',
+  'damaged',
+  'newer_version',
+  'migration_failed',
+]
+
+test('cada motivo de la lista del contrato tiene su texto, y uno nuevo también', () => {
+  const unknown = reasonText('motivo_nuevo')
+  expect(unknown).toBe('Ha fallado por un motivo que esta web no conoce: motivo_nuevo.')
+  const texts = REASONS.map(reasonText)
+  expect(texts.filter((text) => text.startsWith('Ha fallado por un motivo'))).toEqual([])
+  expect(new Set(texts).size).toBe(REASONS.length)
+})
+
+test('cada encargo y cada origen tienen su nombre, y uno nuevo también', () => {
+  const kinds = ['backup', 'upload', 'export', 'fetch', 'restore', 'connect', 'import']
+  expect(new Set(kinds.map(kindText)).size).toBe(kinds.length)
+  expect(kindText('otro')).toBe('hacer un encargo')
+  const origins = ['daily', 'manual', 'before_restore', 'imported', 'from_drive']
+  expect(origins.map(originText)).not.toContain('De otro tipo')
+  expect(originText('otro')).toBe('De otro tipo')
+})
+
+test('un encargo dice qué hace y si ya ha empezado', () => {
+  const request = { kind: 'upload', status: 'pending' }
+  expect(requestText({ ...aRequest(), ...request })).toBe('Subir a Drive: esperando su turno')
+  expect(requestText({ ...aRequest(), ...request, status: 'running' })).toBe(
+    'Subir a Drive: en marcha',
+  )
+})
+
+test('el espacio se dice en gigas a partir de uno, y en megas antes', () => {
+  expect(spaceText(1024 ** 3)).toBe('1 GB')
+  expect(spaceText(51.25 * 1024 ** 3)).toBe('51,3 GB')
+  expect(spaceText(500 * 1024 ** 2)).toBe('500 MB')
+  expect(spaceText(300 * 1024)).toBe('300 KB')
+})
+
+test('una copia sin tamaño conocido se dice solo con su fecha', () => {
+  expect(backupText({ id: 'x', label: '2026-12-26 03:00', bytes: 110 * 1024 ** 2 })).toBe(
+    '2026-12-26 03:00, 110 MB',
+  )
+  expect(backupText({ id: 'x', label: '2026-12-26 03:00', bytes: null })).toBe('2026-12-26 03:00')
+})
+
+test('Drive dice si está conectado y cuándo subió por última vez', () => {
+  const destination = {
+    connected: false,
+    folder: 'open-garage-exportaciones',
+    last_upload_at: null,
+    last_failure_at: null,
+    last_failure_reason: null,
+    remote_backups: [],
+  }
+  expect(driveText(destination)).toBe('Sin conectar')
+  expect(driveText({ ...destination, connected: true })).toBe('Conectado, sin nada subido todavía')
+  const at = '2026-12-26T02:04:00Z'
+  expect(driveText({ ...destination, connected: true, last_upload_at: at })).toBe(
+    `Conectado. Última subida: ${dayAndTimeOf(at)}`,
+  )
+})
+
+test('un identificador de copia no puede llevar la petición a otro sitio', async () => {
+  const api = fakeApi({ 'POST /backups/..%2Fsessions%3Fx/restorations': ok(aRequest(), 202) })
+  await backupsApi.restore('../sessions?x', { password: 'una frase', confirmation: 'x' })
+  expect(api.sent).toHaveLength(1)
+})
+
+function aRequest() {
+  return {
+    id: 'encargo-1',
+    kind: 'backup',
+    status: 'pending',
+    reason: null,
+    backup_id: null,
+    requested_at: '2026-12-26T09:12:00Z',
+    finished_at: null,
+  }
+}

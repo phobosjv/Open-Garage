@@ -1,0 +1,112 @@
+import { request } from './api'
+import type {
+  BackupResponse,
+  DestinationResponse,
+  LastBackupResponse,
+  RequestResponse,
+  RestorationRequest,
+  StatusResponse,
+} from './api-types'
+import { dayAndTimeOf } from './dates'
+import { sizeText } from './documents'
+import type { Page } from './use-pages'
+
+export type Backup = BackupResponse
+export type BackupStatus = StatusResponse
+export type BackupRequest = RequestResponse
+
+interface PageQuery {
+  limit: number
+  offset: number
+}
+
+/** Las copias de seguridad de la instalación. Solo contesta a quien la administra. */
+export const backupsApi = {
+  status: (signal?: AbortSignal) => request<BackupStatus>('GET', '/backup-status', { signal }),
+  list: (query: PageQuery, signal?: AbortSignal) =>
+    request<Page<Backup>>('GET', '/backups', { query: { ...query }, signal }),
+  take: () => request<BackupRequest>('POST', '/backups'),
+  restore: (id: string, body: RestorationRequest) =>
+    request<BackupRequest>('POST', `/backups/${encodeURIComponent(id)}/restorations`, { body }),
+}
+
+// La API puede traer valores nuevos que esta web aún no conoce: cada texto tiene uno para entonces.
+
+const ORIGIN_NAMES: Partial<Record<string, string>> = {
+  daily: 'Diaria',
+  manual: 'Hecha a mano',
+  before_restore: 'Previa a restaurar',
+  imported: 'Importada',
+  from_drive: 'Traída de Drive',
+}
+
+/** De dónde viene una copia. */
+export function originText(origin: string): string {
+  return ORIGIN_NAMES[origin] ?? 'De otro tipo'
+}
+
+const KIND_TEXTS: Partial<Record<string, string>> = {
+  backup: 'hacer una copia',
+  upload: 'subir a Drive',
+  export: 'exportar una copia',
+  fetch: 'traer una copia de Drive',
+  restore: 'restaurar una copia',
+  connect: 'conectar Drive',
+  import: 'importar una copia',
+}
+
+/** Qué hace un encargo, para seguir a «al»: «al hacer una copia». */
+export function kindText(kind: string): string {
+  return KIND_TEXTS[kind] ?? 'hacer un encargo'
+}
+
+/** «Hacer una copia: en marcha». */
+export function requestText({ kind, status }: BackupRequest): string {
+  const what = kindText(kind)
+  const how = status === 'running' ? 'en marcha' : 'esperando su turno'
+  return `${what.charAt(0).toUpperCase()}${what.slice(1)}: ${how}`
+}
+
+const REASON_TEXTS: Partial<Record<string, string>> = {
+  unexpected_error: 'Ha fallado algo inesperado. El registro del servidor tiene el detalle.',
+  interrupted: 'Se cortó a medias: el servidor se apagó o se reinició.',
+  storage_full: 'No había sitio en el disco de las copias.',
+  target_unavailable:
+    'No se pudo escribir en la carpeta de las copias. Mira si su disco está conectado.',
+  no_key: 'Falta la clave de cifrado en el servidor.',
+  not_connected: 'Google Drive no está conectado.',
+  remote_unauthorized: 'Google no acepta el permiso: hay que conectar Drive otra vez.',
+  remote_full: 'Google Drive está lleno.',
+  remote_unreachable: 'No se pudo llegar a Google: no hay internet.',
+  wrong_key: 'No se abre con la clave de cifrado de este servidor.',
+  not_an_export: 'El fichero no es una copia exportada de Open Garage.',
+  damaged: 'La copia está dañada: no pasa la comprobación.',
+  newer_version: 'La copia es de una versión más nueva de la aplicación. Actualízala antes.',
+  migration_failed: 'La copia no se pudo poner al día, y se volvió a los datos de antes.',
+}
+
+/** Por qué falló un encargo. El motivo es un código de una lista cerrada, nunca un mensaje. */
+export function reasonText(reason: string): string {
+  return REASON_TEXTS[reason] ?? `Ha fallado por un motivo que esta web no conoce: ${reason}.`
+}
+
+const BYTES_PER_GB = 1024 * 1024 * 1024
+
+/** «51,2 GB», o como el tamaño de un documento si no llega a un giga. */
+export function spaceText(bytes: number): string {
+  if (bytes < BYTES_PER_GB) return sizeText(bytes)
+  const amount = (bytes / BYTES_PER_GB).toLocaleString('es-ES', { maximumFractionDigits: 1 })
+  return `${amount} GB`
+}
+
+/** «2026-12-26 03:00, 110 MB». Sin tamaño si su lista no se pudo leer. */
+export function backupText({ label, bytes }: LastBackupResponse): string {
+  return bytes === null ? label : `${label}, ${spaceText(bytes)}`
+}
+
+/** Si Drive está conectado y cuándo se subió por última vez. */
+export function driveText({ connected, last_upload_at }: DestinationResponse): string {
+  if (!connected) return 'Sin conectar'
+  if (last_upload_at === null) return 'Conectado, sin nada subido todavía'
+  return `Conectado. Última subida: ${dayAndTimeOf(last_upload_at)}`
+}

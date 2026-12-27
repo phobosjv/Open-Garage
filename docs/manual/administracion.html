@@ -284,6 +284,10 @@ tailscale serve status</pre>
             <li>
               <b>Talleres.</b> Los que hay, y el botón <i>Crear taller</i>.
             </li>
+            <li>
+              <b>Copias de seguridad.</b> Lo cuenta
+              <a href="#copias">su capítulo</a>.
+            </li>
             <li><b>Este manual,</b> en otra pestaña.</li>
           </ol>
         </div>
@@ -388,26 +392,40 @@ tailscale serve status</pre>
     <section class="capitulo c5" id="copias">
       <h1>Copias y versiones nuevas</h1>
       <p class="entrada">
-        Todo lo que se guarda está en la carpeta <code>data</code>. Si se pierde
-        y no hay copia, no se puede recuperar.
+        Todo lo que se guarda está en la carpeta <code>data</code>. La
+        aplicación la copia sola cada día, y desde la web puedes volver a
+        cualquiera de esas copias.
       </p>
 
-      <h2>Las copias de cada día</h2>
-      <p>
-        Cada día a las 3:00 la aplicación copia la base de datos y los
-        documentos en <code>data/backups/copias</code>, sin parar nada. Guarda
-        las de la última semana y una de la anterior, y borra las demás. Un
-        documento que no cambia se guarda una sola vez, aunque esté en muchas
-        copias. Si a esa hora el servidor está apagado, la hace al encenderlo.
-      </p>
-      <p>Para ver las que hay:</p>
-      <pre>ls data/backups/copias</pre>
-      <p>
-        Si una falla, lo dice su registro, y lo vuelve a intentar cada hora.
-        <code>storage_full</code> es que no queda sitio, y
-        <code>target_unavailable</code>, que no puede escribir en la carpeta.
-      </p>
-      <pre>docker compose logs copias --tail 20</pre>
+      <div class="tarea">
+        <div>
+          <h2>Las copias de cada día</h2>
+          <p>
+            Cada día a las 3:00 la aplicación copia la base de datos y los
+            documentos en <code>data/backups/copias</code>, sin parar nada. Si a
+            esa hora el servidor está apagado, la hace al encenderlo. Guarda las
+            de la última semana y una de la anterior, y borra las demás.
+          </p>
+          <p>En <i>Administración</i>, elige <i>Copias de seguridad</i>.</p>
+          <ol class="pasos">
+            <li>
+              <b>Cómo están:</b> la última copia y la próxima, el espacio libre
+              y lo que se está haciendo. Si una falla, sale encima con su
+              motivo, y se vuelve a intentar cada hora.
+            </li>
+            <li>
+              <b>Hacer una copia ahora,</b> por ejemplo antes de un cambio
+              grande. Al terminar, sale la primera de la lista.
+            </li>
+            <li><b>Restaurar</b> una copia, como se cuenta más abajo.</li>
+          </ol>
+        </div>
+        <img
+          class="alta-7"
+          src="generado/administracion/copias.png"
+          alt="La pantalla de las copias de seguridad"
+        />
+      </div>
       <p>
         La hora usa la zona de <code>TZ</code>, en <code>.env</code>. Si tu
         <code>.env</code> es de una versión anterior, añádele esta línea; sin
@@ -417,23 +435,55 @@ tailscale serve status</pre>
       <div class="ojo">
         <p>
           <b>Estas copias están en el mismo disco.</b> Si se estropea, se
-          pierden con él. Recuperarlas desde la web y subirlas solas a Google
-          Drive llegará pronto. Hasta entonces, haz también la copia a mano de
-          vez en cuando y llévatela a otro sitio.
+          pierden con él. Exportarlas y subirlas solas a Google Drive llegará
+          pronto. Hasta entonces, llévate de vez en cuando una
+          <a href="#a-otro-sitio">a otro sitio</a>.
         </p>
       </div>
 
-      <h2>Hacer una copia a mano</h2>
+      <div class="tarea">
+        <div>
+          <h2>Volver a una copia</h2>
+          <p>
+            Pulsa <i>Restaurar</i> en la copia. Los datos de
+            <b>todos los talleres</b> pasan a ser los de entonces, y lo que se
+            guardó después se pierde.
+          </p>
+          <ol class="pasos">
+            <li>
+              Escribe la fecha y la hora de la copia, tal como se ven en la
+              lista. No se puede pegar: así te fijas en cuál eliges.
+            </li>
+            <li>Escribe tu contraseña, y pulsa <i>Restaurar</i>.</li>
+          </ol>
+          <p>
+            Tarda unos minutos, y mientras tanto la web avisa a todos de que se
+            está restaurando. Al terminar, todos tienen que entrar otra vez.
+          </p>
+        </div>
+        <img
+          class="alta-7"
+          src="generado/administracion/restaurar.png"
+          alt="La ventana para restaurar una copia"
+        />
+      </div>
+      <p>
+        Antes de cambiar nada, hace una copia de lo que había, la
+        <i>Previa a restaurar</i>. Se guarda 14 días: si te has equivocado de
+        copia, restaura esa. Si algo falla a mitad, la aplicación vuelve sola a
+        los datos de antes, y el motivo sale en la pantalla.
+      </p>
+
+      <h2 id="a-otro-sitio">Llevarte una copia a otro sitio</h2>
       <p>Mientras dura, nadie puede usar la aplicación.</p>
       <pre>
 docker compose down
 sudo cp -a data ../copia-open-garage
 docker compose up -d</pre>
       <p>
-        Llévate esa copia a otro disco o a otro equipo: en el mismo no sirve si
-        se estropea. Lleva los datos de todos los talleres, así que guárdala
-        bien. La siguiente, con otro nombre: si la carpeta ya existe, no la
-        sustituye.
+        Llévatela a otro disco o a otro equipo: en el mismo no sirve si se
+        estropea. Lleva los datos de todos los talleres, así que guárdala bien.
+        La siguiente, con otro nombre: si la carpeta ya existe, no la sustituye.
       </p>
       <p>
         Si has puesto los documentos <a href="#disco">en otro disco</a>, copia
@@ -442,7 +492,10 @@ docker compose up -d</pre>
 
       <h2>Pasar a una versión nueva</h2>
       <ol class="pasos sin-captura">
-        <li>Haz una copia.</li>
+        <li>
+          Llévate una copia <a href="#a-otro-sitio">a otro sitio</a>: si hay que
+          volver a la versión de antes, es la que sirve.
+        </li>
         <li>
           Apunta la versión que tienes, por si hay que volver.
           <pre>git rev-parse --short HEAD</pre>
@@ -664,6 +717,19 @@ openssl x509 -in red-local/certificado.pem -noout -sha256 -fingerprint</pre>
           también ocupan: <code>docker image prune</code> borra las que ya no
           usa nada, también las de otros programas de ese servidor.
         </dd>
+        <dt>Una copia o una restauración ha fallado</dt>
+        <dd>
+          El motivo sale en <i>Copias de seguridad</i>. El registro de las
+          copias da más detalle:
+          <pre>docker compose logs copias --tail 20</pre>
+        </dd>
+        <dt>La web sigue diciendo que se está restaurando</dt>
+        <dd>
+          Tarda unos minutos. Si pasada media hora sigue igual, reinicia las
+          copias: al arrancar, terminan lo que quedó a medias o lo deshacen. Si
+          sigue sin terminar, mira su registro, como arriba.
+          <pre>docker compose restart copias</pre>
+        </dd>
         <dt>La búsqueda no encuentra algo que está guardado</dt>
         <dd>
           Vuelve a crear su índice. Mientras dura se puede consultar, pero no
@@ -682,9 +748,8 @@ docker compose exec api python -m app.cli rebuild-search-index</pre>
       </p>
       <ul>
         <li>
-          <b>Copias de seguridad desde la web:</b> recuperarlas, exportarlas e
-          importarlas, y subirlas cifradas a Google Drive. Y el estado del
-          servidor.
+          <b>Más copias de seguridad:</b> exportarlas e importarlas desde la
+          web, y subirlas cifradas a Google Drive. Y el estado del servidor.
         </li>
         <li>
           <b>Lo que comparten todos los talleres:</b> ordenar las categorías,

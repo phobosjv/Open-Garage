@@ -3,6 +3,7 @@ import type { RouteObject } from 'react-router-dom'
 import { AccountsPage } from '../features/accounts/AccountsPage'
 import { NewAccountPage } from '../features/accounts/NewAccountPage'
 import { AdminPage } from '../features/admin/AdminPage'
+import { BackupsPage } from '../features/admin/BackupsPage'
 import { NewWorkshopPage } from '../features/admin/NewWorkshopPage'
 import { WorkshopPage } from '../features/admin/WorkshopPage'
 import { WorkshopsPage } from '../features/admin/WorkshopsPage'
@@ -76,6 +77,7 @@ export const routes: RouteObject[] = [
               { path: 'talleres', element: <WorkshopsPage /> },
               { path: 'talleres/nuevo', element: <NewWorkshopPage /> },
               { path: 'talleres/:id', element: <WorkshopPage /> },
+              { path: 'copias', element: <BackupsPage /> },
             ],
           },
           { path: '*', element: <NotFoundPage /> },

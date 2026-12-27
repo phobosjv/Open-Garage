@@ -3,7 +3,7 @@
  * números son los de docs/manual/administracion.html.
  */
 
-import { expect, test as base } from '../e2e/support'
+import { expect, succeed, test as base } from '../e2e/support'
 import { ADDRESS, button, link, openWithAddress, shootInto } from './captura'
 import { openWorkshop } from './datos'
 
@@ -25,7 +25,11 @@ const test = base.extend<object, { workshop: string; newcomer: string }>({
 test('lo que se puede administrar', async ({ page }) => {
   await page.goto('/administracion')
   const row = (name: string) => page.getByRole('listitem').filter({ has: link(page, name) })
-  await shoot(page, 'administracion', [row('Talleres'), row('Manual de administración')])
+  await shoot(page, 'administracion', [
+    row('Talleres'),
+    row('Copias de seguridad'),
+    row('Manual de administración'),
+  ])
 })
 
 test('crear un taller', async ({ browser, admin, newcomer }, { project }) => {
@@ -52,4 +56,25 @@ test('un taller', async ({ page, workshop }) => {
     button(page, 'Más opciones'),
     button(page, 'Restablecer contraseña'),
   ])
+})
+
+test('las copias de seguridad', async ({ page, admin }) => {
+  // Una hecha a mano, para que se vean dos orígenes. La pantalla avisa al terminar.
+  await succeed(admin.post('/api/v1/backups'))
+  await page.goto('/administracion/copias')
+  const list = page.getByRole('listitem')
+  await expect(list.filter({ hasText: 'Hecha a mano' }).first()).toBeVisible({ timeout: 60_000 })
+  const restore = button(page, 'Restaurar').first()
+  await shoot(page, 'copias', [page.locator('dl'), button(page, 'Hacer una copia ahora'), restore])
+
+  const label = await list.first().getByRole('paragraph').first().textContent()
+  await restore.click()
+  const dialog = page.getByRole('dialog')
+  const [date, password] = [
+    dialog.getByLabel('Fecha y hora de la copia'),
+    dialog.getByLabel('Tu contraseña'),
+  ]
+  await date.fill(label!)
+  await password.fill('una frase inventada')
+  await shoot(page, 'restaurar', [date, password])
 })

@@ -1,0 +1,49 @@
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
+.data {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  margin: 0;
+}
+
+/* Con la letra muy grande no caben los dos: el dato pasa debajo de su nombre. */
+.data > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+
+.data dt {
+  flex: 1 1 9rem;
+  color: var(--gris);
+}
+
+.data dd {
+  flex: 3 1 10rem;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Vacío no deja hueco en la rejilla, pero sigue en la página: un lector de pantalla solo avisa de lo
+ * que cambia dentro de algo que ya estaba.
+ */
+.requests:empty {
+  position: absolute;
+}
+
+.requests ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border-radius: 0.75rem;
+  background: var(--mono-suave);
+  list-style: none;
+}

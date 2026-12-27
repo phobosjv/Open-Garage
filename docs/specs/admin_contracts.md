@@ -13,6 +13,7 @@ la sesión, en [`web_contracts.md`](web_contracts.md).
 | `/administracion/talleres` | Los talleres | `admin` |
 | `/administracion/talleres/nuevo` | Crear un taller | `admin` |
 | `/administracion/talleres/:id` | Un taller | `admin` |
+| `/administracion/copias` | Copias de seguridad, en [`ops_contracts.md`](ops_contracts.md#web) | `admin` |
 | `/cuentas` | Las cuentas de tu taller | `owner`, `admin` |
 | `/cuentas/nueva` | Añadir una cuenta | `owner`, `admin` |
 | `/manual-de-administracion.pdf` | El manual, tal cual. No es una pantalla | Lo enlaza `/administracion` |

@@ -1,0 +1,88 @@
+import type { Page } from '@playwright/test'
+
+import { expect, expectAccessible, signIn, test, type Account } from './support'
+
+/** Quien administra la instalación de prueba. Que no lo sea nadie lo comprueba `support.ts`. */
+const ADMIN: Account = {
+  username: process.env.E2E_USERNAME ?? '',
+  password: process.env.E2E_PASSWORD ?? '',
+  workshop: '',
+}
+/** Lo que tarda `copias` en verlo, más lo que tarda la pantalla en volver a preguntar, con margen. */
+const BACKUP_TAKES = { timeout: 90_000 }
+
+async function openBackups(page: Page) {
+  await page.goto('/administracion/copias')
+  await signIn(page, ADMIN)
+  await expect(page.getByRole('heading', { name: 'Copias de seguridad' })).toBeVisible()
+}
+
+/** La primera de la lista, con su fecha y su origen. Los encargos en marcha también son una lista. */
+const firstBackup = (page: Page) =>
+  page
+    .locator('section')
+    .filter({ has: page.getByRole('heading', { name: 'Copias del servidor' }) })
+    .getByRole('listitem')
+    .first()
+
+test('AC-003 y AC-403: hace una copia ahora, la ve avanzar y, al terminar, encabeza la lista', async ({
+  page,
+}) => {
+  test.slow()
+  await openBackups(page)
+  await page.getByRole('button', { name: 'Hacer una copia ahora' }).click()
+  await expect(page.getByRole('status').filter({ hasText: 'Copia pedida' })).toBeFocused()
+  const progress = page.getByRole('status').filter({ has: page.getByRole('list') })
+  await expect(progress).toContainText('Hacer una copia')
+
+  // Sin recargar: la pantalla pregunta sola mientras hay encargos.
+  await expect(progress).toHaveCount(0, BACKUP_TAKES)
+  await expect(firstBackup(page)).toContainText('Hecha a mano')
+  const label = await firstBackup(page).getByRole('paragraph').first().textContent()
+  await expect(page.getByText(`${label},`)).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Hacer una copia ahora' })).toBeEnabled()
+})
+
+test('AC-402 y AC-404: la ventana de restaurar, solo con el teclado', async ({ page }) => {
+  await openBackups(page)
+  const restore = page.getByRole('button', { name: 'Restaurar' }).first()
+  await expect(restore).toBeVisible(BACKUP_TAKES)
+  await expectAccessible(page)
+
+  await restore.focus()
+  await page.keyboard.press('Enter')
+  const dialog = page.getByRole('dialog', { name: 'Restaurar una copia' })
+  await expect(dialog).toContainText('todos los talleres')
+  const date = dialog.getByLabel('Fecha y hora de la copia')
+  await expect(date).toBeFocused()
+
+  // Una fecha que no es la de la copia no gasta un intento de contraseña.
+  await page.keyboard.type('2000-01-01 00:00')
+  await page.keyboard.press('Tab')
+  await expect(dialog.getByLabel('Tu contraseña')).toBeFocused()
+  await page.keyboard.type('una frase inventada')
+  await page.keyboard.press('Enter')
+  await expect(dialog).toContainText('Escribe la fecha y la hora de la copia')
+  await expect(date).toBeFocused()
+  await expect(date).toHaveAttribute('aria-invalid', 'true')
+  await expectAccessible(page)
+
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(restore).toBeFocused()
+})
+
+test('AC-402: la fecha no se puede pegar', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Los demás no dejan escribir en el portapapeles')
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await openBackups(page)
+  const label = await firstBackup(page).getByRole('paragraph').first().textContent()
+  await page.evaluate((text) => navigator.clipboard.writeText(text!), label)
+  await page.getByRole('button', { name: 'Restaurar' }).first().click()
+  const date = page.getByRole('dialog').getByLabel('Fecha y hora de la copia')
+  await expect(date).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+V')
+  await expect(date).toHaveValue('')
+  await page.keyboard.type(label!)
+  await expect(date).toHaveValue(label!)
+})
