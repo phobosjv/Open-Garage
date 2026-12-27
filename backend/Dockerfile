@@ -52,8 +52,9 @@ CMD ["python", "-m", "app.worker.main"]
 FROM system AS copias
 
 # Cifra lo que se exporta (OPS-R005). Sin red: cifra en una carpeta del servidor.
-RUN apt-get update && apt-get install -y --no-install-recommends rclone \
-    && rm -rf /var/lib/apt/lists/*
+# rclone en una versión fija, comprobada: la de instalar-rclone.sh, la misma que usa la CI.
+COPY instalar-rclone.sh /tmp/
+RUN sh /tmp/instalar-rclone.sh && rm /tmp/instalar-rclone.sh
 
 COPY alembic.ini ./
 COPY alembic/ ./alembic/

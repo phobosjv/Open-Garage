@@ -23,7 +23,10 @@ Qué significa cada cosa, en [`ops_spec.md`](ops_spec.md).
 ## El servicio `copias`
 
 En `docker-compose.yml`, con su propia etapa del `Dockerfile`, `copias`: las mismas capas que la API, sin
-LibreOffice, y con rclone desde la exportación: cifra en una carpeta del servidor, sin red.
+LibreOffice, y con rclone desde la exportación: cifra en una carpeta del servidor, sin red. rclone va en
+una versión fija, descargada de rclone.org y comprobada por su sha256 (`backend/instalar-rclone.sh`), la
+misma en la CI: la de Debian es de 2022 y no sabe hacer de servidor S3, que es como se prueba ese
+destino.
 
 - Nombre fijo, `taller-copias`, para que solo haya uno (`OPS-R010`).
 - Monta `./data` (la base de datos y `secretos/`), `STORAGE_ROOT` y `BACKUP_TARGET_PATH`, como los demás.

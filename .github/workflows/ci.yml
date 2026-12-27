@@ -30,14 +30,16 @@ jobs:
         run: uv sync --all-extras
 
       # Los mismos que llevan las imágenes del worker y de copias. Sin ellos, sus pruebas se omiten.
-      - name: Instalar poppler, Tesseract, LibreOffice y rclone
+      - name: Instalar poppler, Tesseract y LibreOffice
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             poppler-utils tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng \
             libreoffice-writer-nogui libreoffice-calc-nogui \
-            fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea \
-            rclone
+            fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea
+
+      - name: Instalar rclone, la misma versión que la imagen de copias
+        run: sudo sh instalar-rclone.sh
 
       - name: Linter
         run: uv run ruff check .
