@@ -241,6 +241,8 @@ export function aDocument(changes: Partial<DocumentResponse> = {}): DocumentResp
     kind: 'manual',
     category_id: 'motor',
     description: null,
+    is_general: false,
+    brands: [],
     model_ids: [],
     vehicle_ids: [],
     file: { format: 'pdf', size_bytes: 1000, original_name: 'manual.pdf' },

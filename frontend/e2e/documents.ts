@@ -109,6 +109,10 @@ interface NewDocument {
   kind?: string
   /** El nombre de una categoría de las que hay siempre. */
   category?: string
+  /** Si no se dice y no lleva marcas, modelos ni coches, es general (DOC-R002). */
+  isGeneral?: boolean
+  /** Como salen en la lista de marcas. */
+  brands?: readonly string[]
   vehicles?: readonly string[]
   models?: readonly string[]
   description?: string
@@ -119,21 +123,45 @@ interface NewDocument {
 }
 
 export async function addDocument(own: APIRequestContext, wanted: NewDocument) {
-  const { title, kind = 'manual', category = 'Motor', vehicles = [], models = [] } = wanted
+  const { title, kind = 'manual', category = 'Motor' } = wanted
   // El servidor no admite dos veces el mismo fichero: cada uno lleva algo distinto.
   const { file = aPdf('documento.pdf', wanted.pages ?? [`Hoja ${randomUUID()}`]) } = wanted
   const form = new FormData()
   form.append('title', title)
   form.append('kind', kind)
   form.append('category_id', await findCategory(own, category))
-  for (const id of vehicles) form.append('vehicle_ids', id)
-  for (const id of models) form.append('model_ids', id)
+  addCars(form, wanted)
   if (wanted.description) form.append('description', wanted.description)
   const content = new Blob([new Uint8Array(file.buffer)], { type: file.mimeType })
   form.append('file', content, file.name)
   const created = await succeed(own.post('/api/v1/documents', { multipart: form }))
   return (await created.json()) as { id: string }
 }
+
+/** Para qué coches sirve. Si no se dice nada, es general (DOC-R002). */
+function addCars(
+  form: FormData,
+  { isGeneral, brands = [], vehicles = [], models = [] }: NewDocument,
+) {
+  form.append(
+    'is_general',
+    String(isGeneral ?? brands.length + vehicles.length + models.length === 0),
+  )
+  for (const name of brands) form.append('brands', name)
+  for (const id of vehicles) form.append('vehicle_ids', id)
+  for (const id of models) form.append('model_ids', id)
+}
+
+/** Los datos obligatorios de una subida desde la web. */
+export async function fillIn(page: Page, file: PickedFile | string, forEveryCar = false) {
+  await page.getByLabel('Elegir un fichero').setInputFiles(file)
+  await page.getByLabel('Qué es').selectOption('Manual')
+  await page.getByLabel('De qué trata').selectOption('Frenos')
+  // Sin un coche ya elegido, hay que decir para qué coches sirve (DOC-R002).
+  if (forEveryCar) await everything(page).check()
+}
+
+export const everything = (page: Page) => page.getByRole('checkbox', { name: 'Todos los coches' })
 
 async function findCategory(own: APIRequestContext, name: string): Promise<string> {
   const all = await succeed(own.get('/api/v1/categories', { params: { limit: 100 } }))

@@ -116,6 +116,13 @@ test('un modelo se añade a los que ya tenía', async () => {
   ])
 })
 
+test('a uno general no se le añaden modelos: ya sirve para todos (DOC-R002)', async () => {
+  const { user, path, sentChanges } = await uploadRepeated({ is_general: true }, true)
+  await user.click(screen.getByRole('button', { name: 'Vincularlo a Ibiza rojo' }))
+  await waitFor(() => expect(path()).toBe('/documentos/repetido'))
+  expect(sentChanges()).toEqual([{ route: LINK, body: undefined }])
+})
+
 test('AC-107: a uno de otro taller solo se le pueden añadir los coches propios', async () => {
   const shared = { is_own: false, is_shared: true }
   const { notice } = await uploadRepeated(shared, true)

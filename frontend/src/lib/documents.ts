@@ -22,6 +22,9 @@ export interface NewDocument {
   title: string
   kind: string
   categoryId: string
+  /** Para todos los coches (DOC-R002). */
+  isGeneral: boolean
+  brands: readonly string[]
   vehicleIds: readonly string[]
   modelIds: readonly string[]
 }
@@ -62,11 +65,14 @@ function linkPath(id: string, vehicleId: string): string {
   return `${documentPath(id)}/vehicles/${encodeURIComponent(vehicleId)}`
 }
 
-function toForm({ file, title, kind, categoryId, vehicleIds, modelIds }: NewDocument): FormData {
+function toForm(document: NewDocument): FormData {
+  const { file, title, kind, categoryId, isGeneral, brands, vehicleIds, modelIds } = document
   const form = new FormData()
   form.append('title', title)
   form.append('kind', kind)
   form.append('category_id', categoryId)
+  form.append('is_general', String(isGeneral))
+  for (const name of brands) form.append('brands', name)
   for (const id of vehicleIds) form.append('vehicle_ids', id)
   for (const id of modelIds) form.append('model_ids', id)
   form.append('file', file, file.name)

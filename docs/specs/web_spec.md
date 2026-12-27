@@ -240,8 +240,9 @@ Muestra los PDF, los Word y Excel en su versión en PDF, y las fotos (ADR-0023).
 Solo le sale al responsable, en «Más opciones» de la ficha de un documento de su taller.
 
 - **Compartir** pregunta antes. Enseña qué verán los demás talleres: el título, la descripción, el tipo,
-  la categoría y los modelos. Y recuerda que no debe llevar datos de clientes ni matrículas
-  (`DATA-R013`). Si eso no llega a cargarse, no deja compartirlo a ciegas.
+  la categoría y para qué coches sirve, sin los coches del taller: si es para todos, sus marcas y sus
+  modelos. Y recuerda que no debe llevar datos de clientes ni matrículas (`DATA-R013`). Si eso no llega a
+  cargarse, no deja compartirlo a ciegas.
 - Si es una foto, dice que se comparte sin la ubicación. En los demás formatos avisa de que se conservan
   los datos internos, como el autor de un PDF (`DOC-R016`).
 - **Dejar de compartir** también pregunta. Los demás dejarán de verlo, pero lo que alguien ya haya

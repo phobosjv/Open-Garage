@@ -19,6 +19,7 @@ import {
 import { renderApp } from '../../test/render-app'
 
 const UPLOAD_PAGE = '/documentos/subir'
+const BRANDS = 'GET /vehicle-brands?limit=100&offset=0'
 const NEW = aDocument({ id: 'nuevo', title: 'Frenos ibiza v2', vehicle_ids: ['coche-1'] })
 const REPLIES = {
   'GET /sessions/current': ok(aSession()),
@@ -54,6 +55,19 @@ async function fillIn(user: User) {
   await user.selectOptions(field('De qué trata'), 'Frenos')
 }
 
+const everything = () => screen.getByRole('checkbox', { name: 'Todos los coches' })
+
+/** Sin un coche ya elegido, hay que decir para qué coches sirve (DOC-R002). */
+async function forEveryCar(user: User) {
+  await user.click(everything())
+}
+
+async function pickBrand(user: User, name: string) {
+  await user.click(button('Añadir marca'))
+  const dialog = await screen.findByRole('dialog', { name: 'Elige la marca' })
+  await user.click(await within(dialog).findByRole('button', { name }))
+}
+
 test('AC-015: desde la ficha de un coche, con él ya elegido', async () => {
   const slow = slowReply()
   const api = fakeApi({ ...REPLIES, [UPLOAD]: slow.reply })
@@ -85,9 +99,44 @@ test('AC-015: desde la ficha de un coche, con él ya elegido', async () => {
     ['title', 'Frenos ibiza v2'],
     ['kind', 'manual'],
     ['category_id', 'frenos'],
+    ['is_general', 'false'],
     ['vehicle_ids', 'coche-1'],
     ['file', 'frenos_ibiza_v2.pdf'],
   ])
+})
+
+test('AC-032: hay que decir para qué coches sirve, y «Todos los coches» quita marcas y modelos', async () => {
+  const withBrand = aDocument({ ...NEW, vehicle_ids: [], brands: ['Suzuki'] })
+  const api = fakeApi({
+    ...REPLIES,
+    [BRANDS]: aPage([{ name: 'Citroën' }, { name: 'Suzuki' }]),
+    'GET /vehicle-models?q=ibiza&limit=20&offset=0': aPage([aModel()]),
+    'GET /documents/nuevo': ok(withBrand),
+    [UPLOAD]: ok(withBrand, 201),
+  })
+  const { user } = renderApp(UPLOAD_PAGE)
+  await fillIn(user)
+  await user.click(button('Subir documento'))
+  expect(await screen.findByText(/^Elige para qué coches sirve/)).toBeTruthy()
+  await waitFor(() => expect(document.activeElement).toBe(everything()))
+  expect(api.lastUpload()).toBeUndefined()
+
+  await pickBrand(user, 'Citroën')
+  await user.click(button('Añadir modelo'))
+  await user.type(field('Marca, modelo o motor'), 'ibiza')
+  await user.click(await screen.findByRole('button', { name: /^SEAT Ibiza/ }))
+  await user.click(everything())
+  expect(screen.queryByRole('button', { name: /^Quitar/ })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Añadir marca' })).toBeNull()
+
+  await user.click(everything())
+  await pickBrand(user, 'Suzuki')
+  await user.click(button('Subir documento'))
+  await screen.findByRole('heading', { name: 'Frenos ibiza v2' })
+  const form = api.sent.find(({ route }) => route === UPLOAD)?.body as FormData
+  expect([form.get('is_general'), form.getAll('brands')]).toEqual(['false', ['Suzuki']])
+  const fits = screen.getByRole('heading', { name: 'Sirve para' }).parentElement!
+  expect(within(fits).getByText(/^Suzuki/).textContent).toBe('SuzukiTodos sus coches')
 })
 
 test('el dispositivo ofrece los tipos admitidos, también por su nombre técnico', async () => {
@@ -173,6 +222,7 @@ test('AC-206: lo que solo descubre el servidor sale junto al fichero, con el tec
   fakeApi({ ...REPLIES, [UPLOAD]: failure(422, 'validation_error', text, details) })
   const { user } = renderApp(UPLOAD_PAGE)
   await fillIn(user)
+  await forEveryCar(user)
   await user.click(button('Subir documento'))
   const card = await screen.findByRole('group', { name: 'frenos_ibiza_v2.pdf' })
   expect(await within(card).findByText(text)).toBeTruthy()
@@ -188,6 +238,7 @@ test('AC-205: si la sesión ha terminado, se sabe sin enviar el fichero, y nada 
   const api = fakeApi(REPLIES)
   const { user } = renderApp(UPLOAD_PAGE)
   await fillIn(user)
+  await forEveryCar(user)
   api.reply('GET /document-settings', failure(401, 'unauthenticated'))
   await user.click(button('Subir documento'))
   expect(await screen.findByRole('dialog', { name: 'Tu sesión ha terminado' })).toBeTruthy()
@@ -201,6 +252,7 @@ test('AC-206: si han bajado el máximo mientras tanto, tampoco se envía', async
   await user.upload(await chooser(), aFile('x.pdf', 'application/pdf', 2 ** 21))
   await user.selectOptions(field('Qué es'), 'Manual')
   await user.selectOptions(field('De qué trata'), 'Frenos')
+  await forEveryCar(user)
   api.reply('GET /document-settings', ok({ max_upload_mb: 1 }))
   await user.click(button('Subir documento'))
   expect(await screen.findByText('El documento supera el máximo de 1 MB')).toBeTruthy()
@@ -213,6 +265,7 @@ test('AC-209: si el fichero ha cambiado, se pide elegirlo otra vez, sin enviar n
   await user.upload(await chooser(), aFile('frenos_ibiza_v2.pdf', 'application/pdf', 9))
   await user.selectOptions(field('Qué es'), 'Manual')
   await user.selectOptions(field('De qué trata'), 'Frenos')
+  await forEveryCar(user)
   await user.click(button('Subir documento'))
   expect(await screen.findByText(/^Ese fichero ha cambiado o ya no está/)).toBeTruthy()
   expect(api.lastUpload()).toBeUndefined()
@@ -224,6 +277,7 @@ test('el tamaño lo puede rechazar nginx, que no contesta como la API', async ()
   fakeApi({ ...REPLIES, [UPLOAD]: nginx })
   const { user } = renderApp(UPLOAD_PAGE)
   await fillIn(user)
+  await forEveryCar(user)
   await user.click(button('Subir documento'))
   expect(await screen.findByText('El documento supera el máximo de 1 MB')).toBeTruthy()
 })
@@ -232,6 +286,7 @@ test('AC-109: al cancelar se vuelve al formulario, con todo lo escrito', async (
   const api = fakeApi({ ...REPLIES, [UPLOAD]: slowReply().reply })
   const { user } = renderApp(UPLOAD_PAGE)
   await fillIn(user)
+  await forEveryCar(user)
   await user.click(button('Subir documento'))
   await waitFor(() => expect(api.lastUpload()).toBeTruthy())
   await user.click(button('Cancelar'))
@@ -252,6 +307,7 @@ test('AC-110: salir con un fichero elegido pregunta antes, y corta el envío', a
 
   await user.click(await screen.findByRole('link', { name: 'Subir documento' }))
   await fillIn(user)
+  await forEveryCar(user)
   await user.click(button('Subir documento'))
   await waitFor(() => expect(api.lastUpload()).toBeTruthy())
   await user.click(button('Volver'))
@@ -266,6 +322,7 @@ test('AC-203: sin conexión, lo escrito sigue ahí y se puede repetir', async ()
   const api = fakeApi({ ...REPLIES, [UPLOAD]: unreachable })
   const { user, path } = renderApp(UPLOAD_PAGE)
   await fillIn(user)
+  await forEveryCar(user)
   await user.click(button('Subir documento'))
   expect((await screen.findByRole('alert')).textContent).toContain('No hay conexión')
   expect(field('Título').value).toBe('Frenos ibiza v2')

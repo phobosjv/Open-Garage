@@ -146,7 +146,7 @@ test('subir un documento', async ({ page, browser }) => {
     page.getByLabel('Título'),
     page.getByLabel('Qué es'),
     page.getByLabel('De qué trata'),
-    button(page, 'Añadir coche'),
+    page.locator('label', { hasText: 'Todos los coches' }),
   ])
 })
 

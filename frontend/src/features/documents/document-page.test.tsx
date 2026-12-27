@@ -63,13 +63,13 @@ test('la ficha dice qué es, para qué sirve, cuánto ocupa y quién lo ve', asy
 })
 
 test('AC-016: se abre en el visor y se descarga el original', async () => {
-  openSheet()
+  openSheet({ is_general: true })
   const open = await link('Abrir')
   expect(open.getAttribute('href')).toBe('/documentos/documento-1/ver')
   expect(open.target).toBe('')
   const download = await link('Descargar')
   expect(download.getAttribute('href')).toBe('/api/v1/documents/documento-1/file?download=true')
-  expect(await screen.findByText(/^Es un documento general/)).toBeTruthy()
+  expect(await screen.findByText('Todos los coches: es un documento general.')).toBeTruthy()
 })
 
 test('AC-016: un TXT se abre en otra pestaña', async () => {
@@ -156,8 +156,8 @@ test('si sus coches no llegan, el documento se puede abrir igual', async () => {
   expect(await link('Descargar')).toBeTruthy()
   api.reply('GET /vehicles/coche-1', failure(404, 'not_found'))
   await user.click(within(alert).getByRole('button', { name: 'Volver a intentarlo' }))
-  // Se ha eliminado entre medias: ya no es de nadie.
-  expect(await screen.findByText(/^Es un documento general/)).toBeTruthy()
+  // Se ha eliminado entre medias: ya no sirve para ningún coche (DOC-R002).
+  expect(await screen.findByText(/^No se ha elegido para qué coches sirve/)).toBeTruthy()
 })
 
 /** Adelanta el reloj, y con él lo que se está esperando. */

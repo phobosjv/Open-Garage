@@ -51,13 +51,13 @@ async function loadWhatIsSeen(document: DocumentResponse, signal: AbortSignal): 
   const { category_id, model_ids } = document
   const [categories, { models }] = await Promise.all([
     loadCategories(signal),
-    loadLinks({ vehicle_ids: [], model_ids }, signal),
+    loadLinks({ is_general: false, brands: [], vehicle_ids: [], model_ids }, signal),
   ])
   return { category: categories.find(({ id }) => id === category_id)?.name, models }
 }
 
 function WhatIsSeen({ document, category, models }: Seen & { document: DocumentResponse }) {
-  const { title, description, kind } = document
+  const { title, description, kind, is_general: isGeneral, brands } = document
   return (
     <>
       <p>Podrán abrirlo y descargarlo, y verán estos datos:</p>
@@ -65,6 +65,8 @@ function WhatIsSeen({ document, category, models }: Seen & { document: DocumentR
         <Datum name="Título">{title}</Datum>
         <Datum name="Tipo">{DOCUMENT_KIND_NAMES[kind]}</Datum>
         {category !== undefined && <Datum name="Categoría">{category}</Datum>}
+        {isGeneral && <Datum name="Para qué coches">Todos</Datum>}
+        {brands.length > 0 && <Datum name="Marcas">{brands.join(', ')}</Datum>}
         {models.length > 0 && <Datum name="Modelos">{models.map(modelTitle).join(', ')}</Datum>}
         {description !== null && (
           <Datum name="Descripción">

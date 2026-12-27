@@ -6,7 +6,7 @@ import type { DocumentResponse } from '../../lib/api-types'
 import type { Category } from '../../lib/categories'
 import { documentsApi } from '../../lib/documents'
 import { ChosenFile } from './ChooseFile'
-import { newDocumentOf, type UploadDraft } from './document-draft'
+import { ensureSaysWhatFor, newDocumentOf, type UploadDraft } from './document-draft'
 import { DocumentFields } from './DocumentFields'
 import styles from './documents.module.css'
 import { LinkPicker, LinksField, type Picking } from './LinksField'
@@ -14,7 +14,16 @@ import { RepeatedDocument } from './RepeatedDocument'
 import { SendingStatus } from './SendingStatus'
 import { useUpload } from './use-upload'
 
-const FIELDS = ['file', 'title', 'kind', 'category_id', 'vehicle_ids', 'model_ids']
+const FIELDS = [
+  'file',
+  'title',
+  'kind',
+  'category_id',
+  'is_general',
+  'brands',
+  'vehicle_ids',
+  'model_ids',
+]
 
 interface UploadDetailsProps {
   file: File
@@ -76,6 +85,8 @@ function useSubmit({ file, draft, onDone }: UploadDetailsProps) {
   const [repeated, setRepeated] = useState<Repeated | null>(null)
   const submit = async () => {
     setRepeated(null)
+    // Antes de enviar el fichero: puede tardar, y lo devolvería por lo mismo.
+    ensureSaysWhatFor(draft)
     try {
       const created = await run(newDocumentOf(draft, file))
       if (created) onDone(created.id)

@@ -9,6 +9,8 @@ import {
   aNewPdf,
   aWord,
   countNamed,
+  everything,
+  fillIn,
   recordProgress,
   slow,
   waitUntilRead,
@@ -36,12 +38,6 @@ const notice = (page: Page) => page.getByRole('main').getByRole('status').last()
 async function open(page: Page, account: Account, path: string) {
   await page.goto(path)
   await signIn(page, account)
-}
-
-async function fillIn(page: Page, file: PickedFile | string) {
-  await page.getByLabel('Elegir un fichero').setInputFiles(file)
-  await page.getByLabel('Qué es').selectOption('Manual')
-  await page.getByLabel('De qué trata').selectOption('Frenos')
 }
 
 /** «Abrir» lleva al visor, y desde él se abre en otra pestaña. */
@@ -214,7 +210,7 @@ slow(
   'AC-109 y AC-110: se cancela un envío, y salir a medias pregunta antes',
   async ({ page, account, own }, testInfo) => {
     await open(page, account, UPLOAD)
-    await fillIn(page, await aLargePdf(testInfo.outputPath('grande.pdf'), 150))
+    await fillIn(page, await aLargePdf(testInfo.outputPath('grande.pdf'), 150), true)
     await button(page, 'Subir documento').click()
     await expect(page.getByText(/^Subiendo: [1-9]\d* %/)).toBeVisible()
     await expectAccessible(page)
@@ -241,7 +237,7 @@ test('AC-205: si la sesión termina, se vuelve a entrar y se sube sin perder nad
 }, testInfo) => {
   test.slow()
   await open(page, account, UPLOAD)
-  await fillIn(page, await aLargePdf(testInfo.outputPath('grande.pdf'), 12))
+  await fillIn(page, await aLargePdf(testInfo.outputPath('grande.pdf'), 12), true)
   await page.context().clearCookies()
   await button(page, 'Subir documento').click()
   const dialog = page.getByRole('dialog', { name: 'Tu sesión ha terminado' })
@@ -263,7 +259,7 @@ test('AC-206: lo que no se admite se dice junto al fichero', async ({ page, acco
   await expect(page.getByRole('alert')).toContainText('Solo se admiten PDF, fotos')
   expect(sent.filter((one) => one.startsWith('POST'))).toEqual([])
 
-  await fillIn(page, aWord('macros.docx', 'x', { macros: true }))
+  await fillIn(page, aWord('macros.docx', 'x', { macros: true }), true)
   await button(page, 'Subir documento').click()
   const file = page.getByRole('group', { name: 'macros.docx' })
   await expect(file).toContainText('No se admiten documentos con macros')
@@ -277,7 +273,7 @@ test('AC-209: un fichero que cambia o se borra después de elegirlo se pide otra
 }, testInfo) => {
   const path = await aLargePdf(testInfo.outputPath('grande.pdf'), 1)
   await open(page, account, UPLOAD)
-  await fillIn(page, path)
+  await fillIn(page, path, true)
   const changes = [() => aLargePdf(path, 2), () => rm(path)]
   for (const change of changes) {
     await change()
@@ -351,6 +347,9 @@ test('AC-402: subir y corregir solo con el teclado', async ({ page, account, own
   await button(page, 'Quitar Ibiza rojo').focus()
   await page.keyboard.press('Enter')
   await expect(button(page, 'Añadir coche')).toBeFocused()
+  await everything(page).focus()
+  await page.keyboard.press('Space')
+  await expect(everything(page)).toBeChecked()
   await page.getByLabel('Título').focus()
   await page.keyboard.press('Enter')
   await expect(heading(page, 'Frenos')).toBeVisible()

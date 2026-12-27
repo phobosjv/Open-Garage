@@ -4,16 +4,22 @@ import type {
   DocumentResponse,
   Role,
 } from '../../lib/api-types'
+import { fieldError } from '../../lib/api'
 import { documentsApi, type NewDocument } from '../../lib/documents'
 import { textOf, textOrNull } from '../../lib/form-values'
 import type { Vehicle, VehicleModel } from '../../lib/vehicles'
 import { suggestionFor } from './chosen-file'
 
-/** Para qué sirve un documento. Sin nada, es general (DOC-R002). */
+/** Para qué coches sirve un documento: todos, unas marcas, unos modelos o unos coches (DOC-R002). */
 export interface Links {
+  isGeneral: boolean
+  /** Como salen en la lista de marcas. */
+  brands: readonly string[]
   vehicles: readonly Vehicle[]
   models: readonly VehicleModel[]
 }
+
+export const NO_LINKS: Links = { isGeneral: false, brands: [], vehicles: [], models: [] }
 
 /** Lo escrito en el formulario, tal cual. */
 export interface DocumentDraft extends Links {
@@ -32,7 +38,7 @@ export interface EditDraft extends DocumentDraft {
 
 export function emptyUpload(vehicle: Vehicle | null, category_id = ''): UploadDraft {
   const vehicles = vehicle ? [vehicle] : []
-  return { file: null, title: '', kind: '', category_id, vehicles, models: [] }
+  return { file: null, title: '', kind: '', category_id, ...NO_LINKS, vehicles }
 }
 
 /** Con el fichero elegido y lo que se propone para él. Lo que ha escrito la persona no se toca. */
@@ -53,6 +59,8 @@ export function newDocumentOf(draft: UploadDraft, file: File): NewDocument {
     title: draft.title,
     kind: draft.kind,
     categoryId: draft.category_id,
+    isGeneral: draft.isGeneral,
+    brands: draft.brands,
     vehicleIds: idsOf(draft.vehicles),
     modelIds: idsOf(draft.models),
   }
@@ -70,8 +78,28 @@ export function changesOf(before: EditDraft, now: EditDraft): DocumentChangeRequ
   if (now.kind !== before.kind) changes.kind = now.kind as DocumentKind
   if (now.category_id !== before.category_id) changes.category_id = now.category_id
   if (now.description !== before.description) changes.description = textOrNull(now.description)
+  if (now.isGeneral !== before.isGeneral) changes.is_general = now.isGeneral
+  if (!hasSameItems(now.brands, before.brands)) changes.brands = [...now.brands]
   if (!hasSameItems(now.models, before.models)) changes.model_ids = idsOf(now.models)
   return changes
+}
+
+/** Al subirlo hay que elegirlo, y al cambiarlo no se puede dejar sin nada (DOC-R002). */
+export function ensureSaysWhatFor({ isGeneral, brands, models, vehicles }: Links): void {
+  if (isGeneral || brands.length + models.length + vehicles.length > 0) return
+  throw fieldError(
+    'is_general',
+    'Elige para qué coches sirve: todos, unas marcas, unos modelos o unos coches',
+  )
+}
+
+export function hasSameLinks(one: Links, other: Links): boolean {
+  return (
+    one.isGeneral === other.isGeneral &&
+    hasSameItems(one.brands, other.brands) &&
+    hasSameItems(one.models, other.models) &&
+    hasSameItems(one.vehicles, other.vehicles)
+  )
 }
 
 /** Los coches van de uno en uno, y aparte: también se vinculan a lo que comparte otro taller. */
@@ -104,7 +132,7 @@ export function canManage(document: DocumentResponse, role: Role | null): boolea
   return document.is_own && role !== null && role !== 'user'
 }
 
-/** Un coche o un modelo. */
+/** Un coche o un modelo. Una marca es su nombre. */
 export type Item = Readonly<{ id: string }>
 
 /** Los de `items` que no están en `others`. */
@@ -112,8 +140,13 @@ export function without<T extends Item>(items: readonly T[], others: readonly It
   return items.filter(({ id }) => !others.some((other) => other.id === id))
 }
 
-function hasSameItems(one: readonly Item[], other: readonly Item[]): boolean {
-  return one.length === other.length && without(one, other).length === 0
+function hasSameItems(one: readonly (Item | string)[], other: readonly (Item | string)[]) {
+  const theirs = new Set(other.map(keyOf))
+  return one.length === other.length && one.every((item) => theirs.has(keyOf(item)))
+}
+
+function keyOf(item: Item | string): string {
+  return typeof item === 'string' ? item : item.id
 }
 
 function idsOf(items: readonly Item[]): string[] {

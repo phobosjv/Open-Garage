@@ -131,6 +131,7 @@ test('AC-126: en una vacía se ofrece subir uno, y al volver está', async ({ pa
   const chosen = page.getByLabel('De qué trata').locator('option:checked')
   await expect(chosen).toHaveText('Climatización')
   await page.getByLabel('Qué es').selectOption('Manual')
+  await page.getByRole('checkbox', { name: 'Todos los coches' }).check()
   await button(page, 'Subir documento').click()
   await expect(heading(page, 'Compresor')).toBeVisible()
   await button(page, 'Volver').click()

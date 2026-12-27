@@ -1,0 +1,29 @@
+/* Siempre igual de alto: si no, la ventana daría saltos al escribir. */
+.results {
+  height: min(22rem, 45dvh);
+  overflow-y: auto;
+}
+
+.brands {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.brands button {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.625rem 0.25rem;
+  border: 0;
+  border-bottom: 1px solid var(--linea);
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* Dentro de una lista que se desplaza, por fuera quedaría cortado. */
+.brands button:focus-visible {
+  outline-offset: -3px;
+}

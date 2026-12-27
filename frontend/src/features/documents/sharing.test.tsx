@@ -68,6 +68,15 @@ test('AC-024: antes de compartirlo se ve qué verán los demás', async () => {
   expect(routes(sheet)).not.toContain(SHARE)
 })
 
+test('AC-024: también verán para qué coches sirve: todos y sus marcas', async () => {
+  const sheet = await openSheet({ is_general: true, brands: ['Citroën', 'Suzuki'] })
+  await choose(sheet, 'Compartir')
+  await within(dialog()).findByText('Todos')
+  const shown = [...dialog().querySelectorAll('dl > div')].map((row) => row.textContent)
+  expect(shown).toContain('Para qué cochesTodos')
+  expect(shown).toContain('MarcasCitroën, Suzuki')
+})
+
 test('AC-024: de una foto dice que va sin el lugar donde se hizo', async () => {
   const file = { format: 'jpg', size_bytes: 1000, original_name: 'foto.jpg' } as const
   await choose(await openSheet({ file }), 'Compartir')

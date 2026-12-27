@@ -5,7 +5,7 @@ import { DOCUMENT_KIND_NAMES, documentsApi } from '../../lib/documents'
 import { useRole } from '../../lib/session'
 import { useSending } from '../../lib/use-sending'
 import { modelTitle } from '../../lib/vehicles'
-import { canCorrect, without, type Links } from './document-draft'
+import { canCorrect, NO_LINKS, without, type Links } from './document-draft'
 import styles from './documents.module.css'
 
 interface RepeatedDocumentProps {
@@ -56,12 +56,17 @@ export function RepeatedDocument({ message, document, links, onDone }: RepeatedD
 /** El botón que se ha pulsado desaparece: el teclado viene aquí. */
 const focusOnMount = (element: HTMLElement | null) => element?.focus()
 
-/** De lo elegido, lo que le falta. En uno de otro taller, solo se pueden añadir los coches propios. */
+/**
+ * De los coches y modelos elegidos, los que le faltan. En uno de otro taller, solo se pueden añadir
+ * los coches propios. Uno general ya sirve para todos los modelos, y no admite ninguno (DOC-R002).
+ */
 function missingLinks(document: DocumentResponse, links: Links, canChange: boolean): Links {
   const linked = (ids: readonly string[]) => ids.map((id) => ({ id }))
+  const takesModels = canChange && !document.is_general
   return {
+    ...NO_LINKS,
     vehicles: without(links.vehicles, linked(document.vehicle_ids)),
-    models: canChange ? without(links.models, linked(document.model_ids)) : [],
+    models: takesModels ? without(links.models, linked(document.model_ids)) : [],
   }
 }
 

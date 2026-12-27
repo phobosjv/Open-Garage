@@ -44,6 +44,19 @@ export const modelsApi = {
     request<Page<BrandResponse>>('GET', '/vehicle-brands', { query: { limit: 100 }, signal }),
 }
 
+/** Todas las marcas con algún modelo: para elegir una, no pueden faltar las últimas. */
+export async function loadBrands(signal?: AbortSignal): Promise<string[]> {
+  const names: string[] = []
+  for (let total = 1; names.length < total;) {
+    const query = { limit: 100, offset: names.length }
+    const page = await request<Page<BrandResponse>>('GET', '/vehicle-brands', { query, signal })
+    names.push(...page.items.map(({ name }) => name))
+    // Si mientras tanto se borra alguna, no se pregunta para siempre.
+    total = page.items.length === 0 ? names.length : page.total
+  }
+  return names
+}
+
 /** El identificador puede venir de la dirección de la página: no se usa sin codificar. */
 function vehiclePath(id: string): string {
   return `/vehicles/${encodeURIComponent(id)}`

@@ -675,6 +675,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/backup-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El estado de las copias */
+        get: operations["get_status_api_v1_backup_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Las copias del servidor, la más reciente primero */
+        get: operations["list_backups_api_v1_backups_get"];
+        put?: never;
+        /** Hacer una copia ahora */
+        post: operations["request_backup_api_v1_backups_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/backup-requests/{request_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cómo va un encargo */
+        get: operations["get_request_api_v1_backup_requests__request_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -728,6 +780,21 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
+        /** BackupResponse */
+        BackupResponse: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Origin */
+            origin: string;
+            /** Bytes */
+            bytes: number | null;
+            /** In Drive */
+            in_drive: boolean;
+            /** Expires At */
+            expires_at: string | null;
+        };
         /** BrandResponse */
         BrandResponse: {
             /** Name */
@@ -773,6 +840,17 @@ export interface components {
         CollectionResponse_AnnotationResponse_: {
             /** Items */
             items: components["schemas"]["AnnotationResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** CollectionResponse[BackupResponse] */
+        CollectionResponse_BackupResponse_: {
+            /** Items */
+            items: components["schemas"]["BackupResponse"][];
             /** Total */
             total: number;
             /** Limit */
@@ -909,6 +987,21 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** DestinationResponse */
+        DestinationResponse: {
+            /** Connected */
+            connected: boolean;
+            /** Folder */
+            folder: string;
+            /** Last Upload At */
+            last_upload_at: string | null;
+            /** Last Failure At */
+            last_failure_at: string | null;
+            /** Last Failure Reason */
+            last_failure_reason: string | null;
+            /** Remote Backups */
+            remote_backups: string[];
+        };
         /** DocumentChangeRequest */
         DocumentChangeRequest: {
             /** Title */
@@ -916,6 +1009,10 @@ export interface components {
             kind?: components["schemas"]["DocumentKind"];
             /** Category Id */
             category_id?: string;
+            /** Is General */
+            is_general?: boolean;
+            /** Brands */
+            brands?: string[];
             /** Model Ids */
             model_ids?: string[];
             /** Is Trashed */
@@ -940,6 +1037,10 @@ export interface components {
             category_id: string;
             /** Description */
             description: string | null;
+            /** Is General */
+            is_general: boolean;
+            /** Brands */
+            brands: string[];
             /** Model Ids */
             model_ids: string[];
             /** Vehicle Ids */
@@ -1066,6 +1167,27 @@ export interface components {
         InnerSearchRequest: {
             /** Text */
             text: string;
+        };
+        /** LastBackupResponse */
+        LastBackupResponse: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Bytes */
+            bytes: number | null;
+        };
+        /** LastFailureResponse */
+        LastFailureResponse: {
+            /** Kind */
+            kind: string;
+            /** Reason */
+            reason: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -1268,6 +1390,26 @@ export interface components {
             /** Failures */
             failures: components["schemas"]["FailureResponse"][];
         };
+        /** RequestResponse */
+        RequestResponse: {
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Status */
+            status: string;
+            /** Reason */
+            reason: string | null;
+            /** Backup Id */
+            backup_id: string | null;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+            /** Finished At */
+            finished_at: string | null;
+        };
         /**
          * Role
          * @enum {string}
@@ -1304,6 +1446,25 @@ export interface components {
         SettingsResponse: {
             /** Max Upload Mb */
             max_upload_mb: number;
+        };
+        /** StatusResponse */
+        StatusResponse: {
+            /** Has Key */
+            has_key: boolean;
+            /** Key Changed */
+            key_changed: boolean;
+            /** Free Bytes */
+            free_bytes: number;
+            /**
+             * Next Daily At
+             * Format: date-time
+             */
+            next_daily_at: string;
+            last_backup: components["schemas"]["LastBackupResponse"] | null;
+            destination: components["schemas"]["DestinationResponse"];
+            /** Requests */
+            requests: components["schemas"]["RequestResponse"][];
+            last_failure: components["schemas"]["LastFailureResponse"] | null;
         };
         /** TemporaryPasswordResponse */
         TemporaryPasswordResponse: {
@@ -1411,12 +1572,14 @@ export type AccountChangeRequest = components['schemas']['AccountChangeRequest']
 export type AccountResponse = components['schemas']['AccountResponse'];
 export type AnnotationChangeRequest = components['schemas']['AnnotationChangeRequest'];
 export type AnnotationResponse = components['schemas']['AnnotationResponse'];
+export type BackupResponse = components['schemas']['BackupResponse'];
 export type BrandResponse = components['schemas']['BrandResponse'];
 export type CategoryChangeRequest = components['schemas']['CategoryChangeRequest'];
 export type CategoryCountResponse = components['schemas']['CategoryCountResponse'];
 export type CategoryResponse = components['schemas']['CategoryResponse'];
 export type CollectionResponseAccountResponse = components['schemas']['CollectionResponse_AccountResponse_'];
 export type CollectionResponseAnnotationResponse = components['schemas']['CollectionResponse_AnnotationResponse_'];
+export type CollectionResponseBackupResponse = components['schemas']['CollectionResponse_BackupResponse_'];
 export type CollectionResponseBrandResponse = components['schemas']['CollectionResponse_BrandResponse_'];
 export type CollectionResponseCategoryCountResponse = components['schemas']['CollectionResponse_CategoryCountResponse_'];
 export type CollectionResponseCategoryResponse = components['schemas']['CollectionResponse_CategoryResponse_'];
@@ -1429,6 +1592,7 @@ export type CollectionResponseWorkshopResponse = components['schemas']['Collecti
 export type CustomerChangeRequest = components['schemas']['CustomerChangeRequest'];
 export type CustomerResponse = components['schemas']['CustomerResponse'];
 export type CustomerSearchRequest = components['schemas']['CustomerSearchRequest'];
+export type DestinationResponse = components['schemas']['DestinationResponse'];
 export type DocumentChangeRequest = components['schemas']['DocumentChangeRequest'];
 export type DocumentKind = components['schemas']['DocumentKind'];
 export type DocumentResponse = components['schemas']['DocumentResponse'];
@@ -1444,6 +1608,8 @@ export type FoundDocumentResponse = components['schemas']['FoundDocumentResponse
 export type FragmentResponse = components['schemas']['FragmentResponse'];
 export type Fuel = components['schemas']['Fuel'];
 export type InnerSearchRequest = components['schemas']['InnerSearchRequest'];
+export type LastBackupResponse = components['schemas']['LastBackupResponse'];
+export type LastFailureResponse = components['schemas']['LastFailureResponse'];
 export type LoginRequest = components['schemas']['LoginRequest'];
 export type MatchResponse = components['schemas']['MatchResponse'];
 export type MatchSource = components['schemas']['MatchSource'];
@@ -1462,12 +1628,14 @@ export type PasswordChangeRequest = components['schemas']['PasswordChangeRequest
 export type PreparationResponse = components['schemas']['PreparationResponse'];
 export type PreparationState = components['schemas']['PreparationState'];
 export type QueueResponse = components['schemas']['QueueResponse'];
+export type RequestResponse = components['schemas']['RequestResponse'];
 export type Role = components['schemas']['Role'];
 export type SessionAccount = components['schemas']['SessionAccount'];
 export type SessionResponse = components['schemas']['SessionResponse'];
 export type SessionWorkshop = components['schemas']['SessionWorkshop'];
 export type SettingsChangeRequest = components['schemas']['SettingsChangeRequest'];
 export type SettingsResponse = components['schemas']['SettingsResponse'];
+export type StatusResponse = components['schemas']['StatusResponse'];
 export type TemporaryPasswordResponse = components['schemas']['TemporaryPasswordResponse'];
 export type VehicleChangeRequest = components['schemas']['VehicleChangeRequest'];
 export type VehicleKind = components['schemas']['VehicleKind'];
@@ -2815,6 +2983,16 @@ export interface operations {
                     /** Description */
                     description?: string | null;
                     /**
+                     * Is General
+                     * @default false
+                     */
+                    is_general?: boolean;
+                    /**
+                     * Brands
+                     * @default []
+                     */
+                    brands?: string[];
+                    /**
                      * Model Ids
                      * @default []
                      */
@@ -3524,6 +3702,127 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QueueResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_status_api_v1_backup_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_backups_api_v1_backups_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionResponse_BackupResponse_"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    request_backup_api_v1_backups_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_request_api_v1_backup_requests__request_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
                 };
             };
             /** @description Error */

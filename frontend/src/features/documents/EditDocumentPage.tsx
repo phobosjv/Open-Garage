@@ -18,6 +18,8 @@ import {
   canCorrect,
   changesOf,
   draftOf,
+  ensureSaysWhatFor,
+  hasSameLinks,
   isSameDraft,
   saveVehicles,
   type EditDraft,
@@ -54,7 +56,16 @@ async function loadToEdit(id: string, signal: AbortSignal): Promise<ToEdit> {
   return { document, links, categories }
 }
 
-const FIELDS = ['title', 'kind', 'category_id', 'description', 'vehicle_ids', 'model_ids']
+const FIELDS = [
+  'title',
+  'kind',
+  'category_id',
+  'description',
+  'is_general',
+  'brands',
+  'vehicle_ids',
+  'model_ids',
+]
 
 interface EditFormProps extends ToEdit {
   /** Si no, solo se eligen los coches del taller: lo comparte otro. */
@@ -65,7 +76,7 @@ function EditForm({ document, links, categories, canChange }: EditFormProps) {
   const [initial] = useState(() => draftOf(document, links))
   const [draft, setDraft] = useState(initial)
   const [picking, setPicking] = useState<Picking>(null)
-  const { save, isSaved } = useSave(document.id, initial, draft)
+  const { save, isSaved } = useSave(document.id, initial, draft, canChange)
   const change = (part: Partial<EditDraft>) => setDraft({ ...draft, ...part })
   return (
     <>
@@ -119,11 +130,16 @@ function OwnFields({ draft, categories, onChange }: OwnFieldsProps) {
   )
 }
 
-/** Guarda lo que ha cambiado y vuelve a la ficha. Si falla a medias, repetirlo termina lo que falta. */
-function useSave(id: string, initial: EditDraft, draft: EditDraft) {
+/**
+ * Guarda lo que ha cambiado y vuelve a la ficha. Si falla a medias, repetirlo termina lo que falta.
+ * Al cambiar para qué coches sirve, no se deja sin nada. En lo que comparte otro taller, lo demás es
+ * suyo: quitar los coches propios siempre se puede.
+ */
+function useSave(id: string, initial: EditDraft, draft: EditDraft, canChange: boolean) {
   const goBack = useGoBack(`/documentos/${id}`)
   const isSaved = useRef(false)
   const save = async () => {
+    if (canChange && !hasSameLinks(draft, initial)) ensureSaysWhatFor(draft)
     const changes = changesOf(initial, draft)
     if (Object.keys(changes).length > 0) await documentsApi.change(id, changes)
     await saveVehicles(id, initial, draft)
