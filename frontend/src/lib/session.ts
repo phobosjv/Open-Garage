@@ -12,6 +12,7 @@ export type SessionState =
   | { status: 'temporary_password'; session: Session }
   | { status: 'open'; session: Session }
   | { status: 'expired'; session: Session } // se pide entrar sin perder la pantalla
+  | { status: 'restoring' } // se está restaurando una copia: nadie puede usar la web
 
 export interface SessionActions {
   /** Vuelve a preguntar quién es. */

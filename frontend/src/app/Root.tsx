@@ -6,6 +6,7 @@ import { Dialog } from '../components/Dialog'
 import { SignInForm } from '../features/session/SignInForm'
 import { SearchMemoryContext, type SearchMemory } from '../lib/search-memory'
 import { useSession } from '../lib/session'
+import { RestoringPage } from './RestoringPage'
 import { reloadAt, SessionProvider } from './SessionProvider'
 import { StartPage } from './StartPage'
 
@@ -21,6 +22,7 @@ export function Root() {
 
 function CurrentScreen() {
   const { state, actions } = useSession()
+  if (state.status === 'restoring') return <RestoringPage />
   if (state.status === 'loading' || state.status === 'unreachable') {
     const error = state.status === 'unreachable' ? state.error : undefined
     return <StartPage error={error} onRetry={() => void actions.check()} />

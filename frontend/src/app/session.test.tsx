@@ -1,8 +1,17 @@
 import { act, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest'
 
-import { aSession, failure, fakeApi, noContent, ok, unreachable } from '../test/fake-api'
+import {
+  aSession,
+  failure,
+  fakeApi,
+  HOME_VEHICLES,
+  noContent,
+  ok,
+  unreachable,
+} from '../test/fake-api'
 import { renderApp } from '../test/render-app'
+import { RESTORING_CHECK_MS } from './RestoringPage'
 import { reloadAt } from './SessionProvider'
 
 const CURRENT = 'GET /sessions/current'
@@ -11,6 +20,8 @@ const CLOSE = 'DELETE /sessions/current'
 const CHANGE = 'PUT /accounts/me/password'
 const closed = () => failure(401, 'unauthenticated')
 const temporary = () => ok(aSession({ must_change_password: true }))
+const restoring = () =>
+  failure(503, 'service_unavailable', 'Se está restaurando una copia', { reason: 'restoring' })
 
 const home = () => screen.findByRole('heading', { name: 'Taller Sur' })
 const button = (name: string) => screen.getByRole('button', { name })
@@ -271,4 +282,48 @@ test('AC-204: si falla la propia web, no se queda en blanco', async () => {
   await screen.findByRole('heading', { name: 'Algo ha fallado' })
   await user.click(button('Volver al inicio'))
   expect(reloadAt.start).toHaveBeenCalledOnce()
+})
+
+// --- Mientras se restaura una copia (AC-306)
+
+const notice = () => screen.findByRole('heading', { name: 'Se está restaurando una copia' })
+const nextCheck = () => act(() => vi.advanceTimersByTimeAsync(RESTORING_CHECK_MS))
+
+function withFakeTimers() {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  onTestFinished(() => void vi.useRealTimers())
+}
+
+test('AC-306: al abrir la web lo dice, sin menú ni formulario, y espera', async () => {
+  withFakeTimers()
+  const api = fakeApi({ [CURRENT]: restoring() })
+  renderApp('/coches/1')
+  await notice()
+  expect(screen.getByText(/Vuelve a intentarlo en unos minutos/)).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Menú' })).toBeNull()
+  expect(screen.queryByLabelText('Usuario')).toBeNull()
+
+  await nextCheck()
+  api.reply(CURRENT, unreachable)
+  await nextCheck()
+  expect(api.sent.filter(({ route }) => route === CURRENT)).toHaveLength(3)
+  expect(reloadAt.start).not.toHaveBeenCalled()
+})
+
+test('AC-306: al terminar, la web empieza de cero', async () => {
+  withFakeTimers()
+  const api = fakeApi({ [CURRENT]: restoring() })
+  renderApp()
+  await notice()
+  api.reply(CURRENT, closed())
+  await nextCheck()
+  expect(reloadAt.start).toHaveBeenCalledOnce()
+})
+
+test('AC-306: si empieza mientras se usa, la pantalla cambia', async () => {
+  fakeApi({ [CURRENT]: ok(aSession()), [HOME_VEHICLES]: restoring() })
+  renderApp()
+  await notice()
+  expect(screen.queryByRole('heading', { name: 'Taller Sur' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Menú' })).toBeNull()
 })

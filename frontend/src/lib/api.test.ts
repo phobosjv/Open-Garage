@@ -1,7 +1,15 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { aServedFile, failure, fakeApi, noContent, ok, unreachable, UPLOAD } from '../test/fake-api'
-import { ApiError, download, onSessionProblem, request, toApiError, upload } from './api'
+import {
+  ApiError,
+  download,
+  isRestoring,
+  onSessionProblem,
+  request,
+  toApiError,
+  upload,
+} from './api'
 
 const fail = (promise: Promise<unknown>) =>
   promise.then(
@@ -118,6 +126,26 @@ test('avisa de los problemas con la sesión, y solo de esos', async () => {
   stop()
   await fail(request('GET', '/vehicles'))
   expect(listener).toHaveBeenCalledTimes(2)
+})
+
+test('avisa de que se está restaurando una copia, y no de otro servicio parado', async () => {
+  fakeApi({
+    'GET /vehicles': failure(503, 'service_unavailable', 'Restaurando', { reason: 'restoring' }),
+    'GET /backups': failure(503, 'service_unavailable', 'Sin disco', {
+      reason: 'target_unavailable',
+    }),
+  })
+  const listener = vi.fn()
+  const stop = onSessionProblem(listener)
+  const restoring = await fail(request('GET', '/vehicles'))
+  const elsewhere = await fail(request('GET', '/backups'))
+  stop()
+  expect(listener.mock.calls).toEqual([['restoring']])
+  expect([isRestoring(restoring), isRestoring(elsewhere), isRestoring(new Error('x'))]).toEqual([
+    true,
+    false,
+    false,
+  ])
 })
 
 test('cualquier otro fallo también se puede mostrar', () => {

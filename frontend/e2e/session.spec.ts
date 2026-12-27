@@ -119,6 +119,41 @@ test('AC-203: sin servidor lo dice, también al abrir la web', async ({ page, ac
   await expect(page.getByLabel('Usuario')).toBeVisible()
 })
 
+const RESTORING = {
+  error: {
+    code: 'service_unavailable',
+    message: 'Se está restaurando una copia. Vuelve a intentarlo en unos minutos',
+    details: { reason: 'restoring' },
+  },
+}
+const CLOSED = { error: { code: 'unauthenticated', message: 'Sin sesión', details: {} } }
+
+test('AC-306: mientras se restaura una copia lo dice, sin menú, y al terminar pide entrar', async ({
+  page,
+  account,
+}) => {
+  await page.clock.install()
+  await page.goto('/')
+  await signIn(page, account)
+  await expect(page.getByRole('heading', { name: account.workshop })).toBeVisible()
+
+  // Desde el navegador no se puede restaurar de verdad: la API contesta como entonces.
+  await page.route('**/api/v1/**', (route) => route.fulfill({ status: 503, json: RESTORING }))
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'Se está restaurando una copia' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Menú' })).toHaveCount(0)
+  await expectAccessible(page)
+  await expectNoSideScroll(page)
+
+  // Al terminar, restaurar ha cerrado todas las sesiones.
+  await page.unroute('**/api/v1/**')
+  await page.route('**/api/v1/sessions/current', (route) =>
+    route.fulfill({ status: 401, json: CLOSED }),
+  )
+  await page.clock.fastForward(10_000)
+  await expect(page.getByLabel('Usuario')).toBeVisible()
+})
+
 test('AC-401 y AC-403: accesibilidad de cada pantalla', async ({ page, account }) => {
   test.slow()
   await page.goto('/')

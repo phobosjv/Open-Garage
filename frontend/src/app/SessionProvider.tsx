@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 
-import { onSessionProblem, toApiError } from '../lib/api'
+import { isRestoring, onSessionProblem, toApiError, type SessionProblem } from '../lib/api'
 import {
   sessionApi,
   SessionContext,
@@ -37,6 +37,7 @@ class SessionStore implements SessionActions {
       this.change(stateFor(await sessionApi.current()))
     } catch (cause) {
       const error = toApiError(cause)
+      if (isRestoring(error)) return this.change({ status: 'restoring' })
       const isClosed = error.code === 'unauthenticated'
       this.change(isClosed ? { status: 'closed' } : { status: 'unreachable', error })
     }
@@ -76,8 +77,15 @@ class SessionStore implements SessionActions {
 
   readonly remembersPassword = () => this.typedPassword !== null
 
-  /** Lo que cuenta la API en cualquier petición. Si ya no había sesión, no cambia nada. */
-  readonly noteProblem = (problem: 'unauthenticated' | 'password_change_required') => {
+  /**
+   * Lo que cuenta la API en cualquier petición. Restaurar una copia lo para todo. Lo demás, si ya
+   * no había sesión, no cambia nada.
+   */
+  readonly noteProblem = (problem: SessionProblem) => {
+    if (problem === 'restoring') {
+      if (this.state.status !== 'restoring') this.change({ status: 'restoring' })
+      return
+    }
     if (!('session' in this.state)) return
     const status = problem === 'unauthenticated' ? 'expired' : 'temporary_password'
     this.change({ status, session: this.state.session })

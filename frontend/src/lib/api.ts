@@ -56,6 +56,12 @@ export function isNotFound(cause: unknown): boolean {
   return toApiError(cause).code === 'not_found'
 }
 
+/** La API no atiende a nadie: se está restaurando una copia (OPS-R009). */
+export function isRestoring(cause: unknown): boolean {
+  const error = toApiError(cause)
+  return error.code === 'service_unavailable' && error.details.reason === 'restoring'
+}
+
 /** Lo que se pide o se elimina, o `null` si no existe: alguien puede haberse adelantado. */
 export async function ifExists<T>(pending: Promise<T>): Promise<T | null> {
   try {
@@ -74,11 +80,14 @@ const UNEXPECTED_WITH_ID =
   'Algo ha fallado. Si se repite, avisa a quien lleva la instalación y dale este número:'
 const MAX_WAIT_MS = 30_000
 
-type SessionProblem = 'unauthenticated' | 'password_change_required'
+export type SessionProblem = 'unauthenticated' | 'password_change_required' | 'restoring'
 type SessionListener = (problem: SessionProblem) => void
 const sessionListeners = new Set<SessionListener>()
 
-/** Avisa cuando la API dice que la sesión ya no sirve, venga de la pantalla que venga. */
+/**
+ * Avisa cuando la API dice que la sesión ya no sirve, o que no se puede usar mientras se restaura
+ * una copia, venga de la pantalla que venga.
+ */
 export function onSessionProblem(listener: SessionListener): () => void {
   sessionListeners.add(listener)
   return () => sessionListeners.delete(listener)
@@ -191,10 +200,16 @@ async function read<T>(response: Response): Promise<T> {
 /** Lo que ha fallado. Si es por la sesión, avisa además a quien la lleva. */
 async function failureOf(response: Response): Promise<ApiError> {
   const error = await readError(response)
-  if (error.code === 'unauthenticated' || error.code === 'password_change_required') {
-    for (const listener of sessionListeners) listener(error.code)
-  }
+  const problem = problemOf(error)
+  if (problem) for (const listener of sessionListeners) listener(problem)
   return error
+}
+
+function problemOf(error: ApiError): SessionProblem | null {
+  if (error.code === 'unauthenticated' || error.code === 'password_change_required') {
+    return error.code
+  }
+  return isRestoring(error) ? 'restoring' : null
 }
 
 function send(
