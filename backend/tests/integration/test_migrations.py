@@ -154,6 +154,41 @@ def test_failed_migration_stops_startup(
     assert stopped.value.code not in (0, None)
 
 
+def test_a_restoration_in_progress_is_left_to_copias(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """OPS-R009: la base puede estar a medio restaurar. `copias` la termina y la pone al dia;
+    `migrate` termina bien, para que arranquen la API, el worker y `copias`.
+    """
+
+    def broken(_settings: Settings) -> None:
+        raise RuntimeError("no debe migrar")
+
+    monkeypatch.setattr(migrations, "get_settings", lambda: settings)
+    monkeypatch.setattr(migrations, "migrate", broken)
+    settings.maintenance_flag.parent.mkdir(parents=True)
+    settings.maintenance_flag.touch()
+
+    migrations.main()
+
+
+def test_a_backup_disk_that_fails_does_not_stop_the_update(
+    settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Como la API: sin el disco de las copias no se puede estar restaurando."""
+
+    class Unreadable:
+        def is_file(self) -> bool:
+            raise PermissionError(13, "sin permiso")
+
+    monkeypatch.setattr(migrations, "get_settings", lambda: settings)
+    monkeypatch.setattr(Settings, "maintenance_flag", property(lambda _settings: Unreadable()))
+
+    migrations.main()
+
+    assert _revision(settings) == head_revision()
+
+
 def test_command_line_alembic_uses_the_configured_database(
     settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:

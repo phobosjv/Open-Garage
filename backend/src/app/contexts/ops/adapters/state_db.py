@@ -18,57 +18,76 @@ from app.contexts.ops.domain.request import BackupRequest, RequestKind, RequestS
 from app.platform.db import BUSY_TIMEOUT_MS
 
 STATE_NAME = "estado.db"
-SCHEMA_VERSION = 1
+# Cada version del esquema, con lo que anade a la anterior. Una estado.db vieja se pone al dia
+# al abrirla.
+_SCHEMA_STEPS = (
+    (
+        """
+        CREATE TABLE IF NOT EXISTS backup_request (
+            id TEXT PRIMARY KEY,
+            kind TEXT NOT NULL,
+            backup_id TEXT,
+            status TEXT NOT NULL,
+            reason TEXT,
+            requested_by TEXT,
+            requested_at TEXT NOT NULL,
+            started_at TEXT,
+            finished_at TEXT
+        )
+        """,
+        """
+        CREATE INDEX IF NOT EXISTS backup_request_by_status
+        ON backup_request (status, requested_at)
+        """,
+    ),
+    # Hasta donde llego una restauracion (AC-108).
+    (
+        "ALTER TABLE backup_request ADD COLUMN previous_backup_id TEXT",
+        "ALTER TABLE backup_request ADD COLUMN replacing_database INTEGER NOT NULL DEFAULT 0",
+    ),
+)
+SCHEMA_VERSION = len(_SCHEMA_STEPS)
 
-# Todo en una transaccion: si dos procesos la abren a la vez por primera vez, uno espera al otro.
-_SCHEMA = f"""
-BEGIN IMMEDIATE;
-CREATE TABLE IF NOT EXISTS backup_request (
-    id TEXT PRIMARY KEY,
-    kind TEXT NOT NULL,
-    backup_id TEXT,
-    status TEXT NOT NULL,
-    reason TEXT,
-    requested_by TEXT,
-    requested_at TEXT NOT NULL,
-    started_at TEXT,
-    finished_at TEXT
-);
-CREATE INDEX IF NOT EXISTS backup_request_by_status ON backup_request (status, requested_at);
-PRAGMA user_version = {SCHEMA_VERSION};
-COMMIT;
-"""
 
 _INSERT = """
 INSERT INTO backup_request (
-    id, kind, backup_id, status, reason, requested_by, requested_at, started_at, finished_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    id, kind, backup_id, status, reason, requested_by, requested_at, started_at, finished_at,
+    previous_backup_id, replacing_database
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 """
+# Lo que ya se apunto de una restauracion no se pierde: quien guarda el final puede tener el
+# encargo de antes de apuntarlo.
 _UPSERT = (
     _INSERT
     + """
 ON CONFLICT (id) DO UPDATE SET
     backup_id = excluded.backup_id, status = excluded.status, reason = excluded.reason,
-    started_at = excluded.started_at, finished_at = excluded.finished_at
+    started_at = excluded.started_at, finished_at = excluded.finished_at,
+    previous_backup_id = coalesce(excluded.previous_backup_id, previous_backup_id),
+    replacing_database = max(excluded.replacing_database, replacing_database)
 """
 )
 _BY_ID = """
-SELECT id, kind, backup_id, status, reason, requested_by, requested_at, started_at, finished_at
+SELECT id, kind, backup_id, status, reason, requested_by, requested_at, started_at, finished_at,
+    previous_backup_id, replacing_database
 FROM backup_request WHERE id = ?
 """
 _ANY_RUNNING = "SELECT 1 FROM backup_request WHERE status = 'running'"
 _ANY_OPEN = "SELECT 1 FROM backup_request WHERE status IN ('pending', 'running')"
 _NEXT_PENDING = """
-SELECT id, kind, backup_id, status, reason, requested_by, requested_at, started_at, finished_at
+SELECT id, kind, backup_id, status, reason, requested_by, requested_at, started_at, finished_at,
+    previous_backup_id, replacing_database
 FROM backup_request WHERE status = 'pending' ORDER BY requested_at, rowid LIMIT 1
 """
 _START = "UPDATE backup_request SET status = 'running', started_at = ? WHERE id = ?"
 _OPEN = """
-SELECT id, kind, backup_id, status, reason, requested_by, requested_at, started_at, finished_at
+SELECT id, kind, backup_id, status, reason, requested_by, requested_at, started_at, finished_at,
+    previous_backup_id, replacing_database
 FROM backup_request WHERE status IN ('pending', 'running') ORDER BY requested_at, rowid
 """
 _LAST_FAILURE = """
-SELECT id, kind, backup_id, status, reason, requested_by, requested_at, started_at, finished_at
+SELECT id, kind, backup_id, status, reason, requested_by, requested_at, started_at, finished_at,
+    previous_backup_id, replacing_database
 FROM backup_request WHERE status = 'failed' AND finished_at >= ?
 ORDER BY finished_at DESC, rowid DESC LIMIT 1
 """
@@ -85,7 +104,7 @@ _UNREACHABLE = {
     sqlite3.SQLITE_PERM,
 }
 
-Row = Sequence[str | None]
+Row = Sequence[str | int | None]
 
 
 def _reason(error: OSError | sqlite3.Error) -> FailureReason | None:
@@ -190,10 +209,24 @@ class SqliteOpsState:
 
     def _prepare(self, connection: sqlite3.Connection) -> None:
         connection.execute("PRAGMA journal_mode = WAL")
-        (version,) = connection.execute("PRAGMA user_version").fetchone()
-        if version < SCHEMA_VERSION:
-            connection.executescript(_SCHEMA)
+        if _version(connection) < SCHEMA_VERSION:
+            _upgrade(connection)
         self._ready = True
+
+
+def _version(connection: sqlite3.Connection) -> int:
+    (version,) = connection.execute("PRAGMA user_version").fetchone()
+    return int(version)
+
+
+def _upgrade(connection: sqlite3.Connection) -> None:
+    """En una transaccion: si dos procesos la abren a la vez, el segundo ve lo del primero."""
+    with _transaction(connection):
+        version = _version(connection)
+        for statements in _SCHEMA_STEPS[version:]:
+            for statement in statements:
+                connection.execute(statement)
+        connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
 def _text(moment: datetime) -> str:
@@ -219,12 +252,17 @@ def _row(request: BackupRequest) -> Row:
         _text(request.requested_at),
         _text_or_none(request.started_at),
         _text_or_none(request.finished_at),
+        request.previous_backup_id,
+        int(request.replacing_database),
     )
 
 
-def _request(row: Row) -> BackupRequest:
+def _request(row: Sequence[object]) -> BackupRequest:
     """Las columnas que no admiten nulos se leen como texto."""
-    request_id, kind, backup_id, status, reason, requested_by, requested_at, started, finished = row
+    request_id, kind, backup_id, status, reason, requested_by, requested_at, started, finished = [
+        None if value is None else str(value) for value in row[:9]
+    ]
+    previous_backup_id, replacing_database = row[9:]
     return BackupRequest(
         id=str(request_id),
         kind=RequestKind(str(kind)),
@@ -235,4 +273,6 @@ def _request(row: Row) -> BackupRequest:
         requested_at=_moment(requested_at),
         started_at=None if started is None else _moment(started),
         finished_at=None if finished is None else _moment(finished),
+        previous_backup_id=None if previous_backup_id is None else str(previous_backup_id),
+        replacing_database=bool(replacing_database),
     )

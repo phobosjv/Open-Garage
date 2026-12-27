@@ -93,3 +93,53 @@ def test_a_failed_request_keeps_only_its_reason() -> None:
 def test_a_step_out_of_turn_is_refused(step: Callable[[BackupRequest], BackupRequest]) -> None:
     with pytest.raises(RequestStepError):
         step(pending())
+
+
+# --- Hasta donde llego una restauracion (AC-108)
+
+
+def restoring() -> BackupRequest:
+    request = BackupRequest.new(RequestKind.RESTORE, NOW, backup_id="20261225T030000Z-diaria")
+    return request.started(NOW)
+
+
+def test_a_restoration_notes_its_previous_backup_and_then_the_replacing() -> None:
+    noted = restoring().with_previous("20261226T090000Z-previa")
+    replacing = noted.replacing()
+
+    assert (noted.previous_backup_id, noted.replacing_database) == (
+        "20261226T090000Z-previa",
+        False,
+    )
+    assert (replacing.previous_backup_id, replacing.replacing_database) == (
+        "20261226T090000Z-previa",
+        True,
+    )
+    assert replacing.done(LATER).replacing_database
+
+
+def test_a_new_request_has_no_progress() -> None:
+    request = restoring()
+    assert (request.previous_backup_id, request.replacing_database) == (None, False)
+
+
+@pytest.mark.parametrize(
+    "step",
+    [
+        lambda request: request.replacing(),
+        lambda request: BackupRequest.new(RequestKind.RESTORE, NOW).with_previous("x"),
+        lambda request: request.done(LATER).with_previous("x"),
+        lambda request: BackupRequest.new(RequestKind.BACKUP, NOW).started(NOW).with_previous("x"),
+    ],
+    ids=[
+        "sustituir sin copia previa",
+        "copia previa sin empezar",
+        "copia previa ya terminada",
+        "copia previa de una copia",
+    ],
+)
+def test_a_restoration_step_out_of_turn_is_refused(
+    step: Callable[[BackupRequest], BackupRequest],
+) -> None:
+    with pytest.raises(RequestStepError):
+        step(restoring())

@@ -16,6 +16,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Lo que da `openssl rand -base64 33` son 44 (ops_contracts.md).
 MIN_BACKUP_KEY_LENGTH = 32
+# Existe mientras se restaura una copia (OPS-R009). Lo miran la API, el worker, `copias` y
+# `migrate`.
+MAINTENANCE_FLAG_NAME = "mantenimiento"
 
 
 class Settings(BaseSettings):
@@ -80,6 +83,10 @@ class Settings(BaseSettings):
     def has_backup_key(self) -> bool:
         key = self.backup_encryption_key
         return key is not None and len(key.get_secret_value()) >= MIN_BACKUP_KEY_LENGTH
+
+    @property
+    def maintenance_flag(self) -> Path:
+        return self.backup_target_path / MAINTENANCE_FLAG_NAME
 
     @property
     def database_url(self) -> str:

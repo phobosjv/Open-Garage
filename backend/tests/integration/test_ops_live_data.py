@@ -195,3 +195,13 @@ def test_the_restoration_is_recorded_in_the_main_database(container: Container) 
         assert session.execute(query).all() == [
             ("backup.restored", "20261222T100000Z-diaria", "cuenta-admin", None)
         ]
+
+
+def test_deleting_also_takes_away_what_a_cut_left_half_written(tmp_path: Path) -> None:
+    """AC-108: el que se estaba poniendo cuando se fue la luz."""
+    (tmp_path / "ab").mkdir()
+    (tmp_path / "ab" / "manual.pdf.restaurando").write_bytes(b"a medias")
+
+    LocalStoredFiles(tmp_path).delete("ab/manual.pdf")
+
+    assert list((tmp_path / "ab").iterdir()) == []

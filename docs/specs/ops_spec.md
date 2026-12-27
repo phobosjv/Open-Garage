@@ -124,12 +124,25 @@ Aclaraciones:
    rehízo, y quita los que la base restaurada ya no usa. Todos siguen en la copia previa.
 9. Apunta la restauración en `audit_log` y quita el mantenimiento.
 
-Un corte de luz a mitad deja los datos de antes o los de la copia, nunca una mezcla. Al volver a
-arrancar, `copias` termina lo que faltara de los pasos 7 a 9, o quita el mantenimiento si no se llegó al
-paso 6. Si algo falla antes del paso 6, se quita lo añadido; si falla después, como una migración que no
-se puede hacer, se vuelve a la copia previa. En los dos casos se quita el mantenimiento y el encargo falla.
+Si algo falla antes del paso 6, se quita lo añadido; si falla después, como una migración que no se
+puede hacer, se vuelve a la copia previa. En los dos casos se quita el mantenimiento y el encargo falla.
 Si tampoco se puede volver a la copia previa, el mantenimiento se queda: mejor parada que con los datos
 mezclados.
+
+Un corte de luz a mitad deja los datos de antes o los de la copia, nunca una mezcla. El encargo apunta su
+copia previa en cuanto la tiene, y que va a sustituir la base justo antes de hacerlo. Quitar el
+mantenimiento es siempre lo último. Al volver a arrancar, `copias` mira la restauración que estaba en
+curso antes de rotar, porque la copia que restauraba puede ser de las que sobran:
+
+- Si ya no hay mantenimiento, había terminado, bien o deshecha. No repite nada, porque la web pudo
+  cambiar algo ya, y el encargo queda como cortado.
+- Si no había llegado al paso 6, quita lo añadido y el mantenimiento. El encargo queda como cortado.
+- Si había llegado, sustituye la base otra vez y termina. Hacerlo dos veces da lo mismo: con el
+  mantenimiento puesto, nadie ha cambiado nada. Si no puede terminar, vuelve a la copia previa.
+
+Mientras haya mantenimiento, `migrate` no toca la base, que puede estar a medio restaurar: la pone al
+día `copias`. Si el mantenimiento sigue puesto sin ninguna restauración en curso, es que no se pudo
+volver a la copia previa: `copias` lo registra y lo quita quien administra.
 
 ## Invariantes
 

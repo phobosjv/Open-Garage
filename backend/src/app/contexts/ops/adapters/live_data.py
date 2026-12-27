@@ -148,7 +148,7 @@ class LocalStoredFiles:
 
     def put(self, path: str, content: BinaryIO, sha256: str) -> None:
         target = self._store.resolve(path)
-        partial = target.with_name(f"{target.name}.restaurando")
+        partial = _partial(target)
         try:
             with _storage_errors():
                 target.parent.mkdir(parents=True, exist_ok=True)
@@ -160,8 +160,15 @@ class LocalStoredFiles:
             partial.unlink(missing_ok=True)
 
     def delete(self, path: str) -> None:
+        """Tambien el que dejo a medias un corte mientras se ponia."""
         with _storage_errors():
             self._store.delete(path)
+            _partial(self._store.resolve(path)).unlink(missing_ok=True)
+
+
+def _partial(target: Path) -> Path:
+    """Donde se escribe antes de ponerlo en su ruta."""
+    return target.with_name(f"{target.name}.restaurando")
 
 
 @contextmanager

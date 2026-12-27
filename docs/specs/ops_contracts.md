@@ -31,8 +31,11 @@ LibreOffice, y con rclone desde que se conecta Drive.
 - No publica ningún puerto (`FND-R006`). Tope de memoria `COPIAS_MEMORY`. Hasta la pieza que conecta
   Drive no tiene red, como el worker; desde ella, solo salida a internet.
 - Cada 5 segundos mira si toca la copia diaria y si hay encargos. Al arrancar, antes de nada, vacía
-  `haciendose/`, rota y da por cortado el encargo que estaba en curso.
-- Espera a `migrate`, como la API y el worker.
+  `haciendose/`, da por cortado el encargo que estaba en curso, o deshace o termina la restauración
+  cortada, y después rota. Si el mantenimiento sigue puesto, lo registra (`maintenance_left_on`).
+- Espera a `migrate`, como la API y el worker. Con el mantenimiento puesto, `migrate` no toca la base y
+  termina bien: la pone al día `copias` al terminar la restauración (`OPS-R009`).
+- Lleva las migraciones, como la API: con ellas pone al día una base restaurada.
 - La API y el worker también montan `BACKUP_TARGET_PATH`: la API deja los encargos y los ficheros
   importados, y los dos miran si hay mantenimiento.
 
@@ -86,7 +89,14 @@ Una base SQLite aparte, en modo WAL (`PERS-R001`). No viaja en las copias ni en 
 
 No pasa por Alembic, que lleva solo la base principal: sus tablas las crea quien la abre primero, la
 API o `copias`, y `PRAGMA user_version` dice la versión de su esquema (excepción de `PERS-R004`). Cada
-tabla llega con la pieza que la usa: `backup_request`, con los encargos.
+tabla llega con la pieza que la usa: `backup_request`, con los encargos. Una versión del esquema solo
+añade a la anterior. Quien abre una `estado.db` de una versión anterior la pone al día, en una
+transacción y mirando otra vez la versión dentro de ella: si la abren dos a la vez, lo hace una sola.
+
+| Versión | Qué añade |
+|---|---|
+| 1 | `backup_request` |
+| 2 | `previous_backup_id` y `replacing_database`, en `backup_request` |
 
 | Tabla | Columna | Tipo | Nulo | Notas |
 |---|---|---|---|---|
@@ -97,6 +107,8 @@ tabla llega con la pieza que la usa: `backup_request`, con los encargos.
 | | `reason` | TEXT | Sí | Ver «Motivos de fallo» |
 | | `requested_by` | TEXT | Sí | Cuenta del `admin`. Vacío en la diaria |
 | | `requested_at`, `started_at`, `finished_at` | TEXT | — | UTC |
+| | `previous_backup_id` | TEXT | Sí | `restore`: su copia previa, en cuanto está hecha |
+| | `replacing_database` | INTEGER | No | `restore`: 1 justo antes de sustituir la base. 0 por defecto |
 | `destination` | `connected` | INTEGER | No | Una sola fila |
 | | `key_fingerprint` | TEXT | Sí | `sha256("open-garage:" + clave)`, para notar un cambio de clave. No es la clave |
 | | `last_upload_at`, `last_failure_at` | TEXT | Sí | |
@@ -105,6 +117,8 @@ tabla llega con la pieza que la usa: `backup_request`, con los encargos.
 | `remote_deletion` | `name` | TEXT | No | Lo que la rotación quitó y falta quitar en Drive (`OPS-R006`) |
 
 Los encargos `done` y `failed` se borran a los 30 días: no llevan datos de nadie.
+
+Lo apuntado de una restauración solo avanza: guardar el encargo al terminar no lo borra.
 
 ## Encargos
 
@@ -305,6 +319,7 @@ Borra el permiso. No borra nada en Drive. **204**.
 ## Mantenimiento
 
 - Existe `BACKUP_TARGET_PATH/mantenimiento` solo durante una restauración.
+- `migrate` tampoco toca la base mientras existe.
 - Mientras existe, la API responde a todo **503** `service_unavailable`, con
   `details: { "reason": "restoring" }`. Salvo la salud, `/health` y `/health/ready`, que siguen
   respondiendo: Docker no debe dar la API por averiada mientras se restaura.

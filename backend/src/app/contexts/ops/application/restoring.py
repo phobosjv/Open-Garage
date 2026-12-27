@@ -3,6 +3,9 @@
 Nada cambia para nadie hasta sustituir la base de datos: antes solo se anaden ficheros. Si algo
 falla antes, se quitan; si falla despues, se vuelve a la copia previa. Los datos de antes y los de
 la copia nunca quedan mezclados.
+
+Quitar el mantenimiento es lo ultimo: mientras esta puesto, nadie ha cambiado nada. Por eso, tras
+un corte, una restauracion que ya no lo tiene habia terminado, bien o deshecha, y no se repite.
 """
 
 from __future__ import annotations
@@ -22,6 +25,7 @@ from app.contexts.ops.domain.request import BackupRequest
 from app.contexts.ops.ports.accounts import InstallLog, Sessions
 from app.contexts.ops.ports.backups import BackupStore, LiveDatabase, StoredFiles
 from app.contexts.ops.ports.maintenance import Maintenance
+from app.contexts.ops.ports.state import OpsState
 from app.shared.audit import AuditEntry
 from app.shared.clock import Clock
 
@@ -59,8 +63,10 @@ class RestoreBackup:
         maintenance: Maintenance,
         sessions: Sessions,
         log: InstallLog,
+        state: OpsState,
         clock: Clock,
     ) -> None:
+        """`state`: donde apunta hasta donde llego, por si se corta (AC-108)."""
         self._store = store
         self._database = database
         self._files = files
@@ -68,6 +74,7 @@ class RestoreBackup:
         self._maintenance = maintenance
         self._sessions = sessions
         self._log = log
+        self._state = state
         self._clock = clock
 
     def run(self, request: BackupRequest) -> Backup:
@@ -76,16 +83,31 @@ class RestoreBackup:
         """
         restored = self._checked(request.backup_id)
         self._maintenance.turn_on()
-        before = self._take_previous()
+        request, before = self._take_previous(request)
         changes = _Changes.between(before, restored)
         self._add(changes)
-        try:
-            self._replace(restored, changes, request)
-        except Exception:
-            self._go_back(before, changes)
+        self._finish(request, before, restored, changes)
+        return restored.backup
+
+    def resume(self, request: BackupRequest) -> Backup:
+        """Al arrancar, la que corto un apagon (AC-108).
+
+        Antes de sustituir la base se deshace; despues, se termina. Si falla, BackupFailedError:
+        INTERRUPTED si se ha deshecho, o el motivo por el que no se pudo terminar.
+        """
+        if not self._maintenance.is_on() or request.previous_backup_id is None:
+            # Ya habia terminado, o aun no habia anadido nada.
             self._maintenance.turn_off()
-            raise
-        self._maintenance.turn_off()
+            raise BackupFailedError(FailureReason.INTERRUPTED)
+        before = self._store.manifest(request.previous_backup_id)
+        restored = self._store.manifest(str(request.backup_id))
+        changes = _Changes.between(before, restored)
+        if not request.replacing_database:
+            self._delete(changes.added)
+            self._maintenance.turn_off()
+            raise BackupFailedError(FailureReason.INTERRUPTED)
+        # Sustituirla otra vez da lo mismo: con el mantenimiento puesto nadie ha cambiado nada.
+        self._finish(request, before, restored, changes)
         return restored.backup
 
     def _checked(self, backup_id: str | None) -> Manifest:
@@ -101,11 +123,13 @@ class RestoreBackup:
             raise BackupFailedError(FailureReason.NEWER_VERSION)
         return manifest
 
-    def _take_previous(self) -> Manifest:
+    def _take_previous(self, request: BackupRequest) -> tuple[BackupRequest, Manifest]:
         """Con el mantenimiento ya puesto: despues de hacerla nadie cambia nada."""
         try:
             previous = self._take.run(BackupOrigin.BEFORE_RESTORE, self._clock())
-            return self._store.manifest(previous.id)
+            request = request.with_previous(previous.id)
+            self._state.save(request)
+            return request, self._store.manifest(previous.id)
         except Exception:
             self._maintenance.turn_off()
             raise
@@ -119,8 +143,20 @@ class RestoreBackup:
             self._maintenance.turn_off()
             raise
 
-    def _replace(self, restored: Manifest, changes: _Changes, request: BackupRequest) -> None:
+    def _finish(
+        self, request: BackupRequest, before: Manifest, restored: Manifest, changes: _Changes
+    ) -> None:
+        try:
+            self._replace(request, restored, changes)
+        except Exception:
+            self._go_back(before, changes)
+            self._maintenance.turn_off()
+            raise
+        self._maintenance.turn_off()
+
+    def _replace(self, request: BackupRequest, restored: Manifest, changes: _Changes) -> None:
         backup = restored.backup
+        self._state.save(request.replacing())
         self._database.replace_with(self._store.database_of(backup.id))
         self._database.upgrade()
         self._sessions.close_all_sessions()

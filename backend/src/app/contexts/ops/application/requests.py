@@ -62,16 +62,23 @@ class ServeRequests:
         self._retry_at: datetime | None = None
 
     def recover(self) -> Sequence[BackupRequest]:
-        """Al arrancar: el que estaba en curso se corto (AC-107). Los de hace un mes, fuera."""
-        now = self._clock()
-        interrupted = [
-            request.failed(now, FailureReason.INTERRUPTED)
+        """Al arrancar: el que estaba en curso se corto (AC-107), y una restauracion se deshace o
+        se termina (AC-108). Los de hace un mes, fuera.
+        """
+        cut = [
+            self._recovered(request)
             for request in self._state.open_requests()
             if request.status is RequestStatus.RUNNING
         ]
-        for request in interrupted:
-            self._state.save(request)
-        self._state.remove_finished_before(now - KEPT_FOR)
+        self._state.remove_finished_before(self._clock() - KEPT_FOR)
+        return cut
+
+    def _recovered(self, request: BackupRequest) -> BackupRequest:
+        restore = self._restore
+        if request.kind is RequestKind.RESTORE and restore is not None:
+            return run_recorded(self._state, self._clock, request, lambda: restore.resume(request))
+        interrupted = request.failed(self._clock(), FailureReason.INTERRUPTED)
+        self._state.save(interrupted)
         return interrupted
 
     def run_next(self) -> BackupRequest | None:

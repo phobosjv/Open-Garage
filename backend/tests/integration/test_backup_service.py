@@ -2,21 +2,28 @@
 
 from __future__ import annotations
 
+import io
 import os
 import signal
 import subprocess
 import sys
-from datetime import UTC, datetime
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
 import pytest
+import sqlalchemy as sa
 
 from app.backup_service.main import run_once, start
 from app.config import Settings
 from app.container import Container
+from app.contexts.ops.adapters.live_data import LocalStoredFiles
+from app.contexts.ops.adapters.restoration_log import SqlInstallLog
 from app.contexts.ops.domain.backup import Backup, BackupFailedError, BackupOrigin, FailureReason
+from app.contexts.ops.domain.request import BackupRequest, RequestKind
 from app.platform.migrations import migrate
+from app.shared.audit import AuditEntry
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 NOW = datetime(2026, 12, 26, 9, 0, tzinfo=UTC)
@@ -34,6 +41,9 @@ class FakeLog:
 
     def exception(self, event: str, **values: Any) -> None:
         self.events.append(("exception", event, values))
+
+    def error(self, event: str, **values: Any) -> None:
+        self.events.append(("error", event, values))
 
 
 class Failing:
@@ -110,6 +120,150 @@ def test_start_logs_a_cleaning_that_fails(
     log = FakeLog()
     start(container, log)
     assert log.events == [expected]
+
+
+# --- Un corte durante una restauracion (AC-108)
+
+
+class PowerCut(BaseException):
+    """Como irse la luz: ningun `except Exception` lo para, y nada se recoge."""
+
+
+def cut_once(original: Callable[..., Any], *, after: bool = False) -> Callable[..., Any]:
+    """Se va la luz en la primera llamada: antes de hacerla o, con `after`, al terminarla."""
+    calls: list[object] = []
+
+    def cut(*args: Any) -> Any:
+        calls.append(args)
+        if len(calls) > 1:
+            return original(*args)
+        if after:
+            original(*args)
+        raise PowerCut
+
+    return cut
+
+
+def cut_restoring(container: Container, backup: Backup) -> None:
+    request = BackupRequest.new(RequestKind.RESTORE, NOW, backup_id=backup.id)
+    assert container.ops_state.enqueue_alone(request)
+    with pytest.raises(PowerCut):
+        container.serve_requests.run_next()
+    assert container.maintenance.is_on()
+
+
+def note(container: Container, action: str) -> None:
+    """Algo que se hace en la base principal, para saber de cuando son sus datos."""
+    SqlInstallLog(container.session_factory).record(AuditEntry(action, "x", None, None, NOW))
+
+
+def noted(container: Container) -> list[str]:
+    with container.session_factory() as session:
+        return list(session.scalars(sa.text("SELECT action FROM audit_log ORDER BY rowid")))
+
+
+def stored(container: Container) -> list[str]:
+    root = container.settings.storage_root
+    return sorted(path.relative_to(root).as_posix() for path in root.rglob("*") if path.is_file())
+
+
+def test_a_cut_before_replacing_the_database_is_undone(
+    container: Container, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Siguen los datos de antes, sin lo anadido ni lo que quedo a medias."""
+    for name in ("ab/uno.pdf", "cd/dos.pdf"):
+        container.file_store.write(name, io.BytesIO(name.encode()))
+    backup = container.take_backup.run(BackupOrigin.DAILY, NOW)
+    for name in ("ab/uno.pdf", "cd/dos.pdf"):
+        container.file_store.delete(name)
+    note(container, "hoy")
+    monkeypatch.setattr(LocalStoredFiles, "put", cut_once(LocalStoredFiles.put, after=True))
+    cut_restoring(container, backup)
+    (container.settings.storage_root / "cd" / "dos.pdf.restaurando").write_bytes(b"a medias")
+    log = FakeLog()
+
+    start(container, log)
+
+    assert log.events == [
+        ("warning", "request_failed", {"kind": "restore", "reason": "interrupted"})
+    ]
+    assert stored(container) == []
+    assert noted(container) == ["hoy"]
+    assert not container.maintenance.is_on()
+
+
+def test_a_cut_after_replacing_the_database_is_finished(
+    container: Container, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Aunque la copia sea de las que sobran: se rota despues de terminarla."""
+    backup = container.take_backup.run(BackupOrigin.DAILY, NOW - timedelta(days=20))
+    for days in range(7, 0, -1):
+        container.take_backup.run(BackupOrigin.DAILY, NOW - timedelta(days=days))
+    note(container, "hoy")
+    live = container.live_database
+    monkeypatch.setattr(live, "upgrade", cut_once(live.upgrade))
+    cut_restoring(container, backup)
+    log = FakeLog()
+
+    start(container, log)
+
+    assert log.events == [("info", "request_done", {"kind": "restore", "backup": backup.id})]
+    assert noted(container) == ["backup.restored"]
+    assert backup not in container.backup_store.list()
+    assert not container.maintenance.is_on()
+
+
+def test_a_cut_before_the_previous_backup_only_lifts_maintenance(
+    container: Container, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    backup = container.take_backup.run(BackupOrigin.DAILY, NOW)
+    note(container, "hoy")
+    take = container.take_backup
+    monkeypatch.setattr(take, "run", cut_once(take.run))
+    cut_restoring(container, backup)
+    log = FakeLog()
+
+    start(container, log)
+
+    assert log.events == [
+        ("warning", "request_failed", {"kind": "restore", "reason": "interrupted"})
+    ]
+    assert noted(container) == ["hoy"]
+    assert not container.maintenance.is_on()
+
+
+def test_a_restoration_that_had_finished_is_not_repeated(
+    container: Container, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Se corta despues de quitar el mantenimiento: la web pudo cambiar algo ya."""
+    backup = container.take_backup.run(BackupOrigin.DAILY, NOW)
+    note(container, "hoy")
+    flag = container.maintenance
+    monkeypatch.setattr(flag, "turn_off", cut_once(flag.turn_off, after=True))
+    request = BackupRequest.new(RequestKind.RESTORE, NOW, backup_id=backup.id)
+    assert container.ops_state.enqueue_alone(request)
+    with pytest.raises(PowerCut):
+        container.serve_requests.run_next()
+    note(container, "despues")
+    log = FakeLog()
+
+    start(container, log)
+
+    assert log.events == [
+        ("warning", "request_failed", {"kind": "restore", "reason": "interrupted"})
+    ]
+    assert noted(container) == ["backup.restored", "despues"]
+
+
+def test_maintenance_left_on_without_a_restoration_is_said(container: Container) -> None:
+    """Solo pasa si no se pudo volver a la copia previa: lo quita quien administra."""
+    container.maintenance.turn_on()
+    log = FakeLog()
+
+    start(container, log)
+
+    assert log.events == [("error", "maintenance_left_on", {})]
+    assert container.maintenance.is_on()
 
 
 @pytest.mark.skipif(os.name != "posix", reason="Windows no envia SIGTERM: cierra el proceso")

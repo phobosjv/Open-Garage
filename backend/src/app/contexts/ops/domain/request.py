@@ -47,6 +47,10 @@ class BackupRequest:
     reason: FailureReason | None = None
     started_at: datetime | None = None
     finished_at: datetime | None = None
+    # Hasta donde llego una restauracion: si se corta, `copias` sabe al arrancar si deshacerla o
+    # terminarla (AC-108). Solo avanza.
+    previous_backup_id: str | None = None  # su copia previa, ya hecha
+    replacing_database: bool = False  # ya se empezo a sustituir la base de datos
 
     @classmethod
     def new(
@@ -87,6 +91,23 @@ class BackupRequest:
     def failed(self, now: datetime, reason: FailureReason) -> BackupRequest:
         self._require(RequestStatus.RUNNING)
         return replace(self, status=RequestStatus.FAILED, finished_at=now, reason=reason)
+
+    def with_previous(self, backup_id: str) -> BackupRequest:
+        """La restauracion ya tiene su copia previa: hasta aqui no ha cambiado nada."""
+        self._require_restoring()
+        return replace(self, previous_backup_id=backup_id)
+
+    def replacing(self) -> BackupRequest:
+        """Va a sustituir la base: desde aqui, un corte se termina, no se deshace."""
+        self._require_restoring()
+        if self.previous_backup_id is None:
+            raise RequestStepError("Sin copia previa no se sustituye la base de datos")
+        return replace(self, replacing_database=True)
+
+    def _require_restoring(self) -> None:
+        if self.kind is not RequestKind.RESTORE:
+            raise RequestStepError(f"Un encargo {self.kind.value} no restaura")
+        self._require(RequestStatus.RUNNING)
 
     def _require(self, status: RequestStatus) -> None:
         if self.status is not status:

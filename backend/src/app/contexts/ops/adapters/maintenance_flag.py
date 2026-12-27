@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from pathlib import Path
 
-FLAG_NAME = "mantenimiento"
+from app.config import MAINTENANCE_FLAG_NAME
 
 
 class MaintenanceFlag:
     def __init__(self, target: Path) -> None:
-        self._flag = target / FLAG_NAME
+        self._flag = target / MAINTENANCE_FLAG_NAME
 
     def is_on(self) -> bool:
         """La API lo mira en cada peticion: un disco que falla no debe pararla entera."""

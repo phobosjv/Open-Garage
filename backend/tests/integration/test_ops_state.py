@@ -184,3 +184,68 @@ def test_an_unusable_target_gives_only_its_reason(tmp_path: Path, broken: str) -
     with pytest.raises(BackupFailedError) as failure:
         SqliteOpsState(target).open_requests()
     assert failure.value.reason is FailureReason.TARGET_UNAVAILABLE
+
+
+# --- Hasta donde llego una restauracion (AC-108)
+
+
+def test_the_progress_of_a_restoration_is_kept(state: SqliteOpsState) -> None:
+    """Quien guarda el final puede tener el encargo de antes de apuntarlo: no se pierde."""
+    request = BackupRequest.new(RequestKind.RESTORE, NOW, backup_id="20261225T030000Z-diaria")
+    state.enqueue(request)
+    started = state.take_next(NOW)
+    assert started is not None
+    replacing = started.with_previous("20261226T090000Z-previa").replacing()
+    state.save(replacing)
+    assert state.get(request.id) == replacing
+
+    state.save(started.done(NOW + timedelta(minutes=2)))
+
+    finished = state.get(request.id)
+    assert finished is not None
+    assert finished.status is RequestStatus.DONE
+    assert (finished.previous_backup_id, finished.replacing_database) == (
+        "20261226T090000Z-previa",
+        True,
+    )
+
+
+def _first_version(folder: Path) -> None:
+    """La que dejo la version anterior de `copias`, con un encargo."""
+    with closing(sqlite3.connect(folder / STATE_NAME)) as connection:
+        connection.execute("PRAGMA journal_mode = WAL")
+        connection.executescript(
+            """
+            CREATE TABLE backup_request (
+                id TEXT PRIMARY KEY, kind TEXT NOT NULL, backup_id TEXT, status TEXT NOT NULL,
+                reason TEXT, requested_by TEXT, requested_at TEXT NOT NULL, started_at TEXT,
+                finished_at TEXT
+            );
+            INSERT INTO backup_request VALUES
+                ('viejo', 'backup', NULL, 'pending', NULL, NULL, '2026-12-26T09:00:00.000000Z',
+                 NULL, NULL);
+            PRAGMA user_version = 1;
+            """
+        )
+
+
+def test_a_first_version_state_is_brought_up_to_date(tmp_path: Path) -> None:
+    _first_version(tmp_path)
+
+    old = SqliteOpsState(tmp_path).get("viejo")
+
+    assert old == BackupRequest(
+        id="viejo", kind=RequestKind.BACKUP, requested_at=NOW.replace(microsecond=0)
+    )
+    with closing(sqlite3.connect(tmp_path / STATE_NAME)) as connection:
+        assert connection.execute("PRAGMA user_version").fetchone() == (SCHEMA_VERSION,)
+    assert SCHEMA_VERSION == 2
+
+
+def test_two_processes_bringing_it_up_to_date_at_once_do_it_once(tmp_path: Path) -> None:
+    """La API y `copias` arrancan a la vez con la version nueva: la segunda ve lo de la primera."""
+    _first_version(tmp_path)
+
+    opened = at_once(4, lambda: len(SqliteOpsState(tmp_path).open_requests()))
+
+    assert opened == [1, 1, 1, 1]

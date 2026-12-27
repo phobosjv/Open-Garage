@@ -87,6 +87,7 @@ class OpsProviders:
             self.maintenance,
             self.access,
             SqlInstallLog(self.session_factory),
+            self.ops_state,
             self.clock,
         )
 

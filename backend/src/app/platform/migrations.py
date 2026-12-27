@@ -89,10 +89,23 @@ def migrate(settings: Settings, script_dir: Path = ALEMBIC_DIR) -> Path | None:
         engine.dispose()
 
 
+def is_restoring(settings: Settings) -> bool:
+    """Como la API: un disco de copias que falla no impide arrancar."""
+    try:
+        return settings.maintenance_flag.is_file()
+    except OSError:
+        return False
+
+
 def main() -> None:
     settings = get_settings()
     configure_logging(settings.log_level)
     log = get_logger("migrations")
+    if is_restoring(settings):
+        # Una restauracion cortada: la base puede estar a medias, y `copias` la termina y la pone
+        # al dia. Sin fallar, para que arranquen la API, el worker y `copias` (OPS-R009).
+        log.warning("migration_skipped_restoring")
+        return
     try:
         copy = migrate(settings)
     except Exception as error:

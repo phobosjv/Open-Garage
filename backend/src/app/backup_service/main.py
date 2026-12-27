@@ -18,7 +18,7 @@ from structlog.stdlib import BoundLogger
 from app.config import get_settings
 from app.container import Container
 from app.contexts.ops.domain.backup import BackupFailedError
-from app.contexts.ops.domain.request import BackupRequest
+from app.contexts.ops.domain.request import BackupRequest, RequestKind
 from app.platform.logging import configure_logging, get_logger
 
 # Lo mismo que tarda la pantalla en volver a preguntar.
@@ -56,13 +56,27 @@ def _log_finished(log: BoundLogger, request: BackupRequest) -> None:
 
 
 def start(container: Container, log: BoundLogger) -> None:
-    """Lo que dejo a medias un corte, fuera; las que sobren, tambien; y lo cortado, fallido."""
+    """Lo que dejo a medias un corte, fuera; lo cortado, fallido, o terminado si era restaurar; y
+    las que sobren, tambien fuera.
+
+    Se rota despues de recuperar: la copia que se estaba restaurando puede ser de las que sobran.
+    """
+    cleaned = False
     with _logged(log, "backup_cleanup_failed", "backup_cleanup_error"):
         container.backup_store.discard_unfinished()
-        container.rotate_backups.run(container.clock())
+        cleaned = True
     with _logged(log, "requests_unavailable", "request_error"):
         for request in container.serve_requests.recover():
-            log.warning("request_interrupted", kind=request.kind.value)
+            if request.kind is RequestKind.RESTORE:
+                _log_finished(log, request)
+            else:
+                log.warning("request_interrupted", kind=request.kind.value)
+    if container.maintenance.is_on():
+        # Solo queda puesto si no se pudo volver a la copia previa: lo quita quien administra.
+        log.error("maintenance_left_on")
+    if cleaned:
+        with _logged(log, "backup_cleanup_failed", "backup_cleanup_error"):
+            container.rotate_backups.run(container.clock())
 
 
 def run_service(container: Container) -> None:
