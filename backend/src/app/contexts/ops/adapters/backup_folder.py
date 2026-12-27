@@ -124,6 +124,18 @@ class LocalBackupStore:
         except (ValueError, KeyError, TypeError, AttributeError) as error:
             raise BackupFailedError(FailureReason.DAMAGED) from error
 
+    def database_of(self, backup_id: str) -> Path:
+        Backup.from_id(backup_id)
+        return self._root / COPIES_DIR / backup_id / DATABASE_NAME
+
+    def open_content(self, sha256: str) -> BinaryIO:
+        if not _SHA256.fullmatch(sha256):
+            raise BackupFailedError(FailureReason.DAMAGED)
+        try:
+            return _content_path(self._root, sha256).open("rb")
+        except FileNotFoundError as error:
+            raise BackupFailedError(FailureReason.DAMAGED) from error
+
     def remove(self, backup_id: str) -> None:
         """Primero sale de la lista, de una vez; luego se borra. Si se corta, no queda a medias."""
         Backup.from_id(backup_id)

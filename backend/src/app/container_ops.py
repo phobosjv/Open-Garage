@@ -5,23 +5,32 @@ Va aparte porque container.py no cabia en 400 lineas. Container la hereda: sigue
 
 from __future__ import annotations
 
-from functools import cached_property
+from functools import cached_property, partial
+
+from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
 from app.contexts.identity.application.access import Access
 from app.contexts.ops.adapters.backup_folder import LocalBackupStore
-from app.contexts.ops.adapters.live_data import LocalSourceFiles, SqliteLiveDatabase
+from app.contexts.ops.adapters.live_data import (
+    LocalSourceFiles,
+    LocalStoredFiles,
+    SqliteLiveDatabase,
+)
 from app.contexts.ops.adapters.maintenance_flag import MaintenanceFlag
+from app.contexts.ops.adapters.restoration_log import SqlInstallLog
 from app.contexts.ops.adapters.state_db import SqliteOpsState
 from app.contexts.ops.application.daily import DailyBackups
 from app.contexts.ops.application.panel import BackupPanel
 from app.contexts.ops.application.requests import ServeRequests
+from app.contexts.ops.application.restoring import RestoreBackup
 from app.contexts.ops.application.rotation import RotateBackups
 from app.contexts.ops.application.taking import TakeBackup
 from app.contexts.ops.domain.schedule import DailySchedule
-from app.contexts.ops.ports.backups import BackupStore
+from app.contexts.ops.ports.backups import BackupStore, LiveDatabase
 from app.contexts.ops.ports.maintenance import Maintenance
 from app.contexts.ops.ports.state import OpsState
+from app.platform.migrations import migrate
 from app.shared.clock import Clock
 from app.shared.version import APP_VERSION
 
@@ -32,7 +41,12 @@ class OpsProviders:
 
     @property
     def access(self) -> Access:
-        """Lo da Container: comprueba la contrasena de quien pide restaurar (ARCH-R002)."""
+        """Lo da Container: la contrasena de quien pide restaurar y las sesiones (ARCH-R002)."""
+        raise NotImplementedError
+
+    @property
+    def session_factory(self) -> sessionmaker[Session]:
+        """Lo da Container: la base principal, para anotar en `audit_log`."""
         raise NotImplementedError
 
     @cached_property
@@ -54,10 +68,27 @@ class OpsProviders:
         return DailySchedule(self.settings.backup_hour, self.settings.zone)
 
     @cached_property
+    def live_database(self) -> LiveDatabase:
+        """Restaurar la pone al dia con las mismas migraciones que al arrancar."""
+        return SqliteLiveDatabase(self.settings.database_path, partial(migrate, self.settings))
+
+    @cached_property
     def take_backup(self) -> TakeBackup:
-        database = SqliteLiveDatabase(self.settings.database_path)
         files = LocalSourceFiles(self.settings.storage_root)
-        return TakeBackup(self.backup_store, database, files, APP_VERSION)
+        return TakeBackup(self.backup_store, self.live_database, files, APP_VERSION)
+
+    @cached_property
+    def restore_backup(self) -> RestoreBackup:
+        return RestoreBackup(
+            self.backup_store,
+            self.live_database,
+            LocalStoredFiles(self.settings.storage_root),
+            self.take_backup,
+            self.maintenance,
+            self.access,
+            SqlInstallLog(self.session_factory),
+            self.clock,
+        )
 
     @cached_property
     def rotate_backups(self) -> RotateBackups:
@@ -76,7 +107,13 @@ class OpsProviders:
 
     @cached_property
     def serve_requests(self) -> ServeRequests:
-        return ServeRequests(self.ops_state, self.take_backup, self.rotate_backups, self.clock)
+        return ServeRequests(
+            self.ops_state,
+            self.take_backup,
+            self.rotate_backups,
+            self.clock,
+            self.restore_backup,
+        )
 
     @cached_property
     def backup_panel(self) -> BackupPanel:

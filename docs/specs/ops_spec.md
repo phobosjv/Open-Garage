@@ -120,12 +120,16 @@ Aclaraciones:
 5. Devuelve al almacén los ficheros que faltan. Solo añade: hasta aquí, nada ha cambiado para nadie.
 6. Sustituye la base de datos de una vez, con la copia de SQLite.
 7. La pone al día con las migraciones y cierra todas las sesiones.
-8. Quita los ficheros que la base restaurada ya no usa: siguen en la copia previa.
+8. Devuelve los ficheros que cambiaron sin cambiar de ruta, como la versión en PDF de un Word que se
+   rehízo, y quita los que la base restaurada ya no usa. Todos siguen en la copia previa.
 9. Apunta la restauración en `audit_log` y quita el mantenimiento.
 
 Un corte de luz a mitad deja los datos de antes o los de la copia, nunca una mezcla. Al volver a
 arrancar, `copias` termina lo que faltara de los pasos 7 a 9, o quita el mantenimiento si no se llegó al
-paso 6. Si la base restaurada no se puede poner al día, se vuelve a la copia previa y el encargo falla.
+paso 6. Si algo falla antes del paso 6, se quita lo añadido; si falla después, como una migración que no
+se puede hacer, se vuelve a la copia previa. En los dos casos se quita el mantenimiento y el encargo falla.
+Si tampoco se puede volver a la copia previa, el mantenimiento se queda: mejor parada que con los datos
+mezclados.
 
 ## Invariantes
 

@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from datetime import datetime, timedelta
 
+from app.contexts.ops.application.restoring import RestoreBackup
 from app.contexts.ops.application.rotation import RotateBackups
 from app.contexts.ops.application.taking import TakeBackup
 from app.contexts.ops.domain.backup import Backup, BackupFailedError, BackupOrigin, FailureReason
@@ -45,12 +46,19 @@ def run_recorded(
 
 class ServeRequests:
     def __init__(
-        self, state: OpsState, take: TakeBackup, rotate: RotateBackups, clock: Clock
+        self,
+        state: OpsState,
+        take: TakeBackup,
+        rotate: RotateBackups,
+        clock: Clock,
+        restore: RestoreBackup | None = None,
     ) -> None:
+        """Sin `restore`, un encargo de restaurar falla como uno que no se sabe hacer."""
         self._state = state
         self._take = take
         self._rotate = rotate
         self._clock = clock
+        self._restore = restore
         self._retry_at: datetime | None = None
 
     def recover(self) -> Sequence[BackupRequest]:
@@ -87,6 +95,8 @@ class ServeRequests:
         return run_recorded(self._state, self._clock, request, lambda: self._work(request))
 
     def _work(self, request: BackupRequest) -> Backup:
+        if request.kind is RequestKind.RESTORE and self._restore is not None:
+            return self._restore.run(request)
         if request.kind is not RequestKind.BACKUP:
             # Uno que esta version no sabe hacer, dejado por otra mas nueva.
             raise BackupFailedError(FailureReason.UNEXPECTED_ERROR)

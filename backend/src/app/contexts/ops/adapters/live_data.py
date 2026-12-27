@@ -1,19 +1,24 @@
-"""La base de datos principal y STORAGE_ROOT, como los lee una copia. Ninguno se modifica."""
+"""La base de datos principal y STORAGE_ROOT: los lee una copia, y los sustituye restaurarla."""
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import os
 import sqlite3
-from collections.abc import Collection, Sequence
-from contextlib import AbstractContextManager, closing
+from collections.abc import Callable, Collection, Iterator, Sequence
+from contextlib import AbstractContextManager, closing, contextmanager
 from pathlib import Path
 from typing import BinaryIO
+
+from alembic.script import ScriptDirectory
 
 from app.contexts.ops.domain.backup import BackupFailedError, FailureReason
 from app.contexts.ops.ports.backups import SourceFile
 from app.platform.db import BUSY_TIMEOUT_MS
 from app.platform.filestore import FileStore
+from app.platform.logging import get_logger
+from app.platform.migrations import ALEMBIC_DIR
 
 _CHUNK_BYTES = 1024 * 1024
 
@@ -30,9 +35,21 @@ def _sync(path: Path) -> None:
         os.fsync(written.fileno())
 
 
+def _no_upgrade() -> object:
+    raise NotImplementedError("Sin migraciones no se puede restaurar")
+
+
 class SqliteLiveDatabase:
-    def __init__(self, database_path: Path) -> None:
+    def __init__(
+        self,
+        database_path: Path,
+        upgrade: Callable[[], object] = _no_upgrade,
+        scripts: Path = ALEMBIC_DIR,
+    ) -> None:
+        """`upgrade`: la migracion de la aplicacion. Solo la necesita quien restaura."""
         self._path = database_path
+        self._upgrade = upgrade
+        self._scripts = scripts
 
     def size(self) -> int:
         wal = self._path.with_name(f"{self._path.name}-wal")
@@ -68,6 +85,26 @@ class SqliteLiveDatabase:
             return False
         return rows == [("ok",)]
 
+    def knows_revision(self, revision: str) -> bool:
+        """Exacta: Alembic tambien acepta el principio de una, y «001» seria la 0010."""
+        scripts = ScriptDirectory(str(self._scripts)).walk_revisions()
+        return revision in {script.revision for script in scripts}
+
+    def replace_with(self, source: Path) -> None:
+        """De una vez: o queda la de antes o la nueva. Sigue en modo WAL (PERS-R001)."""
+        with closing(_connect(source, "ro")) as copy, closing(_connect(self._path, "rw")) as live:
+            # Que la sustitucion este en el disco antes de seguir, aunque se vaya la luz.
+            live.execute("PRAGMA synchronous=FULL")
+            copy.backup(live)
+
+    def upgrade(self) -> None:
+        try:
+            self._upgrade()
+        except Exception as error:
+            # Solo el tipo: el texto de un error de SQL puede llevar datos.
+            get_logger("backups").warning("restore_upgrade_failed", error=type(error).__name__)
+            raise BackupFailedError(FailureReason.MIGRATION_FAILED) from error
+
 
 class LocalSourceFiles:
     def __init__(self, storage_root: Path) -> None:
@@ -101,6 +138,64 @@ class LocalSourceFiles:
             return SourceFile(relative, _sha256_of(path), stat.st_size, stat.st_mtime_ns)
         except FileNotFoundError:
             return None
+
+
+class LocalStoredFiles:
+    """STORAGE_ROOT al restaurar. Toda ruta se valida contra el (SEC-R008)."""
+
+    def __init__(self, storage_root: Path) -> None:
+        self._store = FileStore(storage_root)
+
+    def put(self, path: str, content: BinaryIO, sha256: str) -> None:
+        target = self._store.resolve(path)
+        partial = target.with_name(f"{target.name}.restaurando")
+        try:
+            with _storage_errors():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                if _write_counting(partial, content) != sha256:
+                    raise BackupFailedError(FailureReason.DAMAGED)
+                partial.replace(target)
+                _save_names(target.parent)
+        finally:
+            partial.unlink(missing_ok=True)
+
+    def delete(self, path: str) -> None:
+        with _storage_errors():
+            self._store.delete(path)
+
+
+@contextmanager
+def _storage_errors() -> Iterator[None]:
+    """El disco lleno se dice. Lo demas sigue como error inesperado."""
+    try:
+        yield
+    except OSError as error:
+        if error.errno != errno.ENOSPC:
+            raise
+        raise BackupFailedError(FailureReason.STORAGE_FULL) from error
+
+
+def _write_counting(target: Path, content: BinaryIO) -> str:
+    """Lo escribe en el disco y devuelve el sha256 de lo escrito."""
+    digest = hashlib.sha256()
+    with target.open("wb") as written:
+        for chunk in iter(lambda: content.read(_CHUNK_BYTES), b""):
+            digest.update(chunk)
+            written.write(chunk)
+        written.flush()
+        os.fsync(written.fileno())
+    return digest.hexdigest()
+
+
+def _save_names(folder: Path) -> None:
+    """El nombre de un fichero lo guarda su carpeta. Windows no lo permite: alli se desarrolla."""
+    if os.name != "posix":
+        return
+    descriptor = os.open(folder, os.O_RDONLY)
+    try:
+        os.fsync(descriptor)
+    finally:
+        os.close(descriptor)
 
 
 def _sha256_of(path: Path) -> str:

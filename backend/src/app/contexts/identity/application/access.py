@@ -137,6 +137,15 @@ class Access:
             store.login_attempts.delete(self._fingerprint(account.username))
         return True
 
+    def close_all_sessions(self) -> None:
+        """Las de todas las cuentas, como tras restaurar una copia (OPS-R009).
+
+        Las sesiones guardadas en la copia volverian a valer, tambien las de alguien a quien se
+        quito el acceso despues.
+        """
+        with self._write() as store:
+            store.sessions.delete_all()
+
     def _count_attempt(self, username: str) -> Account | None:
         """Antes de comprobar la contrasena: si no, muchos a la vez evitarian la espera."""
         now = self._clock()

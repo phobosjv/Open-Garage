@@ -351,6 +351,8 @@ class BackupStore(Protocol):
     def missing_files(self, contents: Mapping[str, str]) -> Collection[str]: ...  # hashes
     def begin(self, backup_id: str) -> PendingBackup: ...
     def manifest(self, backup_id: str) -> Manifest: ...  # BackupFailedError(DAMAGED) si no vale
+    def database_of(self, backup_id: str) -> Path: ...  # su base.db
+    def open_content(self, sha256: str) -> AbstractContextManager[BinaryIO]: ...  # DAMAGED si falta
     def remove(self, backup_id: str) -> None: ...
     def remove_unused_files(self) -> int: ...  # nunca mientras se hace una copia
     def discard_unfinished(self) -> None: ...  # lo que dejó a medias un corte
@@ -374,6 +376,8 @@ class LiveDatabase(Protocol):
     def replace_with(self, source: Path) -> None: ...  # de una vez, con la copia de SQLite
     def schema_revision(self, database: Path) -> str: ...
     def is_sound(self, database: Path) -> bool: ...  # PRAGMA integrity_check
+    def knows_revision(self, revision: str) -> bool: ...  # exacta; si no, es de una versión más nueva
+    def upgrade(self) -> None: ...  # las migraciones; BackupFailedError(MIGRATION_FAILED)
 
 
 @dataclass(frozen=True)
@@ -389,6 +393,13 @@ class SourceFiles(Protocol):
 
     def scan(self, known: Collection[SourceFile]) -> Sequence[SourceFile]: ...
     def open(self, path: str) -> AbstractContextManager[BinaryIO]: ...
+
+
+class StoredFiles(Protocol):
+    """STORAGE_ROOT al restaurar. Solo se escribe con el mantenimiento puesto (OPS-R009)."""
+
+    def put(self, path: str, content: BinaryIO, sha256: str) -> None: ...  # DAMAGED, STORAGE_FULL
+    def delete(self, path: str) -> None: ...  # no falla si ya no estaba
 
 
 class RemoteMirror(Protocol):
@@ -427,10 +438,26 @@ class PasswordCheck(Protocol):
     """La contraseña de quien pide restaurar. Cuenta como un intento de entrar (SEC-R004)."""
 
     def confirm_password(self, actor: Principal, password: str) -> bool: ...  # TooManyAttemptsError
+
+
+class Sessions(Protocol):
+    def close_all_sessions(self) -> None: ...  # las de todas las cuentas, en la base restaurada
+
+
+class InstallLog(Protocol):
+    """audit_log, en la base principal (OPS-R014)."""
+
+    def record(self, entry: AuditEntry) -> None: ...  # en su propia transacción
 ```
 
 De `identity`, por sus casos de uso públicos (`ARCH-R002`): comprobar la contraseña de una cuenta, con el
-límite de intentos (`Access.confirm_password` cumple `PasswordCheck`), y cerrar todas las sesiones.
+límite de intentos (`Access.confirm_password` cumple `PasswordCheck`), y cerrar todas las sesiones
+(`Access.close_all_sessions` cumple `Sessions`).
+
+- `StoredFiles.put` escribe al lado, comprueba el `sha256` de lo escrito y solo entonces lo pone en su
+  ruta, de una vez. Toda ruta se valida contra `STORAGE_ROOT` (`SEC-R008`).
+- `LiveDatabase.upgrade` usa las mismas migraciones que al arrancar la API, con su copia
+  pre-migración. Por eso la imagen de `copias` lleva `alembic/`.
 
 - `enqueue_alone` mira si hay otro encargo pendiente o en curso y apunta el nuevo en la misma
   transacción: dos peticiones a la vez no dejan dos restauraciones.

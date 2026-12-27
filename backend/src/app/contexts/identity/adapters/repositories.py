@@ -181,6 +181,9 @@ class SqlSessionRepository:
     def delete_expired(self, now: datetime) -> None:
         self._db.execute(sa.delete(SessionRow).where(SessionRow.expires_at <= now))
 
+    def delete_all(self) -> None:
+        self._db.execute(sa.delete(SessionRow))
+
 
 class SqlLoginAttemptsRepository:
     def __init__(self, db: DbSession) -> None:

@@ -290,6 +290,7 @@ contraseña definitiva (`IDN-R012`). Un módulo no tiene que acordarse de proteg
 | Caso de uso | Qué hace |
 |---|---|
 | `Access.confirm_password(actor, password)` | Si la contraseña es la de quien lo pide. Cuenta como un intento de entrar: tras demasiados fallos, `TooManyAttemptsError` (`SEC-R004`). Acertar borra los fallos, como al entrar. Lo usa `ops` para restaurar (`OPS-R008`) |
+| `Access.close_all_sessions()` | Cierra las sesiones de todas las cuentas, de todos los talleres. Lo usa `ops` tras restaurar una copia: las sesiones que guardaba volverían a valer (`OPS-R009`) |
 
 `platform/http.py`
 

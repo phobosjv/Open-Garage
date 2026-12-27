@@ -1,4 +1,4 @@
-"""Lo que `ops` pide al disco y a la base de datos para hacer una copia (ARCH-R003)."""
+"""Lo que `ops` pide al disco y a la base de datos para hacer y restaurar copias (ARCH-R003)."""
 
 from __future__ import annotations
 
@@ -49,6 +49,29 @@ class LiveDatabase(Protocol):
     def is_sound(self, database: Path) -> bool:
         """Pasa `PRAGMA integrity_check`."""
 
+    def knows_revision(self, revision: str) -> bool:
+        """Si esta version de la aplicacion la conoce. Si no, es de una mas nueva."""
+
+    def replace_with(self, source: Path) -> None:
+        """La sustituye entera, de una vez, con la copia de SQLite (OPS-R009)."""
+
+    def upgrade(self) -> None:
+        """La pone al dia con las migraciones. Si no puede, BackupFailedError(MIGRATION_FAILED)."""
+
+
+class StoredFiles(Protocol):
+    """STORAGE_ROOT al restaurar: solo se escribe con el mantenimiento puesto (OPS-R009)."""
+
+    def put(self, path: str, content: BinaryIO, sha256: str) -> None:
+        """Lo pone en esa ruta, de una vez, sustituyendo al que hubiera.
+
+        Si lo leido no da ese sha256, no lo pone y lanza BackupFailedError(DAMAGED). Si no cabe,
+        BackupFailedError(STORAGE_FULL).
+        """
+
+    def delete(self, path: str) -> None:
+        """No falla si ya no estaba."""
+
 
 class PendingBackup(Protocol):
     """Una copia que se esta haciendo. Nadie la ve hasta `finish` (OPS-R003)."""
@@ -88,6 +111,12 @@ class BackupStore(Protocol):
     def begin(self, backup_id: str) -> PendingBackup: ...
 
     def manifest(self, backup_id: str) -> Manifest: ...
+
+    def database_of(self, backup_id: str) -> Path:
+        """Su base de datos, para comprobarla y restaurarla."""
+
+    def open_content(self, sha256: str) -> AbstractContextManager[BinaryIO]:
+        """Un contenido guardado. Lanza BackupFailedError(DAMAGED) si no esta."""
 
     def remove(self, backup_id: str) -> None:
         """Sale de la lista de una vez. No falla si ya no estaba."""

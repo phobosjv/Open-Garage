@@ -48,8 +48,11 @@ CMD ["python", "-m", "app.worker.main"]
 
 
 # Las copias de seguridad (ADR-0024). Las mismas capas que la API: no necesita LibreOffice.
+# Lleva las migraciones: una copia restaurada se pone al día con ellas (OPS-R009).
 FROM system AS copias
 
+COPY alembic.ini ./
+COPY alembic/ ./alembic/
 COPY src/ ./src/
 USER taller
 
