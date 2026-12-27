@@ -387,6 +387,19 @@ tailscale serve status</pre>
         olvidas tu contraseña, esta otra te pide una nueva:
       </p>
       <pre>docker compose exec api python -m app.cli reset-admin-password</pre>
+      <p>
+        Para que otra persona administre contigo sin dejar su taller, haz de
+        administración su cuenta de responsable. Sigue con su contraseña y con
+        lo suyo. La orden pregunta el usuario, te enseña su taller y te pide
+        escribir «sí»:
+      </p>
+      <pre>docker compose exec api python -m app.cli grant-admin</pre>
+      <p>
+        Se cierran sus sesiones, y al entrar otra vez ya ve «Administración».
+        Desde entonces no sale entre los responsables de su taller, y su
+        contraseña se recupera con la orden de antes. No hay orden para
+        deshacerlo.
+      </p>
     </section>
 
     <section class="capitulo c5" id="copias">

@@ -8,6 +8,7 @@ import os
 import subprocess
 import sys
 from collections.abc import Callable, Sequence
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -19,8 +20,10 @@ from sqlalchemy import text
 from app.cli import main
 from app.container import Container
 from app.contexts.identity.domain.account import Account
+from app.contexts.identity.domain.workshop import Workshop
 from app.contexts.identity.ports.repositories import IdentityTransaction
 from app.platform.audit import SqlAuditLog
+from app.shared.principal import Role
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 
@@ -43,6 +46,10 @@ def typing(monkeypatch: pytest.MonkeyPatch) -> Typing:
 def _log_in(browser: TestClient, password: str) -> Response:
     credentials = {"username": "ana", "password": password}
     return browser.post("/api/v1/sessions", json=credentials)
+
+
+def _enter(browser: TestClient, username: str) -> Response:
+    return browser.post("/api/v1/sessions", json={"username": username, "password": PASSWORD})
 
 
 def _rows(container: Container, query: str) -> list[tuple[object, ...]]:
@@ -161,6 +168,102 @@ def test_password_is_not_changed_if_something_is_wrong(
     assert _saved(app_container) == before
 
 
+def test_owner_is_made_admin_in_their_own_workshop(
+    app_container: Container,
+    new_browser: NewBrowser,
+    typing: Typing,
+    capsys: pytest.CaptureFixture[str],
+    paco: Account,
+) -> None:
+    """AC-010. No pide ninguna contrasena: con `getpass` fallaria."""
+    browser = new_browser()
+    assert _enter(browser, "paco").status_code == 201
+    typing(["Paco ", " Sí"], [])
+
+    assert main(["grant-admin"], app_container) == 0
+
+    assert "«paco», del taller «Taller Sur»" in capsys.readouterr().out
+    assert browser.get("/api/v1/sessions/current").status_code == 401
+    entering = _enter(browser, "paco")
+    assert entering.status_code == 201
+    assert entering.json()["account"]["role"] == "admin"
+    assert entering.json()["workshop"]["name"] == "Taller Sur"
+
+
+@pytest.fixture
+def cannot_be_admin(
+    identity: IdentityTransaction, add_account: Callable[..., Account], paco: Account, ana: Account
+) -> None:
+    """`lola` es `user`; `rosa`, responsable desactivada; `marta`, de un taller desactivado."""
+    add_account(paco.workshop_id, "lola")
+    rosa = add_account(paco.workshop_id, "rosa", Role.OWNER)
+    closed = replace(Workshop.create("Taller Este", paco.created_at), is_active=False)
+    with identity() as store:
+        store.accounts.update(replace(rosa, is_active=False))
+        store.workshops.add(closed)
+    add_account(closed.id, "marta", Role.OWNER)
+
+
+@pytest.mark.usefixtures("cannot_be_admin")
+@pytest.mark.parametrize(
+    ("username", "answer", "reason"),
+    [
+        ("lola", "sí", "Solo se puede hacer administrador a un responsable"),
+        ("ana", "sí", "Esa cuenta ya es de administrador"),
+        ("rosa", "sí", "Esa cuenta está desactivada"),
+        ("marta", "sí", "Su taller está desactivado"),
+        ("nadie", "sí", "No hay ninguna cuenta con ese nombre"),
+        ("paco", "no", "Cancelado"),
+    ],
+    ids=["user", "admin", "deactivated", "closed_workshop", "unknown", "not_confirmed"],
+)
+def test_nobody_is_made_admin_if_something_is_wrong(
+    app_container: Container,
+    typing: Typing,
+    capsys: pytest.CaptureFixture[str],
+    username: str,
+    answer: str,
+    reason: str,
+) -> None:
+    """AC-217."""
+    before = _saved(app_container)
+    typing([username, answer], [])
+
+    assert main(["grant-admin"], app_container) == 1
+
+    screen = capsys.readouterr()
+    assert reason in screen.err
+    assert "No se ha guardado nada" in screen.err
+    assert _saved(app_container) == before
+
+
+def test_made_admin_is_recorded_without_an_author(app_container: Container, paco: Account) -> None:
+    """AC-010."""
+    app_container.admin_accounts.make_admin("paco")
+
+    columns = "action, target_id, actor_account_id, workshop_id"
+    assert _rows(app_container, f"SELECT {columns} FROM audit_log") == [
+        ("account.made_admin", paco.id, None, paco.workshop_id),
+    ]
+
+
+def test_nobody_is_made_admin_if_it_cannot_be_recorded(
+    app_container: Container, monkeypatch: pytest.MonkeyPatch, paco: Account
+) -> None:
+    """IDN-R013."""
+
+    def fail(*_: object) -> None:
+        raise RuntimeError("fallo simulado")
+
+    before = _saved(app_container)
+    monkeypatch.setattr(SqlAuditLog, "record", fail)
+
+    with pytest.raises(RuntimeError):
+        app_container.admin_accounts.make_admin("paco")
+
+    assert _saved(app_container) == before
+
+
 @pytest.mark.parametrize("command", ["create-admin", "reset-admin-password"])
 def test_password_is_not_asked_if_it_would_be_seen(
     app_container: Container,
@@ -266,3 +369,4 @@ def test_help_works_without_any_configuration(tmp_path: Path) -> None:
 
     assert "create-admin" in result.stdout
     assert "reset-admin-password" in result.stdout
+    assert "grant-admin" in result.stdout

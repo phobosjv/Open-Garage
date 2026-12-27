@@ -2,6 +2,7 @@
 
     docker compose exec api python -m app.cli create-admin
     docker compose exec api python -m app.cli reset-admin-password
+    docker compose exec api python -m app.cli grant-admin
     docker compose exec api python -m app.cli rebuild-search-index
 
 Va junto a `main.py` porque tambien usa `container.py`, que conoce todos los contextos.
@@ -22,6 +23,10 @@ from app.contexts.identity.domain.password import MIN_LENGTH
 from app.shared.errors import DomainError, ValidationError
 
 
+class _NotConfirmedError(Exception):
+    """Responder otra cosa que «sí» es cancelar."""
+
+
 def main(arguments: Sequence[str] | None = None, container: Container | None = None) -> int:
     run = _parser().parse_args(arguments).run
     try:
@@ -34,6 +39,8 @@ def main(arguments: Sequence[str] | None = None, container: Container | None = N
         reason = "Hay un carácter que no se puede leer: comprueba que tu terminal usa UTF-8"
     except (EOFError, KeyboardInterrupt):
         reason = "\nCancelado"
+    except _NotConfirmedError:
+        reason = "Cancelado"
     else:
         print(done)
         return 0
@@ -50,6 +57,10 @@ def _parser() -> argparse.ArgumentParser:
         "reset-admin-password", help="cambia la contraseña olvidada de un administrador"
     )
     reset.set_defaults(run=_reset_admin_password)
+    grant = commands.add_parser(
+        "grant-admin", help="hace administrador a un responsable, sin sacarlo de su taller"
+    )
+    grant.set_defaults(run=_grant_admin)
     rebuild = commands.add_parser(
         "rebuild-search-index", help="vuelve a crear el índice de búsqueda con lo que hay guardado"
     )
@@ -68,6 +79,22 @@ def _reset_admin_password(container: Container) -> str:
     username = input("Usuario del administrador: ")
     container.admin_accounts.reset_password(username, _ask_new_password())
     return "Listo. La contraseña anterior ya no vale y se han cerrado sus sesiones."
+
+
+def _grant_admin(container: Container) -> str:
+    """No pide contrasena: conserva la suya, y funciona tambien sin terminal."""
+    future = container.admin_accounts.future_admin(input("Usuario del responsable: "))
+    print(
+        f"La cuenta «{future.username}», del taller «{future.workshop_name}», pasará a ser "
+        "de administrador. No hay orden para deshacerlo."
+    )
+    if input("Escribe «sí» para seguir: ").strip().lower() not in {"sí", "si"}:
+        raise _NotConfirmedError
+    container.admin_accounts.make_admin(future.username)
+    return (
+        f"Listo. «{future.username}» ya administra la instalación. Se han cerrado sus sesiones: "
+        "al entrar otra vez verá «Administración»."
+    )
 
 
 def _rebuild_search_index(container: Container) -> str:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -115,6 +116,28 @@ def test_server_admin_has_a_definitive_password() -> None:
     assert admin.role is Role.ADMIN
     assert not admin.must_change_password
     assert admin.can_log_in(NOW + 10 * ONE_WEEK)
+
+
+def test_owner_is_made_admin_in_the_same_workshop_with_the_same_password() -> None:
+    """AC-010, IDN-R001 e IDN-R004."""
+    owner = _account(Role.OWNER)
+
+    assert owner.made_admin() == replace(owner, role=Role.ADMIN)
+
+
+@pytest.mark.parametrize(
+    ("account", "reason"),
+    [
+        (_account(Role.USER), "Solo se puede hacer administrador a un responsable"),
+        (_account(Role.ADMIN), "Esa cuenta ya es de administrador"),
+        (replace(_account(Role.OWNER), is_active=False), "Esa cuenta está desactivada"),
+    ],
+    ids=["user", "admin", "deactivated"],
+)
+def test_only_an_active_owner_can_be_made_admin(account: Account, reason: str) -> None:
+    """AC-217."""
+    with pytest.raises(ValidationError, match=reason):
+        account.made_admin()
 
 
 def test_own_password_replaces_the_temporary_one() -> None:

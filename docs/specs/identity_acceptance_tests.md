@@ -57,6 +57,13 @@
   abierta se ha cerrado.
 - **Y** `audit_log` guarda sobre qué cuenta y cuándo, sin autor.
 
+### AC-010 — Hacer administrador a un responsable
+- **Dado** `paco`, responsable de «Taller Sur», con una sesión abierta
+- **Cuando** se ejecuta `grant-admin`, se escribe su nombre y se confirma
+- **Entonces** su sesión se ha cerrado, y entra con la misma contraseña, con rol `admin` y en
+  «Taller Sur».
+- **Y** `audit_log` guarda sobre qué cuenta y cuándo, sin autor.
+
 ## Casos límite
 
 ### AC-101 — Caducidad por falta de uso
@@ -220,6 +227,12 @@
 - **Dado** el taller «Taller Sur» y la cuenta `paco`
 - **Cuando** el `admin` crea otro taller con uno de esos dos nombres
 - **Entonces** responde 409, dice cuál es y no crea ni el taller ni la cuenta.
+
+### AC-217 — Hacer administrador a quien no se puede
+- **Dado** `grant-admin` con el nombre de un `user`, de un `admin`, de una cuenta desactivada,
+  de una de un taller desactivado o de una que no existe, o sin confirmarlo
+- **Cuando** termina
+- **Entonces** explica el motivo, sale con código 1 y no ha cambiado nada.
 
 ## Degradación
 

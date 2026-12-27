@@ -323,8 +323,8 @@ ni valores anteriores. No hay método para modificar ni borrar. Lo que no cambia
 anota.
 
 Acciones de este módulo: `workshop.created`, `workshop.renamed`, `workshop.deactivated`,
-`workshop.reactivated`, `account.created`, `account.deactivated`, `account.reactivated` y
-`account.password_reset`.
+`workshop.reactivated`, `account.created`, `account.deactivated`, `account.reactivated`,
+`account.password_reset` y `account.made_admin`.
 
 `shared/pagination.py`
 
@@ -461,18 +461,22 @@ sin tarea periódica.
 ```bash
 docker compose exec api python -m app.cli create-admin
 docker compose exec api python -m app.cli reset-admin-password
+docker compose exec api python -m app.cli grant-admin
 ```
 
 | Comando | Pide | Hace |
 |---|---|---|
 | `create-admin` | Nombre del taller, usuario y contraseña, dos veces | Crea el taller y su cuenta `admin` |
 | `reset-admin-password` | Usuario de una cuenta `admin` y contraseña nueva, dos veces | Cambia la contraseña, cierra sus sesiones y anula la espera |
+| `grant-admin` | Usuario de un responsable activo. Enseña su taller y pide escribir «sí» | Hace la cuenta `admin` en su mismo taller, con su contraseña, y cierra sus sesiones |
 
-Puede haber varios administradores: cada `create-admin` crea otro taller con el suyo.
+Puede haber varios administradores: cada `create-admin` crea otro taller con el suyo, y
+`grant-admin` deja al nuevo en el taller que ya tenía. No hay comando para deshacerlo.
 
 La contraseña se escribe sin que se vea y no se admite como argumento: quedaría en el
 historial del terminal. Donde no se puede ocultar, por ejemplo con `docker compose exec -T`,
-el comando se niega a pedirla. Si algo no es válido, no se guarda nada y termina con código 1.
+el comando se niega a pedirla. `grant-admin` no pide ninguna y funciona también sin terminal.
+Si algo no es válido, no se guarda nada y termina con código 1.
 
 ## Esquema de datos
 

@@ -104,6 +104,17 @@ class Account:
         """La ha elegido su titular, asi que deja de ser temporal."""
         return replace(self, password_hash=password_hash, temporary_password_expires_at=None)
 
+    def made_admin(self) -> Account:
+        """Solo desde el servidor (IDN-R004). Sigue en su taller (IDN-R001) y con su contrasena."""
+        if self.role is Role.ADMIN:
+            raise ValidationError("Esa cuenta ya es de administrador")
+        if self.role is not Role.OWNER:
+            # A un `user` le daria el mando de su taller sin que su responsable lo decidiera.
+            raise ValidationError("Solo se puede hacer administrador a un responsable")
+        if not self.is_active:
+            raise ValidationError("Esa cuenta está desactivada")
+        return replace(self, role=Role.ADMIN)
+
     def password_reset_by(self, actor: Principal, password_hash: str, now: datetime) -> Account:
         """Unica operacion con la que el administrador llega a otro taller (ADR-0016)."""
         if not (actor.role is Role.ADMIN and self.role is Role.OWNER):

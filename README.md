@@ -61,6 +61,13 @@ Si olvidas la contraseña de administrador, ponle otra desde el propio equipo:
 docker compose exec api python -m app.cli reset-admin-password
 ```
 
+Para que otra persona administre contigo sin dejar su taller, haz de administración su cuenta de
+responsable. Conserva su contraseña, y no hay orden para deshacerlo:
+
+```bash
+docker compose exec api python -m app.cli grant-admin
+```
+
 Si la búsqueda no encuentra algo que está guardado, vuelve a crear su índice. Mientras dura se puede
 consultar, pero no guardar nada:
 

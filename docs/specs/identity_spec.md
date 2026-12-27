@@ -16,7 +16,8 @@ dependen de ese dato.
 - Entrar, salir y cambiar la propia contraseña.
 - Talleres: crear, renombrar, desactivar y reactivar.
 - Cuentas: crear, desactivar, reactivar y restablecer la contraseña.
-- Comandos en el servidor para crear un administrador y recuperar su contraseña.
+- Comandos en el servidor para crear un administrador, recuperar su contraseña y hacer
+  administrador a un responsable.
 - Espera creciente tras varios accesos fallidos.
 - Registro de las acciones de administración en `audit_log`, común a todos los módulos.
 - Sesión obligatoria en toda la API, también en las rutas de módulos futuros.
@@ -25,7 +26,9 @@ dependen de ese dato.
 
 - Pantallas: empiezan en E8. Hasta entonces se prueba desde `/api/docs`, en desarrollo.
 - Consultar `audit_log` desde la web (E11).
-- Borrar talleres o cuentas, y cambiar una cuenta de taller o de rol.
+- Borrar talleres o cuentas, y cambiar una cuenta de taller.
+- Cambiar el rol de una cuenta, salvo hacer administrador a un responsable desde el servidor.
+  Tampoco se le quita después.
 - Segundo factor (ADR-0009) y recuperación por correo.
 
 ## Entidades y ciclo de vida
@@ -57,7 +60,7 @@ propia cuenta ni restablecerse la contraseña: para eso está cambiarla, que pid
 | `IDN-R001` | Cada cuenta pertenece a un solo taller y no cambia de taller. |
 | `IDN-R002` | El nombre de usuario es único en toda la instalación y no distingue mayúsculas. Una cuenta desactivada conserva el suyo. |
 | `IDN-R003` | El `admin` crea cada taller junto con su primer responsable. Después, solo los responsables de ese taller crean cuentas en él, `user` u `owner`. |
-| `IDN-R004` | Las cuentas `admin` solo se crean y se recuperan con los comandos del servidor. |
+| `IDN-R004` | Las cuentas `admin` solo se crean y se recuperan con los comandos del servidor. Ahí también se hace administrador a un responsable activo, que sigue en su taller y con su contraseña. |
 | `IDN-R005` | Al crear una cuenta o restablecer su contraseña, el servidor genera una temporal. Se muestra una sola vez, caduca y, hasta cambiarla, solo permite cambiar la contraseña o salir. |
 | `IDN-R006` | Un responsable restablece las contraseñas de su taller. El `admin`, además, las de los responsables de otros talleres. Queda anotado en `audit_log`. |
 | `IDN-R007` | Restablecer una contraseña, o desactivar una cuenta o un taller, cierra en el acto las sesiones afectadas. Cambiar la propia cierra las de los demás dispositivos. |
@@ -71,11 +74,14 @@ propia cuenta ni restablecerse la contraseña: para eso está cambiarla, que pid
 | `IDN-R015` | De una contraseña se exige longitud, no símbolos. No puede ser la actual ni el nombre de usuario. |
 | `IDN-R016` | La API comprueba o guarda dos contraseñas a la vez como mucho. Las demás esperan su turno: no se rechaza a nadie. |
 
-Cuatro motivos que no son evidentes:
+Cinco motivos que no son evidentes:
 
 - **`IDN-R003`.** `SEC-R003` dice que el `admin` crea a los responsables, sin aclarar si solo
   al principio. Si pudiera añadirlos a un taller en marcha, podría crearse una cuenta en él
   y entrar sin que nadie lo notara: `WKS-R005` quedaría en nada.
+- **`IDN-R004`.** Solo a un responsable: a un `user` le daría el mando de su taller sin que
+  quien lo lleva lo decidiera. Pedido por el propietario el 2026-12-27, para que otra persona
+  administre la instalación sin dejar su taller.
 - **`IDN-R010`.** La API ve todas las peticiones con la dirección de nginx. Con un límite por
   IP, los fallos de una persona bloquearían a todas.
 - **`IDN-R011`.** Las copias de seguridad incluyen estas tablas. Con la huella, quien lea una
