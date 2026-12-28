@@ -8,6 +8,7 @@ from datetime import datetime, tzinfo
 
 from app.contexts.ops.application.daily import last_daily
 from app.contexts.ops.domain.backup import Backup, BackupFailedError, FailureReason
+from app.contexts.ops.domain.destination import Destination
 from app.contexts.ops.domain.request import FAILURE_SHOWN_FOR, BackupRequest, RequestKind
 from app.contexts.ops.domain.schedule import DailySchedule
 from app.contexts.ops.ports.accounts import PasswordCheck
@@ -39,6 +40,7 @@ class BackupStatus:
     free_bytes: int
     next_daily_at: datetime
     last_backup: ListedBackup | None
+    destination: Destination
     requests: Sequence[BackupRequest]
     last_failure: BackupRequest | None
 
@@ -62,7 +64,7 @@ class BackupPanel:
         self._clock = clock
 
     def status(self, actor: Principal) -> BackupStatus:
-        """Drive llega en otra pieza: hasta entonces no hay nada subido ni clave que cambie."""
+        """Subir al destino llega en otra pieza: hasta entonces, nada subido ni clave que cambie."""
         actor.require_role(Role.ADMIN)
         now = self._clock()
         backups = self._store.list()
@@ -73,6 +75,7 @@ class BackupPanel:
             free_bytes=self._store.free_bytes(),
             next_daily_at=self._schedule.next_at(now, last_daily(backups)),
             last_backup=None if latest is None else self._listed(latest),
+            destination=self._state.destination(),
             requests=self._state.open_requests(),
             last_failure=self._state.last_failure(now - FAILURE_SHOWN_FOR),
         )

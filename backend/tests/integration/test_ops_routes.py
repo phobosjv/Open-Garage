@@ -174,6 +174,9 @@ def test_the_status_of_a_new_install(admin: TestClient) -> None:
         "last_backup": None,
         "destination": {
             "connected": False,
+            "kind": None,
+            "host": None,
+            "path": None,
             "folder": "open-garage-exportaciones",
             "last_upload_at": None,
             "last_failure_at": None,

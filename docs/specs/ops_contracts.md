@@ -95,14 +95,16 @@ Una base SQLite aparte, en modo WAL (`PERS-R001`). No viaja en las copias ni al 
 
 No pasa por Alembic, que lleva solo la base principal: sus tablas las crea quien la abre primero, la
 API o `copias`, y `PRAGMA user_version` dice la versión de su esquema (excepción de `PERS-R004`). Cada
-tabla llega con la pieza que la usa: `backup_request`, con los encargos. Una versión del esquema solo
-añade a la anterior. Quien abre una `estado.db` de una versión anterior la pone al día, en una
-transacción y mirando otra vez la versión dentro de ella: si la abren dos a la vez, lo hace una sola.
+tabla llega con la pieza que la usa: `backup_request`, con los encargos, y `destination`, con el
+destino. Una versión del esquema solo añade a la anterior. Quien abre una `estado.db` de una versión
+anterior la pone al día, en una transacción y mirando otra vez la versión dentro de ella: si la abren
+dos a la vez, lo hace una sola.
 
 | Versión | Qué añade |
 |---|---|
 | 1 | `backup_request` |
 | 2 | `previous_backup_id` y `replacing_database`, en `backup_request` |
+| 3 | `destination`, con una sola fila. Sin ella, no hay destino |
 
 | Tabla | Columna | Tipo | Nulo | Notas |
 |---|---|---|---|---|
@@ -501,7 +503,7 @@ class StoredFiles(Protocol):
 
 @dataclass(frozen=True)
 class RemotePlace:
-    kind: str  # s3 o sftp
+    kind: DestinationKind  # s3 o sftp
     host: str
     path: str  # el bucket o la carpeta
 
@@ -523,8 +525,10 @@ class DestinationSettings(Protocol):
     """
 
     def save_new(self, settings: S3Settings | SftpSettings) -> None: ...  # destino-nuevo.json
-    def is_testing(self) -> bool: ...  # hay uno probándose: 409 a otro
+    def discard_new(self) -> None: ...  # si no se pudo dejar el encargo: nadie lo va a probar
     def remove(self) -> None: ...  # el que hay y el que se prueba
+
+# Hay uno probándose mientras su encargo `connect` está `pending` o `running`: 409 a otro.
 
 
 class ExportPacker(Protocol):
@@ -640,7 +644,8 @@ límite de intentos (`Access.confirm_password` cumple `PasswordCheck`), y cerrar
 | `backup.destination_connected` / `backup.destination_disconnected` | Al conectar o cambiar el destino, y al desconectarlo |
 
 Sin nombres de documentos ni datos de talleres: solo quién, cuándo y qué copia. Del destino, su tipo y
-su servidor, nunca sus datos de acceso.
+su servidor, nunca sus datos de acceso: `target_id` es `s3:<servidor>` o `sftp:<servidor>`, y
+`sin-destino` al desconectar cuando no había ninguno.
 
 ## Eventos
 

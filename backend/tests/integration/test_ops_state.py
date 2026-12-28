@@ -12,6 +12,7 @@ from identity_support import at_once
 
 from app.contexts.ops.adapters.state_db import SCHEMA_VERSION, STATE_NAME, SqliteOpsState
 from app.contexts.ops.domain.backup import BackupFailedError, FailureReason
+from app.contexts.ops.domain.destination import Destination, DestinationKind, RemotePlace
 from app.contexts.ops.domain.request import BackupRequest, RequestKind, RequestStatus
 
 NOW = datetime(2026, 12, 26, 9, 0, 0, 250000, tzinfo=UTC)
@@ -239,7 +240,7 @@ def test_a_first_version_state_is_brought_up_to_date(tmp_path: Path) -> None:
     )
     with closing(sqlite3.connect(tmp_path / STATE_NAME)) as connection:
         assert connection.execute("PRAGMA user_version").fetchone() == (SCHEMA_VERSION,)
-    assert SCHEMA_VERSION == 2
+    assert SCHEMA_VERSION == 3
 
 
 def test_two_processes_bringing_it_up_to_date_at_once_do_it_once(tmp_path: Path) -> None:
@@ -249,3 +250,40 @@ def test_two_processes_bringing_it_up_to_date_at_once_do_it_once(tmp_path: Path)
     opened = at_once(4, lambda: len(SqliteOpsState(tmp_path).open_requests()))
 
     assert opened == [1, 1, 1, 1]
+
+
+def test_there_is_no_destination_until_one_is_saved(state: SqliteOpsState) -> None:
+    assert state.destination() == Destination()
+
+
+def test_the_destination_comes_back_as_it_was_left(state: SqliteOpsState) -> None:
+    """Donde esta y como le fue. Nunca sus datos de acceso: no tiene donde guardarlos."""
+    place = RemotePlace(DestinationKind.S3, "s3.example.com:9000", "copias-del-taller")
+    connected = Destination(
+        place=place,
+        key_fingerprint="f" * 64,
+        last_upload_at=NOW,
+        last_failure_at=NOW + timedelta(hours=1),
+        last_failure_reason=FailureReason.REMOTE_HOST_CHANGED,
+    )
+    state.save_destination(connected)
+    assert state.destination() == connected
+
+    state.save_destination(Destination.connected_to(place, "e" * 64))
+    assert state.destination() == Destination(place=place, key_fingerprint="e" * 64)
+
+
+def test_a_disconnected_destination_has_no_place(state: SqliteOpsState) -> None:
+    sftp = RemotePlace(DestinationKind.SFTP, "copias.example.net", "")
+    state.save_destination(Destination.connected_to(sftp, "f" * 64))
+
+    state.save_destination(Destination())
+
+    assert state.destination() == Destination()
+    assert not state.destination().connected
+
+
+def test_a_first_version_state_has_no_destination(tmp_path: Path) -> None:
+    _first_version(tmp_path)
+
+    assert SqliteOpsState(tmp_path).destination() == Destination()

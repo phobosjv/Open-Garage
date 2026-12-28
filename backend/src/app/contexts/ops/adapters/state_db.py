@@ -1,4 +1,4 @@
-"""`estado.db`: los encargos de las copias, junto a ellas (OPS-R011, ops_contracts.md).
+"""`estado.db`: los encargos y el destino de las copias, junto a ellas (OPS-R011).
 
 No pasa por Alembic, que lleva solo la base principal: sus tablas las crea este adaptador al
 abrirla, y `user_version` dice que version del esquema tiene (excepcion de PERS-R004).
@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from app.contexts.ops.domain.backup import BackupFailedError, FailureReason
+from app.contexts.ops.domain.destination import Destination, DestinationKind, RemotePlace
 from app.contexts.ops.domain.request import BackupRequest, RequestKind, RequestStatus
 from app.platform.db import BUSY_TIMEOUT_MS
 
@@ -44,6 +45,22 @@ _SCHEMA_STEPS = (
     (
         "ALTER TABLE backup_request ADD COLUMN previous_backup_id TEXT",
         "ALTER TABLE backup_request ADD COLUMN replacing_database INTEGER NOT NULL DEFAULT 0",
+    ),
+    # El destino fuera del servidor, en una sola fila. Sin fila, no hay destino (ADR-0025).
+    (
+        """
+        CREATE TABLE IF NOT EXISTS destination (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            connected INTEGER NOT NULL,
+            kind TEXT,
+            host TEXT,
+            path TEXT,
+            key_fingerprint TEXT,
+            last_upload_at TEXT,
+            last_failure_at TEXT,
+            last_failure_reason TEXT
+        )
+        """,
     ),
 )
 SCHEMA_VERSION = len(_SCHEMA_STEPS)
@@ -94,6 +111,22 @@ ORDER BY finished_at DESC, rowid DESC LIMIT 1
 _REMOVE_FINISHED = (
     "DELETE FROM backup_request WHERE status IN ('done', 'failed') AND finished_at < ?"
 )
+_DESTINATION = """
+SELECT connected, kind, host, path, key_fingerprint, last_upload_at, last_failure_at,
+    last_failure_reason
+FROM destination WHERE id = 1
+"""
+_SAVE_DESTINATION = """
+INSERT INTO destination (
+    id, connected, kind, host, path, key_fingerprint, last_upload_at, last_failure_at,
+    last_failure_reason
+) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (id) DO UPDATE SET
+    connected = excluded.connected, kind = excluded.kind, host = excluded.host,
+    path = excluded.path, key_fingerprint = excluded.key_fingerprint,
+    last_upload_at = excluded.last_upload_at, last_failure_at = excluded.last_failure_at,
+    last_failure_reason = excluded.last_failure_reason
+"""
 
 # Asi ordenan igual como texto que como fechas.
 _MOMENT = "%Y-%m-%dT%H:%M:%S.%fZ"
@@ -191,6 +224,15 @@ class SqliteOpsState:
         with self._connection() as connection:
             return connection.execute(_REMOVE_FINISHED, (_text(limit),)).rowcount
 
+    def destination(self) -> Destination:
+        with self._connection() as connection:
+            row = connection.execute(_DESTINATION).fetchone()
+        return Destination() if row is None else _destination(row)
+
+    def save_destination(self, destination: Destination) -> None:
+        with self._connection() as connection:
+            connection.execute(_SAVE_DESTINATION, _destination_row(destination))
+
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
         """Una por operacion, sin transaccion abierta salvo la de `_transaction` (PERS-R001)."""
@@ -275,4 +317,37 @@ def _request(row: Sequence[object]) -> BackupRequest:
         finished_at=None if finished is None else _moment(finished),
         previous_backup_id=None if previous_backup_id is None else str(previous_backup_id),
         replacing_database=bool(replacing_database),
+    )
+
+
+def _destination_row(destination: Destination) -> Row:
+    place = destination.place
+    reason = destination.last_failure_reason
+    return (
+        int(destination.connected),
+        None if place is None else place.kind.value,
+        None if place is None else place.host,
+        None if place is None else place.path,
+        destination.key_fingerprint,
+        _text_or_none(destination.last_upload_at),
+        _text_or_none(destination.last_failure_at),
+        None if reason is None else reason.value,
+    )
+
+
+def _destination(row: Sequence[object]) -> Destination:
+    """Sin conectar, no tiene sitio aunque quede algo apuntado."""
+    connected = bool(row[0])
+    kind, host, path, fingerprint, uploaded, failed, reason = [
+        None if value is None else str(value) for value in row[1:]
+    ]
+    place = None
+    if connected and kind is not None:
+        place = RemotePlace(DestinationKind(kind), str(host), str(path))
+    return Destination(
+        place=place,
+        key_fingerprint=fingerprint,
+        last_upload_at=None if uploaded is None else _moment(uploaded),
+        last_failure_at=None if failed is None else _moment(failed),
+        last_failure_reason=None if reason is None else FailureReason(reason),
     )

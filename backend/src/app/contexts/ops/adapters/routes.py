@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.contexts.ops.application.exporting import CurrentExport, ExportBackup
 from app.contexts.ops.application.panel import BackupPanel, BackupStatus, ListedBackup
 from app.contexts.ops.domain.backup import BackupFailedError, FailureReason
+from app.contexts.ops.domain.destination import FOLDER, Destination
 from app.contexts.ops.domain.request import BackupRequest
 from app.platform.auth import require_role
 from app.platform.http import API_PREFIX, CollectionResponse, collection, fields_in_body
@@ -22,9 +23,6 @@ from app.shared.pagination import Page
 from app.shared.principal import Principal, Role
 
 _Admin = Annotated[Principal, Depends(require_role(Role.ADMIN))]
-
-# La carpeta que crea en Drive la pieza que lo conecta (OPS-R007).
-DRIVE_FOLDER = "open-garage-exportaciones"
 
 
 def _backups_page(
@@ -73,6 +71,10 @@ class LastBackupResponse(BaseModel):
 
 class DestinationResponse(BaseModel):
     connected: bool
+    # Con valor por defecto, porque llegaron despues: asi no son obligatorios en el contrato.
+    kind: str | None = None
+    host: str | None = None
+    path: str | None = None  # el bucket o la carpeta
     folder: str
     last_upload_at: datetime | None
     last_failure_at: datetime | None
@@ -146,16 +148,26 @@ def _status(backups: BackupStatus) -> StatusResponse:
         last_backup=None
         if latest is None
         else LastBackupResponse(id=latest.backup.id, label=latest.label, bytes=latest.bytes),
-        destination=DestinationResponse(
-            connected=False,
-            folder=DRIVE_FOLDER,
-            last_upload_at=None,
-            last_failure_at=None,
-            last_failure_reason=None,
-            remote_backups=[],
-        ),
+        destination=_destination(backups.destination),
         requests=[describe_request(request) for request in backups.requests],
         last_failure=_last_failure(backups.last_failure),
+    )
+
+
+def _destination(destination: Destination) -> DestinationResponse:
+    """Donde esta, nunca sus datos de acceso (OPS-R007). Lo que hay alli llega con la subida."""
+    place = destination.place
+    reason = destination.last_failure_reason
+    return DestinationResponse(
+        connected=destination.connected,
+        kind=None if place is None else place.kind.value,
+        host=None if place is None else place.host,
+        path=None if place is None else place.path,
+        folder=FOLDER,
+        last_upload_at=destination.last_upload_at,
+        last_failure_at=destination.last_failure_at,
+        last_failure_reason=None if reason is None else reason.value,
+        remote_backups=[],
     )
 
 

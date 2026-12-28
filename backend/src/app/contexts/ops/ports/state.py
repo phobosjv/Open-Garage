@@ -6,11 +6,12 @@ from collections.abc import Sequence
 from datetime import datetime
 from typing import Protocol
 
+from app.contexts.ops.domain.destination import Destination
 from app.contexts.ops.domain.request import BackupRequest
 
 
 class OpsState(Protocol):
-    """Los encargos. La API los deja y `copias` los atiende (ARCH-R004).
+    """Los encargos y el destino. La API los deja y `copias` los atiende (ARCH-R004).
 
     Si no se puede abrir, lanza BackupFailedError(TARGET_UNAVAILABLE). Si el disco esta lleno,
     BackupFailedError(STORAGE_FULL).
@@ -44,3 +45,8 @@ class OpsState(Protocol):
 
     def remove_finished_before(self, limit: datetime) -> int:
         """Los terminados antes de ese momento. Devuelve cuantos."""
+
+    def destination(self) -> Destination:
+        """El destino conectado, o uno sin sitio si no hay. Nunca sus datos de acceso."""
+
+    def save_destination(self, destination: Destination) -> None: ...

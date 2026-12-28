@@ -107,7 +107,7 @@ class Manifest:
 
 
 class FailureReason(StrEnum):
-    """Lista cerrada: el texto de un error puede llevar parte del permiso de Drive (OPS-R012)."""
+    """Lista cerrada: el texto de un error puede llevar parte de los datos de acceso (OPS-R012)."""
 
     UNEXPECTED_ERROR = "unexpected_error"
     INTERRUPTED = "interrupted"
@@ -116,6 +116,8 @@ class FailureReason(StrEnum):
     NO_KEY = "no_key"
     NOT_CONNECTED = "not_connected"
     REMOTE_UNAUTHORIZED = "remote_unauthorized"
+    REMOTE_NOT_FOUND = "remote_not_found"
+    REMOTE_HOST_CHANGED = "remote_host_changed"
     REMOTE_FULL = "remote_full"
     REMOTE_UNREACHABLE = "remote_unreachable"
     WRONG_KEY = "wrong_key"

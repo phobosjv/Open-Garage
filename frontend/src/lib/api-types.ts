@@ -812,6 +812,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/backup-destination": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Conectar un destino fuera del servidor, o cambiarlo: lo prueba `copias` */
+        put: operations["connect_destination_api_v1_backup_destination_put"];
+        post?: never;
+        /** Desconectar el destino. En él no se borra nada */
+        delete: operations["disconnect_destination_api_v1_backup_destination_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1072,10 +1090,48 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * DestinationRequest
+         * @description Plano, con `kind`: un dato del otro tipo de destino se rechaza en su campo.
+         *
+         *     Los topes de aqui solo cortan lo desmedido. Las reglas de cada dato, en el dominio.
+         */
+        DestinationRequest: {
+            /** Kind */
+            kind: string;
+            /** Endpoint */
+            endpoint?: string | null;
+            /** Region */
+            region?: string | null;
+            /** Bucket */
+            bucket?: string | null;
+            /** Access Key Id */
+            access_key_id?: string | null;
+            /** Secret Access Key */
+            secret_access_key?: string | null;
+            /** Host */
+            host?: string | null;
+            /** Port */
+            port?: number | null;
+            /** User */
+            user?: string | null;
+            /** Password */
+            password?: string | null;
+            /** Folder */
+            folder?: string | null;
+            /** Host Key */
+            host_key?: string | null;
+        };
         /** DestinationResponse */
         DestinationResponse: {
             /** Connected */
             connected: boolean;
+            /** Kind */
+            kind?: string | null;
+            /** Host */
+            host?: string | null;
+            /** Path */
+            path?: string | null;
             /** Folder */
             folder: string;
             /** Last Upload At */
@@ -1700,6 +1756,7 @@ export type CollectionResponseWorkshopResponse = components['schemas']['Collecti
 export type CustomerChangeRequest = components['schemas']['CustomerChangeRequest'];
 export type CustomerResponse = components['schemas']['CustomerResponse'];
 export type CustomerSearchRequest = components['schemas']['CustomerSearchRequest'];
+export type DestinationRequest = components['schemas']['DestinationRequest'];
 export type DestinationResponse = components['schemas']['DestinationResponse'];
 export type DocumentChangeRequest = components['schemas']['DocumentChangeRequest'];
 export type DocumentKind = components['schemas']['DocumentKind'];
@@ -4092,6 +4149,66 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RequestResponse"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    connect_destination_api_v1_backup_destination_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DestinationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    disconnect_destination_api_v1_backup_destination_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

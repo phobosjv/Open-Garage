@@ -19,6 +19,9 @@ MIN_BACKUP_KEY_LENGTH = 32
 # Existe mientras se restaura una copia (OPS-R009). Lo miran la API, el worker, `copias` y
 # `migrate`.
 MAINTENANCE_FLAG_NAME = "mantenimiento"
+# Junto a la base de datos: los datos de acceso del destino de las copias (OPS-R007). No entra en
+# las copias, que llevan la base y los documentos, nada mas.
+SECRETS_DIR_NAME = "secretos"
 
 
 class Settings(BaseSettings):
@@ -42,7 +45,7 @@ class Settings(BaseSettings):
     backup_hour: int = Field(default=3, ge=0, le=23)
     # La zona horaria del servidor. Es la misma variable que leen el sistema y los programas.
     tz: str = "UTC"
-    # Cifra lo que sale del servidor: lo exportado y Drive (OPS-R005). El panel dice si la hay,
+    # Cifra lo que sale del servidor: lo exportado y el destino (OPS-R005). El panel dice si la hay,
     # nunca cual (SEC-R015). Sin ella, la copia del servidor se hace igual.
     backup_encryption_key: SecretStr | None = None
 
@@ -87,6 +90,10 @@ class Settings(BaseSettings):
     @property
     def maintenance_flag(self) -> Path:
         return self.backup_target_path / MAINTENANCE_FLAG_NAME
+
+    @property
+    def secrets_path(self) -> Path:
+        return self.database_path.parent / SECRETS_DIR_NAME
 
     @property
     def database_url(self) -> str:

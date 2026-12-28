@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.config import Settings
 from app.contexts.identity.application.access import Access
 from app.contexts.ops.adapters.backup_folder import LocalBackupStore
+from app.contexts.ops.adapters.destination_files import LocalDestinationSettings
 from app.contexts.ops.adapters.exports import LocalExportFolder, RcloneExportPacker
 from app.contexts.ops.adapters.imports import LocalImportInbox
 from app.contexts.ops.adapters.live_data import (
@@ -23,6 +24,7 @@ from app.contexts.ops.adapters.maintenance_flag import MaintenanceFlag
 from app.contexts.ops.adapters.restoration_log import SqlInstallLog
 from app.contexts.ops.adapters.state_db import SqliteOpsState
 from app.contexts.ops.application.daily import DailyBackups
+from app.contexts.ops.application.destinations import ManageDestination
 from app.contexts.ops.application.exporting import ExportBackup
 from app.contexts.ops.application.importing import ImportBackup
 from app.contexts.ops.application.panel import BackupPanel
@@ -33,6 +35,7 @@ from app.contexts.ops.application.taking import TakeBackup
 from app.contexts.ops.domain.schedule import DailySchedule
 from app.contexts.ops.ports.accounts import InstallLog
 from app.contexts.ops.ports.backups import BackupStore, LiveDatabase
+from app.contexts.ops.ports.destination import DestinationSettings
 from app.contexts.ops.ports.maintenance import Maintenance
 from app.contexts.ops.ports.state import OpsState
 from app.platform.migrations import migrate
@@ -131,6 +134,21 @@ class OpsProviders:
             self.install_log,
             self.ops_state,
             self.clock,
+        )
+
+    @cached_property
+    def destination_settings(self) -> DestinationSettings:
+        """Los datos de acceso del destino, en secretos/ (OPS-R007)."""
+        return LocalDestinationSettings(self.settings.secrets_path)
+
+    @cached_property
+    def manage_destination(self) -> ManageDestination:
+        return ManageDestination(
+            self.destination_settings,
+            self.ops_state,
+            self.install_log,
+            self.clock,
+            has_key=self.settings.has_backup_key,
         )
 
     @cached_property
