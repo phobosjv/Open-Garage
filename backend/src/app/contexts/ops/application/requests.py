@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
+from app.contexts.ops.application.destinations import ConnectDestination
 from app.contexts.ops.application.importing import ImportBackup
 from app.contexts.ops.application.restoring import RestoreBackup
 from app.contexts.ops.application.rotation import RotateBackups
@@ -30,9 +31,9 @@ QUEUE_RETRY_AFTER = timedelta(hours=1)
 
 
 def run_recorded(
-    state: OpsState, clock: Clock, request: BackupRequest, work: Callable[[], Backup]
+    state: OpsState, clock: Clock, request: BackupRequest, work: Callable[[], Backup | None]
 ) -> BackupRequest:
-    """Hace un encargo ya en curso y apunta como ha ido.
+    """Hace un encargo ya en curso y apunta como ha ido, con la copia que deje, si deja una.
 
     Un fallo previsto queda en el encargo, con su motivo. Uno inesperado, tambien, y sigue hacia
     arriba para que su detalle llegue al registro del servidor.
@@ -45,7 +46,7 @@ def run_recorded(
         state.save(request.failed(clock(), FailureReason.UNEXPECTED_ERROR))
         raise
     else:
-        finished = request.done(clock(), backup.id)
+        finished = request.done(clock(), None if backup is None else backup.id)
     state.save(finished)
     return finished
 
@@ -60,8 +61,10 @@ class ServeRequests:
         restore: RestoreBackup | None = None,
         export: ExportBackup | None = None,
         imports: ImportBackup | None = None,
+        connect: ConnectDestination | None = None,
     ) -> None:
-        """Sin `restore`, `export` o `imports`, ese encargo falla como uno que no se sabe hacer."""
+        """Sin `restore`, `export`, `imports` o `connect`, ese encargo falla como uno que no se
+        sabe hacer."""
         self._state = state
         self._take = take
         self._rotate = rotate
@@ -69,6 +72,7 @@ class ServeRequests:
         self._restore = restore
         self._export = export
         self._imports = imports
+        self._connect = connect
         self._retry_at: datetime | None = None
 
     def recover(self) -> Sequence[BackupRequest]:
@@ -87,6 +91,8 @@ class ServeRequests:
         restore = self._restore
         if request.kind is RequestKind.RESTORE and restore is not None:
             return run_recorded(self._state, self._clock, request, lambda: restore.resume(request))
+        if request.kind is RequestKind.CONNECT and self._connect is not None:
+            self._connect.abandon()
         interrupted = request.failed(self._clock(), FailureReason.INTERRUPTED)
         self._state.save(interrupted)
         return interrupted
@@ -111,13 +117,16 @@ class ServeRequests:
     def _run(self, request: BackupRequest) -> BackupRequest:
         return run_recorded(self._state, self._clock, request, lambda: self._work(request))
 
-    def _work(self, request: BackupRequest) -> Backup:
+    def _work(self, request: BackupRequest) -> Backup | None:
         if request.kind is RequestKind.RESTORE and self._restore is not None:
             return self._restore.run(request)
         if request.kind is RequestKind.EXPORT and self._export is not None:
             return self._export.run(request)
         if request.kind is RequestKind.IMPORT and self._imports is not None:
             return self._imports.run(request)
+        if request.kind is RequestKind.CONNECT and self._connect is not None:
+            self._connect.run(request)
+            return None
         if request.kind is not RequestKind.BACKUP:
             # Uno que esta version no sabe hacer, dejado por otra mas nueva.
             raise BackupFailedError(FailureReason.UNEXPECTED_ERROR)

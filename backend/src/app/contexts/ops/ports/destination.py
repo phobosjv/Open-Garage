@@ -1,4 +1,4 @@
-"""Los datos de acceso del destino, en secretos/ (OPS-R007, ADR-0025)."""
+"""El destino de las copias: sus datos de acceso en secretos/, y el destino en si (ADR-0025)."""
 
 from __future__ import annotations
 
@@ -8,13 +8,31 @@ from app.contexts.ops.domain.destination import RemoteSettings
 
 
 class DestinationSettings(Protocol):
-    """Fuera de la base de datos, de las copias y de los registros. Ninguna respuesta los lleva."""
+    """Fuera de la base de datos, de las copias y de los registros. Ninguna respuesta los lleva
+    (OPS-R007)."""
 
     def save_new(self, settings: RemoteSettings) -> None:
         """Los de un destino que se va a probar. Sustituyen a otros que se estuvieran probando."""
+
+    def new(self) -> RemoteSettings | None:
+        """Los que se van a probar, o nada si ya no estan: se desconecto entretanto."""
+
+    def promote_new(self) -> bool:
+        """Los que se probaron pasan a ser los del destino, de una vez. Falso si ya no estaban."""
 
     def discard_new(self) -> None:
         """Solo los que se iban a probar: los del destino que hay siguen."""
 
     def remove(self) -> None:
         """Los del destino que hay y los del que se prueba."""
+
+
+class RemoteMirror(Protocol):
+    """El destino, cifrado: S3 o SFTP. Detras esta rclone (ARCH-R003).
+
+    Un fallo previsto lanza BackupFailedError con su motivo, nunca con lo que dijo el destino
+    (OPS-R012).
+    """
+
+    def try_out(self, settings: RemoteSettings, folder: str) -> None:
+        """Escribe, lee y borra un fichero de prueba en `folder`, cifrado como todo (OPS-R015)."""

@@ -62,9 +62,13 @@ echo "OK     FND-R006: ningún puerto abierto a la red"
 copia_diaria() { compgen -G "data/backups/copias/*-diaria/lista.json" >/dev/null; }
 for _ in $(seq 60); do copia_diaria && break; sleep 1; done
 copia_diaria || fallo "AC-001 de ops: no se ha hecho la copia diaria"
+# Su red es solo suya: sale al destino, y nadie más está en ella (ADR-0025).
+red_copias="${COMPOSE_PROJECT_NAME}_salida-copias"
 [[ $(docker inspect -f '{{.HostConfig.NetworkMode}} {{.HostConfig.Memory}}' taller-copias) \
-    == "none $((256 * 1024 ** 2))" ]] || fallo "ops: las copias tienen red, o memoria sin tope"
-echo "OK     AC-001 de ops: la copia diaria se hace sola, sin red y con tope de memoria"
+    == "$red_copias $((256 * 1024 ** 2))" ]] || fallo "ops: las copias no van por su red, o sin tope"
+[[ $(docker network inspect -f '{{range .Containers}}{{.Name}} {{end}}' "$red_copias") \
+    == "taller-copias " ]] || fallo "ops: hay otros contenedores en la red de las copias"
+echo "OK     AC-001 de ops: la copia diaria se hace sola, en su red y con tope de memoria"
 
 curl -s -o /dev/null -H "Cookie: session=SESIONFALSA" "http://127.0.0.1:8080/api/x?q=1234ABC"
 if docker compose logs | grep -E "1234ABC|SESIONFALSA"; then

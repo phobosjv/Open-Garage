@@ -17,7 +17,7 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta, tzinfo
 from pathlib import Path
@@ -35,6 +35,7 @@ from app.contexts.ops.adapters.backup_folder import (
     save_names,
     target_errors,
 )
+from app.contexts.ops.adapters.rclone import PROGRAM, QUIET, environment, obscured, remote_variables
 from app.contexts.ops.domain.backup import (
     Backup,
     BackupFailedError,
@@ -50,14 +51,12 @@ EXPORT_DIR = "exportacion"
 ENCRYPTED_SUFFIX = ".bin"
 
 _REMOTE = "exportacion"
-_QUIET = ("--log-level", "ERROR")
 # Lo que dice rclone si el disco se llena. Su texto no se guarda: solo el motivo (OPS-R012).
 _DISK_FULL = ("no space left on device", "not enough space on the disk")
 # Lo que dice rclone si el fichero no se abre con esta clave, o si no lo cifro rclone.
 _NOT_AUTHENTIC = "failed to authenticate"
 _NOT_ENCRYPTED = ("bad magic", "too short")
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
-_NO_CONFIG = "sin-configuracion.conf"
 _CONTENT_NAME = re.compile(
     rf"{CONTENTS_DIR}/(?P<a>[0-9a-f]{{2}})/(?P<b>[0-9a-f]{{2}})/(?P<sha256>(?P=a)(?P=b)[0-9a-f]{{60}})"
 )
@@ -70,7 +69,7 @@ _STOP_SECONDS = 30
 
 class RcloneExportPacker:
     def __init__(
-        self, store: BackupStore, key: SecretStr | None, zone: tzinfo, program: str = "rclone"
+        self, store: BackupStore, key: SecretStr | None, zone: tzinfo, program: str = PROGRAM
     ) -> None:
         self._store = store
         self._key = key
@@ -104,12 +103,12 @@ class RcloneExportPacker:
     @contextmanager
     def _decrypting(self, source: Path) -> Iterator[IO[bytes]]:
         """Si rclone no ha podido abrirlo, su motivo manda sobre lo que haya fallado al leerlo."""
-        environment = self._environment(source.parent)
+        variables = self._environment(source.parent)
         with tempfile.TemporaryFile() as messages:
             name = source.name.removesuffix(ENCRYPTED_SUFFIX)
             process = subprocess.Popen(  # noqa: S603
-                [self._program, "cat", f"{_REMOTE}:{name}", *_QUIET],
-                env=environment,
+                [self._program, "cat", f"{_REMOTE}:{name}", *QUIET],
+                env=variables,
                 stdin=subprocess.DEVNULL,
                 stdout=subprocess.PIPE,
                 stderr=messages,
@@ -137,12 +136,12 @@ class RcloneExportPacker:
 
     @contextmanager
     def _encrypting(self, target: Path, name: str) -> Iterator[IO[bytes]]:
-        environment = self._environment(target)
+        variables = self._environment(target)
         with tempfile.TemporaryFile() as messages:
             # Las ordenes son fijas, y la clave va en el entorno: nunca en la linea de ordenes.
             process = subprocess.Popen(  # noqa: S603
-                [self._program, "rcat", f"{_REMOTE}:{name}", *_QUIET],
-                env=environment,
+                [self._program, "rcat", f"{_REMOTE}:{name}", *QUIET],
+                env=variables,
                 stdin=subprocess.PIPE,
                 stdout=subprocess.DEVNULL,
                 stderr=messages,
@@ -171,34 +170,13 @@ class RcloneExportPacker:
             "DIRECTORY_NAME_ENCRYPTION": "false",
             "PASSWORD": self._obscured_key(target),
         }
-        prefix = f"RCLONE_CONFIG_{_REMOTE.upper()}_"
-        return _environment(target, {f"{prefix}{name}": value for name, value in crypt.items()})
+        return environment(target, remote_variables(_REMOTE, crypt))
 
     def _obscured_key(self, home: Path) -> str:
-        """rclone solo la acepta asi. Le llega por su entrada, no por la linea de ordenes."""
         key = None if self._key is None else self._key.get_secret_value()
         if not key:
             raise BackupFailedError(FailureReason.NO_KEY)
-        result = subprocess.run(  # noqa: S603
-            [self._program, "obscure", "-"],
-            input=key.encode(),
-            env=_environment(home, {}),
-            capture_output=True,
-            check=False,
-        )
-        if result.returncode != 0:
-            raise RuntimeError(f"rclone no ha preparado la clave: codigo {result.returncode}")
-        return result.stdout.decode().strip()
-
-
-def _environment(home: Path, extra: Mapping[str, str]) -> dict[str, str]:
-    """Nada de lo que hay en `.env` (SEC-R015): solo lo que rclone necesita.
-
-    Su configuracion, un fichero que no existe: todo va en el entorno. Windows no admite `nul`.
-    """
-    kept = {name: os.environ[name] for name in ("PATH", "SYSTEMROOT") if name in os.environ}
-    config = str(home / _NO_CONFIG)
-    return {**kept, "HOME": str(home), "RCLONE_CONFIG": config, **extra}
+        return obscured(self._program, key, home)
 
 
 def _ensure_success(code: int, messages: IO[bytes]) -> None:

@@ -6,15 +6,17 @@ pone en lugar de los que habia solo si van.
 
 from __future__ import annotations
 
+from app.contexts.ops.domain.backup import BackupFailedError, FailureReason
 from app.contexts.ops.domain.destination import (
     Destination,
     RemotePlace,
     Values,
+    key_folder,
     remote_settings,
 )
 from app.contexts.ops.domain.request import BackupRequest, RequestKind
 from app.contexts.ops.ports.accounts import InstallLog
-from app.contexts.ops.ports.destination import DestinationSettings
+from app.contexts.ops.ports.destination import DestinationSettings, RemoteMirror
 from app.contexts.ops.ports.state import OpsState
 from app.shared.audit import AuditEntry
 from app.shared.clock import Clock
@@ -79,11 +81,73 @@ class ManageDestination:
         previous = self._state.destination()
         self._state.save_destination(Destination())
         self._settings.remove()
-        entry = AuditEntry(
-            action="backup.destination_disconnected",
-            target_id=audit_target(previous.place),
-            actor_account_id=actor.account_id,
-            workshop_id=None,
-            occurred_at=self._clock(),
+        self._log.record(
+            _entry("backup.destination_disconnected", previous.place, actor.account_id, self._clock)
         )
-        self._log.record(entry)
+
+
+class ConnectDestination:
+    """En `copias`, el encargo `connect`: probar el destino nuevo y, si va, quedarse con el."""
+
+    def __init__(
+        self,
+        settings: DestinationSettings,
+        mirror: RemoteMirror,
+        state: OpsState,
+        log: InstallLog,
+        clock: Clock,
+        *,
+        key_fingerprint: str | None,
+    ) -> None:
+        """`key_fingerprint`, el de la clave del servidor, o nada si no la hay."""
+        self._settings = settings
+        self._mirror = mirror
+        self._state = state
+        self._log = log
+        self._clock = clock
+        self._key_fingerprint = key_fingerprint
+
+    def run(self, request: BackupRequest) -> None:
+        """Si falla, sus datos se borran y el destino que habia sigue igual (OPS-R015)."""
+        try:
+            place = self._connect()
+        except BaseException:
+            self._settings.discard_new()
+            raise
+        self._log.record(
+            _entry("backup.destination_connected", place, request.requested_by, self._clock)
+        )
+
+    def abandon(self) -> None:
+        """Al arrancar `copias`, si se corto a mitad de probarlo: nadie lo va a terminar."""
+        self._settings.discard_new()
+
+    def _connect(self) -> RemotePlace:
+        """Sin sus datos, se desconecto entretanto: no hay nada que probar.
+
+        Un destino nuevo empieza sin subidas ni fallos: no se trae nada del anterior.
+        """
+        fingerprint = self._key_fingerprint
+        if fingerprint is None:
+            raise BackupFailedError(FailureReason.NO_KEY)
+        settings = self._settings.new()
+        if settings is None:
+            raise BackupFailedError(FailureReason.NOT_CONNECTED)
+        self._mirror.try_out(settings, key_folder(fingerprint))
+        if not self._settings.promote_new():
+            raise BackupFailedError(FailureReason.NOT_CONNECTED)
+        self._state.save_destination(Destination.connected_to(settings.place, fingerprint))
+        return settings.place
+
+
+def _entry(
+    action: str, place: RemotePlace | None, actor_id: str | None, clock: Clock
+) -> AuditEntry:
+    """De toda la instalacion: sin taller."""
+    return AuditEntry(
+        action=action,
+        target_id=audit_target(place),
+        actor_account_id=actor_id,
+        workshop_id=None,
+        occurred_at=clock(),
+    )

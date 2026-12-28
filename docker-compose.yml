@@ -61,7 +61,8 @@ services:
       migrate:
         condition: service_completed_successfully
 
-  # Hace la copia de seguridad de cada día y rota (ADR-0024). Hasta que se conecte Drive, sin red.
+  # Hace la copia de seguridad de cada día, rota y la sube al destino (ADR-0024, ADR-0025). Su
+  # red es solo suya: sale a internet o a un NAS de la red local, y nadie entra (FND-R006).
   copias:
     <<: *backend
     build:
@@ -69,7 +70,7 @@ services:
       target: copias
     container_name: taller-copias
     restart: unless-stopped
-    network_mode: none
+    networks: [salida-copias]
     mem_limit: ${COPIAS_MEMORY:-256m}
     depends_on:
       migrate:
@@ -100,3 +101,6 @@ services:
 
 volumes:
   ollama-models:
+
+networks:
+  salida-copias:

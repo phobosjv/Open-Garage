@@ -51,7 +51,7 @@ CMD ["python", "-m", "app.worker.main"]
 # Lleva las migraciones: una copia restaurada se pone al día con ellas (OPS-R009).
 FROM system AS copias
 
-# Cifra lo que se exporta (OPS-R005). Sin red: cifra en una carpeta del servidor.
+# Cifra lo que se exporta y lo que sube al destino (OPS-R005, ADR-0025).
 # rclone en una versión fija, comprobada: la de instalar-rclone.sh, la misma que usa la CI.
 COPY instalar-rclone.sh /tmp/
 RUN sh /tmp/instalar-rclone.sh && rm /tmp/instalar-rclone.sh

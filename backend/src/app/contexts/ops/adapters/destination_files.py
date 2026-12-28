@@ -12,11 +12,12 @@ from dataclasses import asdict
 from pathlib import Path
 from uuid import uuid4
 
-from app.contexts.ops.domain.destination import RemoteSettings
+from app.contexts.ops.domain.destination import RemoteSettings, remote_settings
 
 CURRENT_NAME = "destino.json"
 NEW_NAME = "destino-nuevo.json"
 _FORMAT = 1
+_HEADER = ("format", "kind")
 _PRIVATE_FILE = 0o600
 _PRIVATE_FOLDER = 0o700
 
@@ -29,6 +30,25 @@ class LocalDestinationSettings:
         self._folder.mkdir(mode=_PRIVATE_FOLDER, parents=True, exist_ok=True)
         document = {"format": _FORMAT, "kind": settings.place.kind.value, **asdict(settings)}
         _write_private(self._folder / NEW_NAME, json.dumps(document))
+
+    def new(self) -> RemoteSettings | None:
+        """Se comprueban otra vez: un fichero que no es de esta version no se usa a ciegas."""
+        try:
+            text = (self._folder / NEW_NAME).read_text(encoding="utf-8")
+        except FileNotFoundError:
+            return None
+        document = json.loads(text)
+        if document.get("format") != _FORMAT:
+            raise ValueError("Los datos del destino tienen un formato que no se conoce")
+        values = {name: value for name, value in document.items() if name not in _HEADER}
+        return remote_settings(str(document.get("kind")), values)
+
+    def promote_new(self) -> bool:
+        try:
+            (self._folder / NEW_NAME).replace(self._folder / CURRENT_NAME)
+        except FileNotFoundError:
+            return False
+        return True
 
     def discard_new(self) -> None:
         (self._folder / NEW_NAME).unlink(missing_ok=True)

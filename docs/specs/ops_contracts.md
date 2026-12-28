@@ -23,15 +23,16 @@ Qué significa cada cosa, en [`ops_spec.md`](ops_spec.md).
 ## El servicio `copias`
 
 En `docker-compose.yml`, con su propia etapa del `Dockerfile`, `copias`: las mismas capas que la API, sin
-LibreOffice, y con rclone desde la exportación: cifra en una carpeta del servidor, sin red. rclone va en
+LibreOffice, y con rclone: cifra lo que se exporta y lo que sube al destino. rclone va en
 una versión fija, descargada de rclone.org y comprobada por su sha256 (`backend/instalar-rclone.sh`), la
 misma en la CI: la de Debian es de 2022 y no sabe hacer de servidor S3, que es como se prueba ese
 destino.
 
 - Nombre fijo, `taller-copias`, para que solo haya uno (`OPS-R010`).
 - Monta `./data` (la base de datos y `secretos/`), `STORAGE_ROOT` y `BACKUP_TARGET_PATH`, como los demás.
-- No publica ningún puerto (`FND-R006`). Tope de memoria `COPIAS_MEMORY`. Hasta la pieza que sube al
-  destino no tiene red, como el worker; desde ella, solo salida: a internet, o a la red local para un NAS.
+- No publica ningún puerto (`FND-R006`). Tope de memoria `COPIAS_MEMORY`. Tiene una red de Docker solo
+  suya, `salida-copias`: por ella sale al destino, en internet o en la red local (un NAS), y ningún otro
+  contenedor está en ella. El worker sigue sin red.
 - Cada 5 segundos mira si toca la copia diaria, si ha caducado la exportación y si hay encargos. Al
   arrancar, antes de nada, vacía `haciendose/`, da por cortado el encargo que estaba en curso, o deshace
   o termina la restauración cortada, borra de `entrada/` lo que dejó una subida cortada y el fichero que
@@ -140,6 +141,8 @@ Lo apuntado de una restauración solo avanza: guardar el encargo al terminar no 
 - `upload` se pone a la cola solo tras cada copia nueva, si hay destino y clave. Si falla, se repite a
   la hora (`OPS-R012`).
 - `backup` hace una copia `manual` y rota después.
+- `connect` prueba los datos de `destino-nuevo.json`. Si ya no están, porque se desconectó mientras
+  esperaba, falla con `not_connected`. Si `copias` se para a mitad, queda `interrupted` y se borran.
 - Si `estado.db` no se puede abrir, `copias` no vuelve a mirar los encargos hasta pasada una hora: un
   disco que no está no llena los registros (`OPS-R012`).
 
@@ -412,11 +415,14 @@ destino. Queda `backup.destination_disconnected`. **204**, también si no había
 - SFTP: `type = sftp`, `host`, `port`, `user`, `pass`, `shell_type = none`, para que rclone no ejecute
   órdenes en el servidor, y `known_hosts_file`, con la huella, que `copias` escribe en `secretos/`. Si la
   huella no coincide, rclone se para antes de enviar la contraseña.
+- rclone trabaja en `secretos/rclone/`: su casa y la huella. Se vacía antes y después de cada vez.
+- Se rinde pronto si no llega: `--contimeout 15s`, `--timeout 60s` y `--low-level-retries 2`.
 - Encima, un remoto `crypt` con `filename_encryption = standard`, `directory_name_encryption = true`,
   `password` = la clave y sin `password2`.
 - Carpeta: `open-garage-exportaciones/<huella>/`, dentro del *bucket* o de la carpeta del SFTP, con los 8
   primeros caracteres de `key_fingerprint`. Con otra clave se empieza en otra carpeta, y la de antes no
-  se toca.
+  se toca. El `crypt` la lleva con la barra final: sin ella, si rclone no llega al S3, da la carpeta por
+  un fichero y el motivo de verdad se pierde.
 - Se sube `copias/` y `ficheros/` con `rclone copy` (`OPS-R006`). Luego se borra en el destino cada
   nombre de `remote_deletion`, y se quita de la tabla.
 - Los mensajes de rclone nunca se guardan ni se muestran. Se traducen a un motivo (`OPS-R012`).
@@ -511,7 +517,9 @@ class RemotePlace:
 class RemoteMirror(Protocol):
     """El destino, cifrado: S3 o SFTP. Detrás está rclone (ARCH-R003)."""
 
-    def connect(self) -> RemotePlace: ...  # prueba el nuevo; si va, sustituye al que había (OPS-R015)
+    # Escribe, lee y borra en `folder` un fichero de prueba cifrado. Probar antes de sustituir
+    # (OPS-R015) lo hace el caso de uso: try_out, y si va, promote_new y el estado.
+    def try_out(self, settings: S3Settings | SftpSettings, folder: str) -> None: ...
     def upload(self, local_root: Path) -> None: ...
     def delete(self, names: Collection[str]) -> None: ...
     def list_backups(self) -> Sequence[str]: ...
@@ -525,7 +533,9 @@ class DestinationSettings(Protocol):
     """
 
     def save_new(self, settings: S3Settings | SftpSettings) -> None: ...  # destino-nuevo.json
-    def discard_new(self) -> None: ...  # si no se pudo dejar el encargo: nadie lo va a probar
+    def new(self) -> S3Settings | SftpSettings | None: ...  # comprobados otra vez al leerlos
+    def promote_new(self) -> bool: ...  # pasa a destino.json, de una vez; falso si ya no estaba
+    def discard_new(self) -> None: ...  # si falla la prueba, o no se pudo dejar el encargo
     def remove(self) -> None: ...  # el que hay y el que se prueba
 
 # Hay uno probándose mientras su encargo `connect` está `pending` o `running`: 409 a otro.

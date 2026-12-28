@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import stat
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -15,7 +17,7 @@ from app.contexts.ops.adapters.destination_files import (
     NEW_NAME,
     LocalDestinationSettings,
 )
-from app.contexts.ops.domain.destination import S3Settings, SftpSettings
+from app.contexts.ops.domain.destination import RemoteSettings, S3Settings, SftpSettings
 
 S3 = S3Settings(
     endpoint="https://s3.example.com",
@@ -135,3 +137,48 @@ def test_with_nothing_saved_there_is_nothing_to_remove(folder: Path) -> None:
     settings.remove()
 
     assert not folder.exists()
+
+
+# Con una huella bien formada: al leerlos se comprueban otra vez.
+CHECKED_SFTP = replace(
+    SFTP,
+    host_key="[copias.example.net]:23 ssh-ed25519 "
+    + base64.b64encode(b"\x00\x00\x00\x0bssh-ed25519" + bytes(36)).decode(),
+)
+
+
+@pytest.mark.parametrize("settings", [S3, CHECKED_SFTP])
+def test_the_new_ones_are_read_as_they_were_saved(folder: Path, settings: RemoteSettings) -> None:
+    files = LocalDestinationSettings(folder)
+    files.save_new(settings)
+
+    assert files.new() == settings
+
+
+def test_without_new_ones_there_is_nothing_to_read_or_promote(folder: Path) -> None:
+    """Se desconecto mientras esperaba su prueba."""
+    files = LocalDestinationSettings(folder)
+
+    assert files.new() is None
+    assert files.promote_new() is False
+
+
+def test_the_new_ones_take_the_place_of_the_current_ones(folder: Path) -> None:
+    files = LocalDestinationSettings(folder)
+    (folder / CURRENT_NAME).parent.mkdir(parents=True)
+    (folder / CURRENT_NAME).write_text("{}", encoding="utf-8")
+    files.save_new(SFTP)
+
+    assert files.promote_new() is True
+
+    assert sorted(path.name for path in folder.iterdir()) == [CURRENT_NAME]
+    assert _read(folder / CURRENT_NAME)["kind"] == "sftp"
+
+
+def test_new_ones_of_an_unknown_format_are_not_used(folder: Path) -> None:
+    """Puede que los haya escrito otra version."""
+    folder.mkdir()
+    (folder / NEW_NAME).write_text('{"format": 2, "kind": "s3"}', encoding="utf-8")
+
+    with pytest.raises(ValueError, match="formato"):
+        LocalDestinationSettings(folder).new()
