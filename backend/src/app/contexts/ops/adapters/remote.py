@@ -10,6 +10,7 @@ Alli, las mismas carpetas que en el servidor: `copias/<id>/` y `ficheros/ab/cd/<
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import shutil
@@ -26,6 +27,7 @@ from app.contexts.ops.adapters.backup_folder import (
     COPIES_DIR,
     DATABASE_NAME,
     MANIFEST_NAME,
+    manifest_from_json,
 )
 from app.contexts.ops.adapters.rclone import (
     PROGRAM,
@@ -38,6 +40,7 @@ from app.contexts.ops.domain.backup import (
     Backup,
     BackupFailedError,
     FailureReason,
+    Manifest,
     NotABackupIdError,
 )
 from app.contexts.ops.domain.destination import RemoteSettings, S3Settings, SftpSettings
@@ -231,6 +234,24 @@ class RcloneRemoteBackups(_Rclone):
         with self._workspace() as home:
             listed = self._run(command, self._variables(settings, folder, home), missing_ok=True)
         return sorted(_listed_backups(listed), reverse=True)
+
+    def manifest(self, settings: RemoteSettings, folder: str, backup_id: str) -> Manifest:
+        """Desde la raiz del `crypt` y con filtro, como al listar. Si no esta, rclone no da nada:
+        en S3 termina bien, y en SFTP, sin la carpeta."""
+        Backup.from_id(backup_id)
+        chosen = ("--include", f"/{COPIES_DIR}/{backup_id}/{MANIFEST_NAME}")
+        with self._workspace() as home:
+            variables = self._variables(settings, folder, home)
+            listing = self._run(["cat", f"{_CRYPT}:", *chosen], variables, missing_ok=True)
+        if not listing:
+            raise BackupFailedError(FailureReason.REMOTE_NOT_FOUND)
+        try:
+            manifest = manifest_from_json(json.loads(listing))
+        except (ValueError, KeyError, TypeError, AttributeError) as error:
+            raise BackupFailedError(FailureReason.DAMAGED) from error
+        if manifest.backup.id != backup_id:
+            raise BackupFailedError(FailureReason.DAMAGED)
+        return manifest
 
 
 def _s3(settings: S3Settings) -> dict[str, str]:

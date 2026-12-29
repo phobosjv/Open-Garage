@@ -69,7 +69,7 @@ Todo, solo el `admin`. Un `owner` o un `user` no ven la pantalla y la API les re
 | `OPS-R003` | Una copia solo aparece cuando está entera: su base de datos se ha comprobado y cada fichero está copiado y comprobado por su contenido. Una que se corta a medias no aparece, y lo que dejó se limpia. |
 | `OPS-R004` | Antes de escribir nada se comprueba el espacio: lo que falta por copiar, más 2 GB de margen. Si no cabe, no se escribe nada y se dice. |
 | `OPS-R005` | Todo lo que sale del servidor va cifrado con `BACKUP_ENCRYPTION_KEY`, también los nombres. Sin esa clave no se sube ni se exporta nada. |
-| `OPS-R006` | Al destino se sube copiando lo nuevo, nunca igualando las carpetas. En el destino solo se borra lo que la rotación ha quitado en el servidor, por su nombre exacto. |
+| `OPS-R006` | Al destino se sube copiando lo nuevo, nunca igualando las carpetas. En el destino solo se borra lo que la rotación ha quitado en el servidor, por su nombre exacto, y nunca un fichero que usa una copia que solo está allí. |
 | `OPS-R007` | El destino es S3 o SFTP, uno cada vez, y el `admin` lo configura en el panel. Sus datos de acceso se guardan en un fichero propio del servidor. No van en la base de datos, ni en las copias, ni en los registros, y ninguna respuesta los devuelve. Un destino SFTP exige la huella del servidor. |
 | `OPS-R008` | Restaurar pide la contraseña del `admin` y escribir la fecha y la hora de la copia. Antes se hace una copia previa de lo que hay. |
 | `OPS-R009` | Restaurar comprueba la copia antes de tocar nada. Mientras dura, la web está en mantenimiento. Al acabar, la base de datos se pone al día y todas las sesiones se cierran. |
@@ -99,7 +99,9 @@ Aclaraciones:
 - **`OPS-R005`.** Con la clave y rclone, una copia se abre en cualquier ordenador, sin la aplicación. Sin
   ella, no se abre en ninguno.
 - **`OPS-R006`.** Igualar las carpetas borraría el destino entero si un día la del servidor apareciera
-  vacía. Algunos servicios guardan las versiones anteriores de lo borrado, o instantáneas: entonces lo
+  vacía. Una copia que está en el destino y no en el servidor, como aquella de la que se trajo una o las
+  de antes de perder el disco, la aplicación no la borra nunca: borrar allí un fichero suyo la
+  rompería. Algunos servicios guardan las versiones anteriores de lo borrado, o instantáneas: entonces lo
   que rota sigue allí, cifrado. El manual dice cómo evitarlo en Backblaze B2 y en una Storage Box
   (ADR-0025).
 - **`OPS-R007`.** La aplicación prepara la configuración de rclone con una lista cerrada de datos:

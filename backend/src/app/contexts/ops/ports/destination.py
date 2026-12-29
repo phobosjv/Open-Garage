@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Collection, Sequence
 from typing import Protocol
 
+from app.contexts.ops.domain.backup import Manifest
 from app.contexts.ops.domain.destination import RemoteSettings
 
 
@@ -58,3 +59,7 @@ class RemoteBackups(Protocol):
     def list_backups(self, settings: RemoteSettings, folder: str) -> Sequence[str]:
         """Las copias enteras que hay alli, las que tienen su lista, la mas reciente primero.
         Si alli aun no hay nada, ninguna."""
+
+    def manifest(self, settings: RemoteSettings, folder: str, backup_id: str) -> Manifest:
+        """La lista de una copia de alli. REMOTE_NOT_FOUND si no esta, y DAMAGED si no se
+        entiende o es la de otra copia."""

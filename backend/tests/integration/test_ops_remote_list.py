@@ -22,7 +22,7 @@ from app.contexts.ops.adapters.state_db import STATE_NAME, SqliteOpsState
 from app.contexts.ops.application.destinations import ConnectDestination
 from app.contexts.ops.application.panel import BackupPanel
 from app.contexts.ops.application.uploading import UploadBackups
-from app.contexts.ops.domain.backup import BackupFailedError, BackupOrigin, FailureReason
+from app.contexts.ops.domain.backup import BackupFailedError, BackupOrigin, FailureReason, Manifest
 from app.contexts.ops.domain.destination import (
     Destination,
     DestinationKind,
@@ -80,6 +80,9 @@ class FakeRemote:
         if self._failure is not None:
             raise self._failure
         return self.there
+
+    def manifest(self, settings: RemoteSettings, folder: str, backup_id: str) -> Manifest:
+        raise BackupFailedError(FailureReason.REMOTE_NOT_FOUND)
 
 
 class RecordedLog:

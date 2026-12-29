@@ -22,7 +22,13 @@ from app.contexts.ops.application.panel import BackupPanel
 from app.contexts.ops.application.requests import ServeRequests
 from app.contexts.ops.application.rotation import RotateBackups
 from app.contexts.ops.application.uploading import UploadBackups, upload_due
-from app.contexts.ops.domain.backup import Backup, BackupFailedError, BackupOrigin, FailureReason
+from app.contexts.ops.domain.backup import (
+    Backup,
+    BackupFailedError,
+    BackupOrigin,
+    FailureReason,
+    Manifest,
+)
 from app.contexts.ops.domain.destination import (
     Destination,
     RemoteSettings,
@@ -68,6 +74,9 @@ class FakeRemote:
 
     def list_backups(self, settings: RemoteSettings, folder: str) -> Sequence[str]:
         return []
+
+    def manifest(self, settings: RemoteSettings, folder: str, backup_id: str) -> Manifest:
+        raise BackupFailedError(FailureReason.REMOTE_NOT_FOUND)
 
 
 class NoPasswords:

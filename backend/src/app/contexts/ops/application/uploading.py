@@ -6,11 +6,21 @@ diaria, para una hecha a mano y tras reiniciar `copias`.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime, timedelta
 
-from app.contexts.ops.domain.backup import Backup, BackupFailedError, FailureReason
-from app.contexts.ops.domain.destination import Destination, RemotePlace, key_folder
+from app.contexts.ops.domain.backup import (
+    Backup,
+    BackupFailedError,
+    FailureReason,
+    NotABackupIdError,
+)
+from app.contexts.ops.domain.destination import (
+    Destination,
+    RemotePlace,
+    RemoteSettings,
+    key_folder,
+)
 from app.contexts.ops.domain.request import BackupRequest, RequestKind
 from app.contexts.ops.ports.backups import BackupStore
 from app.contexts.ops.ports.destination import DestinationSettings, RemoteBackups
@@ -18,6 +28,9 @@ from app.contexts.ops.ports.state import OpsState
 from app.shared.clock import Clock
 
 RETRY_AFTER = timedelta(hours=1)
+# La lista de una copia de alli que no se puede leer: no se sabe que usa. Otro fallo, como no
+# llegar, hace fallar la subida.
+_UNREADABLE = frozenset({FailureReason.DAMAGED, FailureReason.REMOTE_NOT_FOUND})
 
 
 def upload_due(destination: Destination, latest: Backup | None, now: datetime) -> bool:
@@ -68,7 +81,7 @@ class UploadBackups:
         return request
 
     def run(self) -> None:
-        """Sube, borra alli lo que roto y mira lo que queda. Como ha ido queda en el destino, si
+        """Sube, mira lo que hay alli y borra lo que roto. Como ha ido queda en el destino, si
         sigue siendo ese."""
         place = self._state.destination().place
         if place is None:
@@ -94,10 +107,48 @@ class UploadBackups:
             raise BackupFailedError(FailureReason.NOT_CONNECTED)
         folder = key_folder(fingerprint)
         self._remote.upload(settings, folder)
+        there = self._remote.list_backups(settings, folder)
+        deleted = self._delete_there(settings, folder, there)
+        return fingerprint, [backup_id for backup_id in there if backup_id not in deleted]
+
+    def _delete_there(
+        self, settings: RemoteSettings, folder: str, there: Sequence[str]
+    ) -> Collection[str]:
+        """Lo que roto aqui, salvo lo que usa una copia que solo esta alli: la aplicacion no la
+        borra nunca, y se romperia (OPS-R006). Devuelve lo borrado."""
         names = self._state.remote_deletions()
-        self._remote.delete(settings, folder, self._gone(names))
-        self._state.forget_remote_deletions(names)
-        return fingerprint, self._remote.list_backups(settings, folder)
+        gone = self._gone(names)
+        used = self._used_only_there(settings, folder, there, gone)
+        waiting: set[str] = set()
+        if used is None:
+            # No se sabe que usan: esta vez ningun contenido. Siguen apuntados para la siguiente.
+            waiting = {name for name in gone if not _is_backup(name)}
+        spared = waiting if used is None else used
+        deleted = [name for name in gone if name not in spared]
+        self._remote.delete(settings, folder, deleted)
+        self._state.forget_remote_deletions([name for name in names if name not in waiting])
+        return set(deleted)
+
+    def _used_only_there(
+        self, settings: RemoteSettings, folder: str, there: Sequence[str], gone: Sequence[str]
+    ) -> set[str] | None:
+        """Los contenidos de las copias que estan alli y no aqui, ni se van a borrar. Nada si la
+        lista de una no se puede leer. Si no se borra ningun contenido, no hace falta mirarlo."""
+        if all(_is_backup(name) for name in gone):
+            return set()
+        here = {backup.id for backup in self._store.list()}
+        used: set[str] = set()
+        for backup_id in there:
+            if backup_id in here or backup_id in gone:
+                continue
+            try:
+                manifest = self._remote.manifest(settings, folder, backup_id)
+            except BackupFailedError as failure:
+                if failure.reason not in _UNREADABLE:
+                    raise
+                return None
+            used.update(manifest.files.values())
+        return used
 
     def _gone(self, names: Sequence[str]) -> Sequence[str]:
         """Los que ya no estan en el servidor. Uno que vuelve a estar no se borra alli: puede ser
@@ -111,3 +162,12 @@ class UploadBackups:
         listed = {backup.id for backup in self._store.list()}
         missing = self._store.missing_files({name: name for name in names})
         return [name for name in names if name in missing and name not in listed]
+
+
+def _is_backup(name: str) -> bool:
+    """El de una copia, y no el sha256 de un contenido."""
+    try:
+        Backup.from_id(name)
+    except NotABackupIdError:
+        return False
+    return True

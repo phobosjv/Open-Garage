@@ -7,6 +7,7 @@ con rclone y la clave, sin la aplicacion.
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import shutil
 import subprocess
@@ -31,8 +32,9 @@ from remote_support import (
 )
 
 from app.contexts.ops.adapters import remote as remote_adapter
+from app.contexts.ops.adapters.backup_folder import LocalBackupStore
 from app.contexts.ops.adapters.remote import WORKSPACE_NAME, RcloneRemoteBackups
-from app.contexts.ops.domain.backup import BackupFailedError, FailureReason
+from app.contexts.ops.domain.backup import Backup, BackupFailedError, FailureReason, Manifest
 from app.contexts.ops.domain.destination import RemoteSettings, S3Settings
 
 FIRST, SECOND = "20261226T020000Z-diaria", "20261227T020000Z-manual"
@@ -324,3 +326,66 @@ def test_looking_with_access_data_the_destination_does_not_take(
     with pytest.raises(BackupFailedError) as caught:
         remote.list_backups(wrong, FOLDER)
     assert caught.value.reason is FailureReason.REMOTE_UNAUTHORIZED
+
+
+def finished(backups: Path, backup_id: str, *contents: bytes) -> Manifest:
+    """Una copia como la deja el servidor, con su lista de verdad."""
+    pending = LocalBackupStore(backups).begin(backup_id)
+    pending.database.write_bytes(f"la base de {backup_id}".encode())
+    files = {
+        f"documentos/{index}.pdf": pending.add_content(io.BytesIO(content))
+        for index, content in enumerate(contents)
+    }
+    backup = Backup.from_id(backup_id)
+    manifest = Manifest(
+        backup=backup, app_version="0.1.0", schema_revision="rev1", files=files, bytes=1024
+    )
+    pending.finish(manifest)
+    return manifest
+
+
+def test_it_reads_the_list_of_a_copy_there(
+    destination: Destination, remote: RcloneRemoteBackups, backups: Path, secrets: Path
+) -> None:
+    """AC-015: lo que usa una copia que solo esta alli."""
+    settings, _place = destination
+    first = finished(backups, FIRST, PHOTO, MANUAL)
+    finished(backups, SECOND, MANUAL)
+    remote.upload(settings, FOLDER)
+
+    assert remote.manifest(settings, FOLDER, FIRST) == first
+    assert not (secrets / WORKSPACE_NAME).exists()
+
+
+def test_the_list_of_a_copy_that_is_not_there_is_not_found(
+    destination: Destination, remote: RcloneRemoteBackups, backups: Path
+) -> None:
+    """Ni la carpeta de la clave, o la carpeta sin esa copia."""
+    settings, _place = destination
+    assert (
+        failed(lambda: remote.manifest(settings, FOLDER, FIRST)) is FailureReason.REMOTE_NOT_FOUND
+    )
+
+    finished(backups, FIRST, PHOTO)
+    remote.upload(settings, FOLDER)
+
+    assert (
+        failed(lambda: remote.manifest(settings, FOLDER, SECOND)) is FailureReason.REMOTE_NOT_FOUND
+    )
+
+
+def test_a_list_that_is_not_understood_or_is_another_one_is_damaged(
+    destination: Destination, remote: RcloneRemoteBackups, backups: Path
+) -> None:
+    settings, _place = destination
+    finished(backups, FIRST, PHOTO)
+    keep(backups, SECOND)
+    other = "20261228T020000Z-diaria"
+    keep(backups, other)
+    shutil.copyfile(
+        backups / "copias" / FIRST / "lista.json", backups / "copias" / other / "lista.json"
+    )
+    remote.upload(settings, FOLDER)
+
+    assert failed(lambda: remote.manifest(settings, FOLDER, SECOND)) is FailureReason.DAMAGED
+    assert failed(lambda: remote.manifest(settings, FOLDER, other)) is FailureReason.DAMAGED

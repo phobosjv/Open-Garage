@@ -111,6 +111,13 @@ Salvo que se diga otra cosa:
 - **Y** tras cada subida la lista se pone al día, y cada copia del servidor que también está allí sale
   como «también fuera».
 
+### AC-015 — Lo que usa una copia que solo está en el destino
+- **Dado** una copia que está en el destino y ya no en el servidor
+- **Cuando** en el servidor rota otra que usaba alguno de sus ficheros, y después se sube
+- **Entonces** en el destino se borra la copia que rotó, pero no esos ficheros: la que solo está allí
+  sigue entera.
+- **Y** si la lista de la que solo está allí no se puede leer, esa vez no se borra allí ningún fichero.
+
 ## Casos límite
 
 ### AC-101 — Dos semanas de copias
@@ -381,7 +388,7 @@ Salvo que se diga otra cosa:
 | `OPS-R003` | AC-001, AC-002, AC-106, AC-107 |
 | `OPS-R004` | AC-201, AC-210, AC-406 |
 | `OPS-R005` | AC-007, AC-208, AC-209, AC-304, AC-405, AC-406 |
-| `OPS-R006` | AC-010, AC-013, AC-111, AC-112 |
+| `OPS-R006` | AC-010, AC-013, AC-015, AC-111, AC-112 |
 | `OPS-R007` | AC-009, AC-211, AC-215, AC-302, AC-407 |
 | `OPS-R008` | AC-004, AC-203, AC-402 |
 | `OPS-R009` | AC-004, AC-005, AC-108, AC-205, AC-206, AC-207, AC-306 |

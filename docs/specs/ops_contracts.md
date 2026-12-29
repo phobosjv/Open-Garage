@@ -444,17 +444,26 @@ destino. Queda `backup.destination_disconnected`. **204**, también si no había
   está no se vuelve a enviar: una copia, o un contenido, no cambian. En tres pasos: los contenidos,
   cada `base.db` y al final cada `lista.json`. Una copia allí está entera cuando tiene su lista.
 - Una subida se rinde a las 12 horas. Probar un destino, a los 5 minutos.
-- Después se borra allí cada nombre de `remote_deletion` que no vuelve a estar en el servidor: el
-  `<id>` de una copia es su `lista.json` y su `base.db`, y un `sha256`, su contenido. Van en una lista,
-  con `rclone delete --files-from-raw`. Un nombre que ya no estaba no falla. En SFTP, si se borró una
-  copia, `rclone rmdirs` quita su carpeta vacía. Luego se quitan de la tabla. Si la subida falla, se
-  quedan para la siguiente.
+- Después se mira qué hay allí y se borra cada nombre de `remote_deletion` que no vuelve a estar en el
+  servidor: el `<id>` de una copia es su `lista.json` y su `base.db`, y un `sha256`, su contenido. Van
+  en una lista, con `rclone delete --files-from-raw`. Un nombre que ya no estaba no falla. En SFTP, si
+  se borró una copia, `rclone rmdirs` quita su carpeta vacía. Luego se quitan de la tabla. Si la subida
+  falla, se quedan para la siguiente.
+- Un contenido que usa una copia que está allí y no en el servidor, ni se va a borrar, no se borra: se
+  lee su `lista.json`, solo si hay contenidos que borrar, y se quita de la tabla, porque esa copia la
+  aplicación no la borra nunca (`OPS-R006`). Si la lista de una de esas copias no se puede leer
+  (`damaged` o `remote_not_found`), esa vez no se borra allí ningún contenido, y se quedan en la tabla;
+  las copias sí se borran. Otro fallo al leerla hace fallar la subida.
 - La rotación apunta en `remote_deletion` lo que va a borrar, antes de borrarlo, aunque no haya
   destino: si luego se conecta el mismo, también allí se borra lo que rotó. Si no se puede apuntar, no
   se borra.
 - Qué hay allí se mira con `rclone lsf -R --files-only` desde la raíz del `crypt`, solo
   `copias/*/lista.json`: una copia sin su lista no está entera, y una carpeta con otro nombre no es
-  una copia. rclone no entra en `ficheros/`. Si allí aún no hay nada, no hay ninguna.
+  una copia. rclone no entra en `ficheros/`. Si allí aún no hay nada, no hay ninguna. Lo que se
+  guarda es esa lista sin las copias que se acaban de borrar.
+- La lista de una copia de allí se lee con `rclone cat`, desde la raíz del `crypt` y con el filtro de
+  su `copias/<id>/lista.json`. Si no está, rclone no da nada: `remote_not_found`. Si no se entiende, o
+  es la de otra copia, `damaged`.
 - Los mensajes de rclone nunca se guardan ni se muestran. Se traducen a un motivo (`OPS-R012`).
 
 ## La exportación
@@ -561,6 +570,8 @@ class RemoteBackups(Protocol):
     def delete(self, settings: S3Settings | SftpSettings, folder: str, names: Collection[str]) -> None: ...
     # Las enteras, las que tienen su lista, la más reciente primero. Ninguna si allí no hay nada.
     def list_backups(self, settings: S3Settings | SftpSettings, folder: str) -> Sequence[str]: ...
+    # La lista de una copia de allí. REMOTE_NOT_FOUND si no está; DAMAGED si no se entiende o es de otra.
+    def manifest(self, settings: S3Settings | SftpSettings, folder: str, backup_id: str) -> Manifest: ...
     def fetch(
         self, settings: S3Settings | SftpSettings, folder: str, backup_id: str, into: Path,
         skip: Collection[str],
