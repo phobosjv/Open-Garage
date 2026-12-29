@@ -240,7 +240,7 @@ def test_a_first_version_state_is_brought_up_to_date(tmp_path: Path) -> None:
     )
     with closing(sqlite3.connect(tmp_path / STATE_NAME)) as connection:
         assert connection.execute("PRAGMA user_version").fetchone() == (SCHEMA_VERSION,)
-    assert SCHEMA_VERSION == 3
+    assert SCHEMA_VERSION == 4
 
 
 def test_two_processes_bringing_it_up_to_date_at_once_do_it_once(tmp_path: Path) -> None:
@@ -287,3 +287,65 @@ def test_a_first_version_state_has_no_destination(tmp_path: Path) -> None:
     _first_version(tmp_path)
 
     assert SqliteOpsState(tmp_path).destination() == Destination()
+
+
+BUCKET = RemotePlace(DestinationKind.S3, "s3.example.com", "copias-del-taller")
+OLD_KEY, NEW_KEY = "f" * 64, "e" * 64
+
+
+def test_an_upload_is_recorded_with_its_key(state: SqliteOpsState) -> None:
+    state.save_destination(Destination.connected_to(BUCKET, OLD_KEY))
+
+    state.record_upload_failure(BUCKET, FailureReason.REMOTE_UNREACHABLE, NOW)
+    state.record_upload(BUCKET, NEW_KEY, NOW + timedelta(hours=1))
+
+    assert state.destination() == Destination(
+        place=BUCKET,
+        key_fingerprint=NEW_KEY,
+        last_upload_at=NOW + timedelta(hours=1),
+        last_failure_at=NOW,
+        last_failure_reason=FailureReason.REMOTE_UNREACHABLE,
+    )
+
+
+def test_an_upload_does_not_bring_back_a_destination_that_left(state: SqliteOpsState) -> None:
+    """Se desconecto, o se cambio por otro, mientras se subia."""
+    other = RemotePlace(DestinationKind.SFTP, "copias.example.net", "")
+    state.save_destination(Destination.connected_to(BUCKET, OLD_KEY))
+    state.save_destination(Destination())
+    state.record_upload(BUCKET, NEW_KEY, NOW)
+    state.record_upload_failure(BUCKET, FailureReason.REMOTE_FULL, NOW)
+    assert state.destination() == Destination()
+
+    state.save_destination(Destination.connected_to(other, OLD_KEY))
+    state.record_upload(BUCKET, NEW_KEY, NOW)
+    state.record_upload_failure(BUCKET, FailureReason.REMOTE_FULL, NOW)
+    assert state.destination() == Destination.connected_to(other, OLD_KEY)
+
+
+def test_what_to_delete_outside_is_kept_once_until_forgotten(state: SqliteOpsState) -> None:
+    """OPS-R006: lo que la rotacion quito, hasta que se quita tambien en el destino."""
+    content = "a" * 64
+    state.add_remote_deletions(["20261226T020000Z-diaria", content])
+    state.add_remote_deletions([content, "20261227T020000Z-diaria"])
+    state.add_remote_deletions([])
+
+    assert state.remote_deletions() == [
+        "20261226T020000Z-diaria",
+        "20261227T020000Z-diaria",
+        content,
+    ]
+
+    state.forget_remote_deletions(["20261226T020000Z-diaria", content, "no-estaba"])
+    assert state.remote_deletions() == ["20261227T020000Z-diaria"]
+
+
+def test_a_state_of_the_version_before_gets_somewhere_to_keep_deletions(tmp_path: Path) -> None:
+    SqliteOpsState(tmp_path).destination()
+    with closing(sqlite3.connect(tmp_path / STATE_NAME)) as connection:
+        connection.executescript("DROP TABLE remote_deletion; PRAGMA user_version = 3;")
+
+    state = SqliteOpsState(tmp_path)
+    state.add_remote_deletions(["20261226T020000Z-diaria"])
+
+    assert state.remote_deletions() == ["20261226T020000Z-diaria"]

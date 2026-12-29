@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from typing import Protocol
 
 from app.contexts.ops.domain.destination import RemoteSettings
@@ -17,6 +18,9 @@ class DestinationSettings(Protocol):
     def new(self) -> RemoteSettings | None:
         """Los que se van a probar, o nada si ya no estan: se desconecto entretanto."""
 
+    def current(self) -> RemoteSettings | None:
+        """Los del destino conectado, o nada si no hay."""
+
     def promote_new(self) -> bool:
         """Los que se probaron pasan a ser los del destino, de una vez. Falso si ya no estaban."""
 
@@ -28,7 +32,7 @@ class DestinationSettings(Protocol):
 
 
 class RemoteMirror(Protocol):
-    """El destino, cifrado: S3 o SFTP. Detras esta rclone (ARCH-R003).
+    """Probar un destino nuevo, cifrado: S3 o SFTP. Detras esta rclone (ARCH-R003).
 
     Un fallo previsto lanza BackupFailedError con su motivo, nunca con lo que dijo el destino
     (OPS-R012).
@@ -36,3 +40,17 @@ class RemoteMirror(Protocol):
 
     def try_out(self, settings: RemoteSettings, folder: str) -> None:
         """Escribe, lee y borra un fichero de prueba en `folder`, cifrado como todo (OPS-R015)."""
+
+
+class RemoteBackups(Protocol):
+    """Las copias en el destino: las mismas carpetas que en el servidor, cifradas (OPS-R005).
+
+    `folder` es la de la clave, dentro de la del destino. Los fallos, como en RemoteMirror.
+    """
+
+    def upload(self, settings: RemoteSettings, folder: str) -> None:
+        """Lo que aun no esta alli. Una copia queda entera alli cuando llega su lista."""
+
+    def delete(self, settings: RemoteSettings, folder: str, names: Collection[str]) -> None:
+        """Solo esos: copias por su nombre y contenidos por su sha256 (OPS-R006). Los que no
+        estan, no fallan."""

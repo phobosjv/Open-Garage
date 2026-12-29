@@ -3942,6 +3942,42 @@
           }
         ]
       }
+    },
+    "/api/v1/backup-uploads": {
+      "post": {
+        "tags": [
+          "copias"
+        ],
+        "summary": "Subir al destino ahora lo que aún no está allí",
+        "operationId": "request_upload_api_v1_backup_uploads_post",
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
     }
   },
   "components": {

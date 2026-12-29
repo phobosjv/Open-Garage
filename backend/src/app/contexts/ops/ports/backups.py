@@ -126,11 +126,14 @@ class BackupStore(Protocol):
     def remove(self, backup_id: str) -> None:
         """Sale de la lista de una vez. No falla si ya no estaba."""
 
-    def remove_unused_files(self) -> int:
-        """Los contenidos que no usa ninguna copia, y devuelve cuantos. Nunca mientras se hace una.
+    def unused_files(self) -> Collection[str]:
+        """El sha256 de los contenidos que no usa ninguna copia. Nunca mientras se hace una.
 
-        Lanza BackupFailedError(DAMAGED), sin borrar nada, si no puede leer la lista de una copia.
+        Lanza BackupFailedError(DAMAGED) si no puede leer la lista de una copia: no se sabe que usa.
         """
+
+    def remove_files(self, contents: Collection[str]) -> None:
+        """Esos contenidos, por su sha256. No falla si alguno ya no estaba."""
 
     def discard_unfinished(self) -> None:
         """Lo que dejo a medias una copia o un borrado cortados."""

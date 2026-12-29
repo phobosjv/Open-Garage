@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from datetime import datetime
 from typing import Protocol
 
-from app.contexts.ops.domain.destination import Destination
+from app.contexts.ops.domain.backup import FailureReason
+from app.contexts.ops.domain.destination import Destination, RemotePlace
 from app.contexts.ops.domain.request import BackupRequest
 
 
@@ -50,3 +51,20 @@ class OpsState(Protocol):
         """El destino conectado, o uno sin sitio si no hay. Nunca sus datos de acceso."""
 
     def save_destination(self, destination: Destination) -> None: ...
+
+    def record_upload(self, place: RemotePlace, key_fingerprint: str, at: datetime) -> None:
+        """Una subida buena, con la clave que uso. Solo si el destino sigue siendo ese: uno
+        desconectado a mitad de subir no vuelve."""
+
+    def record_upload_failure(
+        self, place: RemotePlace, reason: FailureReason, at: datetime
+    ) -> None:
+        """Una subida fallida y su motivo. Solo si el destino sigue siendo ese."""
+
+    def add_remote_deletions(self, names: Collection[str]) -> None:
+        """Lo que la rotacion va a quitar en el servidor, para quitarlo tambien en el destino
+        (OPS-R006): copias por su nombre y contenidos por su sha256. Cada uno, una vez."""
+
+    def remote_deletions(self) -> Sequence[str]: ...
+
+    def forget_remote_deletions(self, names: Collection[str]) -> None: ...

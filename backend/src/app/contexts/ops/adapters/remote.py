@@ -4,20 +4,29 @@ rclone»).
 rclone trabaja en `secretos/rclone/`, solo de su dueno: alli estan la huella del servidor SFTP y
 lo que rclone guarde. Se vacia antes y despues de cada vez: `copias` hace un encargo cada vez
 (OPS-R010). Lo que dice rclone no se guarda ni se registra: solo su motivo (OPS-R012).
+
+Alli, las mismas carpetas que en el servidor: `copias/<id>/` y `ficheros/ab/cd/<sha256>`.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
-from collections.abc import Iterator, Sequence
+from collections.abc import Collection, Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 from uuid import uuid4
 
 from pydantic import SecretStr
 
+from app.contexts.ops.adapters.backup_folder import (
+    CONTENTS_DIR,
+    COPIES_DIR,
+    DATABASE_NAME,
+    MANIFEST_NAME,
+)
 from app.contexts.ops.adapters.rclone import (
     PROGRAM,
     QUIET,
@@ -25,7 +34,12 @@ from app.contexts.ops.adapters.rclone import (
     obscured,
     remote_variables,
 )
-from app.contexts.ops.domain.backup import BackupFailedError, FailureReason
+from app.contexts.ops.domain.backup import (
+    Backup,
+    BackupFailedError,
+    FailureReason,
+    NotABackupIdError,
+)
 from app.contexts.ops.domain.destination import RemoteSettings, S3Settings, SftpSettings
 
 WORKSPACE_NAME = "rclone"
@@ -37,7 +51,23 @@ _TEST_BYTES = 1024
 # Si no llega, que se sepa pronto. Una vuelta mas, por si el fallo es pasajero.
 _PATIENCE = ("--contimeout", "15s", "--timeout", "60s", "--low-level-retries", "2")
 _RUN_SECONDS = 300
+# La primera subida puede ser grande. Si la conexion se queda parada, rclone se rinde antes.
+_UPLOAD_SECONDS = 12 * 60 * 60
 _PRIVATE_FOLDER = 0o700
+_DELETING = "borrar.txt"
+_CONTENT = re.compile(r"[0-9a-f]{64}")
+# Primero los contenidos, luego cada base.db y al final cada lista: una copia alli esta entera
+# cuando tiene su lista. Cada paso, desde la carpeta de las copias a la raiz del `crypt`, que
+# lleva la barra final: una subcarpeta cifrada la pierde, y el motivo de un fallo con ella.
+_UPLOAD_STEPS: Sequence[Sequence[str]] = (
+    ("--include", f"/{CONTENTS_DIR}/**"),
+    (
+        *("--filter", f"- /{COPIES_DIR}/*/{MANIFEST_NAME}"),
+        *("--filter", f"+ /{COPIES_DIR}/**"),
+        *("--filter", "- **"),
+    ),
+    ("--include", f"/{COPIES_DIR}/*/{MANIFEST_NAME}"),
+)
 # Lo que dice el destino, en minusculas, y su motivo. Manda el primero que aparezca.
 _SIGNS: Sequence[tuple[FailureReason, Sequence[str]]] = (
     (FailureReason.REMOTE_HOST_CHANGED, ("knownhosts:",)),
@@ -64,22 +94,13 @@ _SIGNS: Sequence[tuple[FailureReason, Sequence[str]]] = (
 )
 
 
-class RcloneRemoteMirror:
+class _Rclone:
+    """Lo comun: su carpeta de trabajo, su configuracion en el entorno y como se le llama."""
+
     def __init__(self, secrets: Path, key: SecretStr | None, program: str = PROGRAM) -> None:
         self._workspace_path = secrets / WORKSPACE_NAME
         self._key = key
         self._program = program
-
-    def try_out(self, settings: RemoteSettings, folder: str) -> None:
-        """Lo de prueba es aleatorio y va cifrado, como todo lo demas: tambien su nombre."""
-        name = f"{_CRYPT}:prueba-{uuid4().hex}"
-        content = os.urandom(_TEST_BYTES)
-        with self._workspace() as home:
-            variables = self._variables(settings, folder, home)
-            self._run(["rcat", name], variables, content)
-            if self._run(["cat", name], variables) != content:
-                raise RuntimeError("El destino no devuelve lo que se le ha dado")
-            self._run(["deletefile", name], variables)
 
     @contextmanager
     def _workspace(self) -> Iterator[Path]:
@@ -128,7 +149,15 @@ class RcloneRemoteMirror:
             "known_hosts_file": str(known_hosts),
         }
 
-    def _run(self, command: list[str], variables: dict[str, str], given: bytes = b"") -> bytes:
+    def _run(
+        self,
+        command: list[str],
+        variables: dict[str, str],
+        given: bytes = b"",
+        *,
+        seconds: int = _RUN_SECONDS,
+        missing_ok: bool = False,
+    ) -> bytes:
         """Las ordenes son fijas, y los datos de acceso van en el entorno."""
         try:
             result = subprocess.run(  # noqa: S603
@@ -136,14 +165,64 @@ class RcloneRemoteMirror:
                 input=given,
                 env=variables,
                 capture_output=True,
-                timeout=_RUN_SECONDS,
+                timeout=seconds,
                 check=False,
             )
         except subprocess.TimeoutExpired:
             raise BackupFailedError(FailureReason.REMOTE_UNREACHABLE) from None
-        if result.returncode != 0:
-            raise _failure(result.returncode, result.stderr)
-        return result.stdout
+        if result.returncode == 0:
+            return result.stdout
+        if missing_ok and b"directory not found" in result.stderr.lower():
+            return b""
+        raise _failure(result.returncode, result.stderr)
+
+
+class RcloneRemoteMirror(_Rclone):
+    def try_out(self, settings: RemoteSettings, folder: str) -> None:
+        """Lo de prueba es aleatorio y va cifrado, como todo lo demas: tambien su nombre."""
+        name = f"{_CRYPT}:prueba-{uuid4().hex}"
+        content = os.urandom(_TEST_BYTES)
+        with self._workspace() as home:
+            variables = self._variables(settings, folder, home)
+            self._run(["rcat", name], variables, content)
+            if self._run(["cat", name], variables) != content:
+                raise RuntimeError("El destino no devuelve lo que se le ha dado")
+            self._run(["deletefile", name], variables)
+
+
+class RcloneRemoteBackups(_Rclone):
+    def __init__(
+        self, secrets: Path, key: SecretStr | None, backups: Path, program: str = PROGRAM
+    ) -> None:
+        """`backups`, la carpeta de las copias en el servidor (BACKUP_TARGET_PATH)."""
+        super().__init__(secrets, key, program)
+        self._backups = backups
+
+    def upload(self, settings: RemoteSettings, folder: str) -> None:
+        """Solo `copias/` y `ficheros/`. Lo que ya esta no se vuelve a enviar: una copia, o un
+        contenido, no cambian."""
+        command = ["copy", str(self._backups), f"{_CRYPT}:", "--ignore-existing"]
+        with self._workspace() as home:
+            variables = self._variables(settings, folder, home)
+            for chosen in _UPLOAD_STEPS:
+                self._run([*command, *chosen], variables, seconds=_UPLOAD_SECONDS)
+
+    def delete(self, settings: RemoteSettings, folder: str, names: Collection[str]) -> None:
+        """Con la lista de lo que se borra, nunca igualando las carpetas (OPS-R006)."""
+        paths = _remote_paths(names)
+        if not paths:
+            return
+        with self._workspace() as home:
+            variables = self._variables(settings, folder, home)
+            listing = home / _DELETING
+            listing.write_text("".join(f"{path}\n" for path in paths), encoding="utf-8")
+            command = ["delete", f"{_CRYPT}:", "--files-from-raw", str(listing)]
+            self._run(command, variables, seconds=_UPLOAD_SECONDS)
+            copies = any(path.startswith(f"{COPIES_DIR}/") for path in paths)
+            if copies and isinstance(settings, SftpSettings):
+                # Alli queda vacia la carpeta de cada copia borrada. En S3 no hay carpetas.
+                command = ["rmdirs", f"{_CRYPT}:{COPIES_DIR}", "--leave-root"]
+                self._run(command, variables, seconds=_UPLOAD_SECONDS, missing_ok=True)
 
 
 def _s3(settings: S3Settings) -> dict[str, str]:
@@ -163,6 +242,28 @@ def _s3(settings: S3Settings) -> dict[str, str]:
 
 def _joined(*parts: str) -> str:
     return "/".join(part for part in parts if part)
+
+
+def _remote_paths(names: Collection[str]) -> list[str]:
+    """Donde esta alli cada uno. Un nombre que no es de una copia ni de un contenido no se toca."""
+    paths: list[str] = []
+    for name in sorted(names):
+        if _CONTENT.fullmatch(name):
+            paths.append(f"{CONTENTS_DIR}/{name[:2]}/{name[2:4]}/{name}")
+        elif _is_backup(name):
+            paths += [
+                f"{COPIES_DIR}/{name}/{MANIFEST_NAME}",
+                f"{COPIES_DIR}/{name}/{DATABASE_NAME}",
+            ]
+    return paths
+
+
+def _is_backup(name: str) -> bool:
+    try:
+        Backup.from_id(name)
+    except NotABackupIdError:
+        return False
+    return True
 
 
 def reason_of(messages: bytes) -> FailureReason | None:

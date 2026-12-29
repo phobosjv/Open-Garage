@@ -55,27 +55,30 @@ class BackupPanel:
         *,
         has_key: bool,
         clock: Clock,
+        key_fingerprint: str | None = None,
     ) -> None:
+        """`key_fingerprint`, el de la clave del servidor, para ver si ha cambiado."""
         self._store = store
         self._state = state
         self._schedule = schedule
         self._passwords = passwords
         self._has_key = has_key
         self._clock = clock
+        self._key_fingerprint = key_fingerprint
 
     def status(self, actor: Principal) -> BackupStatus:
-        """Subir al destino llega en otra pieza: hasta entonces, nada subido ni clave que cambie."""
         actor.require_role(Role.ADMIN)
         now = self._clock()
         backups = self._store.list()
         latest = max(backups, key=lambda backup: backup.created_at, default=None)
+        destination = self._state.destination()
         return BackupStatus(
             has_key=self._has_key,
-            key_changed=False,
+            key_changed=self._key_changed(destination),
             free_bytes=self._store.free_bytes(),
             next_daily_at=self._schedule.next_at(now, last_daily(backups)),
             last_backup=None if latest is None else self._listed(latest),
-            destination=self._state.destination(),
+            destination=destination,
             requests=self._state.open_requests(),
             last_failure=self._state.last_failure(now - FAILURE_SHOWN_FOR),
         )
@@ -128,6 +131,17 @@ class BackupPanel:
         if request is None:
             raise NotFoundError("Ese encargo ya no está")
         return request
+
+    def _key_changed(self, destination: Destination) -> bool:
+        """Lo subido con la clave de antes no se abre con la de ahora (AC-111). Se deja de decir
+        tras la siguiente subida, que va a otra carpeta."""
+        uploaded_with = destination.key_fingerprint
+        current = self._key_fingerprint
+        return (
+            destination.connected
+            and None not in (uploaded_with, current)
+            and uploaded_with != current
+        )
 
     def _listed_backup(self, backup_id: str) -> Backup:
         """Solo las de la lista: una a medias no esta, y una que ha rotado ya no (AC-214)."""

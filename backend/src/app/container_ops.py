@@ -21,7 +21,7 @@ from app.contexts.ops.adapters.live_data import (
     SqliteLiveDatabase,
 )
 from app.contexts.ops.adapters.maintenance_flag import MaintenanceFlag
-from app.contexts.ops.adapters.remote import RcloneRemoteMirror
+from app.contexts.ops.adapters.remote import RcloneRemoteBackups, RcloneRemoteMirror
 from app.contexts.ops.adapters.restoration_log import SqlInstallLog
 from app.contexts.ops.adapters.state_db import SqliteOpsState
 from app.contexts.ops.application.daily import DailyBackups
@@ -33,11 +33,12 @@ from app.contexts.ops.application.requests import ServeRequests
 from app.contexts.ops.application.restoring import RestoreBackup
 from app.contexts.ops.application.rotation import RotateBackups
 from app.contexts.ops.application.taking import TakeBackup
+from app.contexts.ops.application.uploading import UploadBackups
 from app.contexts.ops.domain.destination import key_fingerprint
 from app.contexts.ops.domain.schedule import DailySchedule
 from app.contexts.ops.ports.accounts import InstallLog
 from app.contexts.ops.ports.backups import BackupStore, LiveDatabase
-from app.contexts.ops.ports.destination import DestinationSettings, RemoteMirror
+from app.contexts.ops.ports.destination import DestinationSettings, RemoteBackups, RemoteMirror
 from app.contexts.ops.ports.maintenance import Maintenance
 from app.contexts.ops.ports.state import OpsState
 from app.platform.migrations import migrate
@@ -159,23 +160,45 @@ class OpsProviders:
         return RcloneRemoteMirror(settings.secrets_path, settings.backup_encryption_key)
 
     @cached_property
-    def connect_destination(self) -> ConnectDestination:
+    def remote_backups(self) -> RemoteBackups:
+        settings = self.settings
+        return RcloneRemoteBackups(
+            settings.secrets_path, settings.backup_encryption_key, settings.backup_target_path
+        )
+
+    @cached_property
+    def backup_key_fingerprint(self) -> str | None:
+        """La huella de la clave del servidor, nunca la clave. Nada si no la hay."""
         key = self.settings.backup_encryption_key
-        fingerprint = None
-        if key is not None and self.settings.has_backup_key:
-            fingerprint = key_fingerprint(key.get_secret_value())
+        if key is None or not self.settings.has_backup_key:
+            return None
+        return key_fingerprint(key.get_secret_value())
+
+    @cached_property
+    def connect_destination(self) -> ConnectDestination:
         return ConnectDestination(
             self.destination_settings,
             self.remote_mirror,
             self.ops_state,
             self.install_log,
             self.clock,
-            key_fingerprint=fingerprint,
+            key_fingerprint=self.backup_key_fingerprint,
+        )
+
+    @cached_property
+    def upload_backups(self) -> UploadBackups:
+        return UploadBackups(
+            self.destination_settings,
+            self.remote_backups,
+            self.backup_store,
+            self.ops_state,
+            self.clock,
+            key_fingerprint=self.backup_key_fingerprint,
         )
 
     @cached_property
     def rotate_backups(self) -> RotateBackups:
-        return RotateBackups(self.backup_store, self.settings.zone)
+        return RotateBackups(self.backup_store, self.settings.zone, self.ops_state)
 
     @cached_property
     def daily_backups(self) -> DailyBackups:
@@ -199,6 +222,7 @@ class OpsProviders:
             self.export_backup,
             self.import_backup,
             self.connect_destination,
+            self.upload_backups,
         )
 
     @cached_property
@@ -210,4 +234,5 @@ class OpsProviders:
             self.access,
             has_key=self.settings.has_backup_key,
             clock=self.clock,
+            key_fingerprint=self.backup_key_fingerprint,
         )

@@ -1,6 +1,7 @@
-"""Conectar, cambiar y desconectar el destino de las copias. Solo el `admin` (ADR-0025).
+"""Conectar, cambiar y desconectar el destino de las copias, y subir a el. Solo el `admin`
+(ADR-0025).
 
-`PUT` y `DELETE /backup-destination`, en ops_contracts.md.
+`PUT` y `DELETE /backup-destination` y `POST /backup-uploads`, en ops_contracts.md.
 """
 
 from __future__ import annotations
@@ -65,5 +66,14 @@ def create_destination_router(destinations: ManageDestination) -> APIRouter:
     def disconnect_destination(actor: _Admin) -> None:
         with usable_target():
             destinations.disconnect(actor)
+
+    @router.post(
+        "/backup-uploads",
+        status_code=HTTPStatus.ACCEPTED,
+        summary="Subir al destino ahora lo que aún no está allí",
+    )
+    def request_upload(actor: _Admin) -> RequestResponse:
+        with usable_target():
+            return describe_request(destinations.request_upload(actor))
 
     return router

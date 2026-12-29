@@ -72,6 +72,19 @@ class ManageDestination:
             raise
         return request
 
+    def request_upload(self, actor: Principal) -> BackupRequest:
+        """«Subir ahora»: deja el encargo `upload`, que hace `copias` en su turno (OPS-R010)."""
+        actor.require_role(Role.ADMIN)
+        if not self._has_key:
+            raise ConflictError("Falta la clave de cifrado en el servidor")
+        if not self._state.destination().connected:
+            raise ConflictError("No hay ningún destino conectado")
+        request = BackupRequest.new(
+            RequestKind.UPLOAD, self._clock(), requested_by=actor.account_id
+        )
+        self._state.enqueue(request)
+        return request
+
     def disconnect(self, actor: Principal) -> None:
         """Borra los datos de acceso. En el destino no se borra nada (AC-012).
 

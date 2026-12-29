@@ -96,8 +96,8 @@ Una base SQLite aparte, en modo WAL (`PERS-R001`). No viaja en las copias ni al 
 
 No pasa por Alembic, que lleva solo la base principal: sus tablas las crea quien la abre primero, la
 API o `copias`, y `PRAGMA user_version` dice la versión de su esquema (excepción de `PERS-R004`). Cada
-tabla llega con la pieza que la usa: `backup_request`, con los encargos, y `destination`, con el
-destino. Una versión del esquema solo añade a la anterior. Quien abre una `estado.db` de una versión
+tabla llega con la pieza que la usa: `backup_request`, con los encargos, `destination`, con el
+destino, y `remote_deletion`, con la subida. Una versión del esquema solo añade a la anterior. Quien abre una `estado.db` de una versión
 anterior la pone al día, en una transacción y mirando otra vez la versión dentro de ella: si la abren
 dos a la vez, lo hace una sola.
 
@@ -106,6 +106,7 @@ dos a la vez, lo hace una sola.
 | 1 | `backup_request` |
 | 2 | `previous_backup_id` y `replacing_database`, en `backup_request` |
 | 3 | `destination`, con una sola fila. Sin ella, no hay destino |
+| 4 | `remote_deletion` |
 
 | Tabla | Columna | Tipo | Nulo | Notas |
 |---|---|---|---|---|
@@ -138,8 +139,13 @@ Lo apuntado de una restauración solo avanza: guardar el encargo al terminar no 
 - Un encargo `restore` no entra si hay otro `pending` o `running`: `conflict`.
 - Al arrancar, un encargo `running` pasa a `failed` con `interrupted`, salvo `restore`, que sigue los
   pasos de [`ops_spec.md`](ops_spec.md#restaurar-paso-a-paso).
-- `upload` se pone a la cola solo tras cada copia nueva, si hay destino y clave. Si falla, se repite a
-  la hora (`OPS-R012`).
+- `upload`: `copias` lo pone a la cola en cada vuelta en que toca. Toca con destino y clave, si la copia
+  más nueva del servidor es posterior a la última subida buena, ningún intento ha fallado en la última
+  hora y no hay otro `upload` pendiente o en curso. Así sube tras cada copia nueva, también una hecha a
+  mano, y si falla se repite a la hora (`OPS-R012`). Un destino recién conectado no tiene ninguna
+  subida: en cuanto hay una copia, le toca. «Subir ahora» lo pide sin esperar.
+- Al terminar, `upload` apunta la hora y la huella de la clave, o el motivo del fallo, solo si el
+  destino sigue siendo el mismo: uno desconectado mientras subía no vuelve.
 - `backup` hace una copia `manual` y rota después.
 - `connect` prueba los datos de `destino-nuevo.json`. Si ya no están, porque se desconectó mientras
   esperaba, falla con `not_connected`. Si `copias` se para a mitad, queda `interrupted` y se borran.
@@ -423,8 +429,21 @@ destino. Queda `backup.destination_disconnected`. **204**, también si no había
   primeros caracteres de `key_fingerprint`. Con otra clave se empieza en otra carpeta, y la de antes no
   se toca. El `crypt` la lleva con la barra final: sin ella, si rclone no llega al S3, da la carpeta por
   un fichero y el motivo de verdad se pierde.
-- Se sube `copias/` y `ficheros/` con `rclone copy` (`OPS-R006`). Luego se borra en el destino cada
-  nombre de `remote_deletion`, y se quita de la tabla.
+- Allí queda como en el servidor: `copias/<id>/base.db`, `copias/<id>/lista.json` y
+  `ficheros/ab/cd/<sha256>`, con los nombres cifrados.
+- Se sube con `rclone copy --ignore-existing` desde `BACKUP_TARGET_PATH` a la raíz del `crypt`, que
+  lleva la barra final, y con filtros: nada más que `copias/` y `ficheros/` (`OPS-R006`). Lo que ya
+  está no se vuelve a enviar: una copia, o un contenido, no cambian. En tres pasos: los contenidos,
+  cada `base.db` y al final cada `lista.json`. Una copia allí está entera cuando tiene su lista.
+- Una subida se rinde a las 12 horas. Probar un destino, a los 5 minutos.
+- Después se borra allí cada nombre de `remote_deletion` que no vuelve a estar en el servidor: el
+  `<id>` de una copia es su `lista.json` y su `base.db`, y un `sha256`, su contenido. Van en una lista,
+  con `rclone delete --files-from-raw`. Un nombre que ya no estaba no falla. En SFTP, si se borró una
+  copia, `rclone rmdirs` quita su carpeta vacía. Luego se quitan de la tabla. Si la subida falla, se
+  quedan para la siguiente.
+- La rotación apunta en `remote_deletion` lo que va a borrar, antes de borrarlo, aunque no haya
+  destino: si luego se conecta el mismo, también allí se borra lo que rotó. Si no se puede apuntar, no
+  se borra.
 - Los mensajes de rclone nunca se guardan ni se muestran. Se traducen a un motivo (`OPS-R012`).
 
 ## La exportación
@@ -459,7 +478,8 @@ class BackupStore(Protocol):
     def database_of(self, backup_id: str) -> Path: ...  # su base.db
     def open_content(self, sha256: str) -> AbstractContextManager[BinaryIO]: ...  # DAMAGED si falta
     def remove(self, backup_id: str) -> None: ...
-    def remove_unused_files(self) -> int: ...  # nunca mientras se hace una copia
+    def unused_files(self) -> Collection[str]: ...  # sha256 que no usa ninguna; nunca a mitad de copia
+    def remove_files(self, contents: Collection[str]) -> None: ...  # no falla si ya no estaba
     def discard_unfinished(self) -> None: ...  # lo que dejó a medias un corte
 
 
@@ -520,10 +540,19 @@ class RemoteMirror(Protocol):
     # Escribe, lee y borra en `folder` un fichero de prueba cifrado. Probar antes de sustituir
     # (OPS-R015) lo hace el caso de uso: try_out, y si va, promote_new y el estado.
     def try_out(self, settings: S3Settings | SftpSettings, folder: str) -> None: ...
-    def upload(self, local_root: Path) -> None: ...
-    def delete(self, names: Collection[str]) -> None: ...
-    def list_backups(self) -> Sequence[str]: ...
-    def fetch(self, backup_id: str, into: Path, skip: Collection[str]) -> None: ...
+
+
+class RemoteBackups(Protocol):
+    """Las copias en el destino, cifradas, en `folder`. Detrás está rclone (ARCH-R003)."""
+
+    def upload(self, settings: S3Settings | SftpSettings, folder: str) -> None: ...  # lo que falte
+    # Cada nombre, el id de una copia o el sha256 de un contenido. No falla si ya no estaba.
+    def delete(self, settings: S3Settings | SftpSettings, folder: str, names: Collection[str]) -> None: ...
+    def list_backups(self, settings: S3Settings | SftpSettings, folder: str) -> Sequence[str]: ...
+    def fetch(
+        self, settings: S3Settings | SftpSettings, folder: str, backup_id: str, into: Path,
+        skip: Collection[str],
+    ) -> None: ...
 
 
 class DestinationSettings(Protocol):
@@ -534,6 +563,7 @@ class DestinationSettings(Protocol):
 
     def save_new(self, settings: S3Settings | SftpSettings) -> None: ...  # destino-nuevo.json
     def new(self) -> S3Settings | SftpSettings | None: ...  # comprobados otra vez al leerlos
+    def current(self) -> S3Settings | SftpSettings | None: ...  # destino.json, igual
     def promote_new(self) -> bool: ...  # pasa a destino.json, de una vez; falso si ya no estaba
     def discard_new(self) -> None: ...  # si falla la prueba, o no se pudo dejar el encargo
     def remove(self) -> None: ...  # el que hay y el que se prueba
@@ -574,6 +604,12 @@ class OpsState(Protocol):
     def save(self, request: BackupRequest) -> None: ...
     def destination(self) -> Destination: ...
     def save_destination(self, destination: Destination) -> None: ...
+    # Solo si el destino sigue siendo `place`: uno desconectado mientras subía no vuelve.
+    def record_upload(self, place: RemotePlace, key_fingerprint: str, at: datetime) -> None: ...
+    def record_upload_failure(self, place: RemotePlace, reason: FailureReason, at: datetime) -> None: ...
+    def add_remote_deletions(self, names: Collection[str]) -> None: ...  # una vez cada uno
+    def remote_deletions(self) -> Sequence[str]: ...
+    def forget_remote_deletions(self, names: Collection[str]) -> None: ...
 
 
 class Maintenance(Protocol):

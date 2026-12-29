@@ -11,6 +11,7 @@ from app.contexts.ops.application.importing import ImportBackup
 from app.contexts.ops.application.restoring import RestoreBackup
 from app.contexts.ops.application.rotation import RotateBackups
 from app.contexts.ops.application.taking import TakeBackup
+from app.contexts.ops.application.uploading import UploadBackups
 from app.contexts.ops.domain.backup import Backup, BackupFailedError, BackupOrigin, FailureReason
 from app.contexts.ops.domain.request import (
     KEPT_FOR,
@@ -62,9 +63,10 @@ class ServeRequests:
         export: ExportBackup | None = None,
         imports: ImportBackup | None = None,
         connect: ConnectDestination | None = None,
+        upload: UploadBackups | None = None,
     ) -> None:
-        """Sin `restore`, `export`, `imports` o `connect`, ese encargo falla como uno que no se
-        sabe hacer."""
+        """Sin `restore`, `export`, `imports`, `connect` o `upload`, ese encargo falla como uno
+        que no se sabe hacer."""
         self._state = state
         self._take = take
         self._rotate = rotate
@@ -73,6 +75,7 @@ class ServeRequests:
         self._export = export
         self._imports = imports
         self._connect = connect
+        self._upload = upload
         self._retry_at: datetime | None = None
 
     def recover(self) -> Sequence[BackupRequest]:
@@ -126,6 +129,9 @@ class ServeRequests:
             return self._imports.run(request)
         if request.kind is RequestKind.CONNECT and self._connect is not None:
             self._connect.run(request)
+            return None
+        if request.kind is RequestKind.UPLOAD and self._upload is not None:
+            self._upload.run()
             return None
         if request.kind is not RequestKind.BACKUP:
             # Uno que esta version no sabe hacer, dejado por otra mas nueva.

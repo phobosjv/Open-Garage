@@ -8,13 +8,15 @@ from __future__ import annotations
 
 import errno
 import sqlite3
-from collections.abc import Iterator, Sequence
+from collections.abc import Collection, Iterator, Sequence
 from contextlib import contextmanager
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 
+from app.contexts.ops.adapters import state_destination
+from app.contexts.ops.adapters.state_destination import Row, moment, text, text_or_none
 from app.contexts.ops.domain.backup import BackupFailedError, FailureReason
-from app.contexts.ops.domain.destination import Destination, DestinationKind, RemotePlace
+from app.contexts.ops.domain.destination import Destination, RemotePlace
 from app.contexts.ops.domain.request import BackupRequest, RequestKind, RequestStatus
 from app.platform.db import BUSY_TIMEOUT_MS
 
@@ -62,6 +64,8 @@ _SCHEMA_STEPS = (
         )
         """,
     ),
+    # Lo que la rotacion quito y falta quitar en el destino (OPS-R006).
+    ("CREATE TABLE IF NOT EXISTS remote_deletion (name TEXT PRIMARY KEY)",),
 )
 SCHEMA_VERSION = len(_SCHEMA_STEPS)
 
@@ -111,33 +115,12 @@ ORDER BY finished_at DESC, rowid DESC LIMIT 1
 _REMOVE_FINISHED = (
     "DELETE FROM backup_request WHERE status IN ('done', 'failed') AND finished_at < ?"
 )
-_DESTINATION = """
-SELECT connected, kind, host, path, key_fingerprint, last_upload_at, last_failure_at,
-    last_failure_reason
-FROM destination WHERE id = 1
-"""
-_SAVE_DESTINATION = """
-INSERT INTO destination (
-    id, connected, kind, host, path, key_fingerprint, last_upload_at, last_failure_at,
-    last_failure_reason
-) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT (id) DO UPDATE SET
-    connected = excluded.connected, kind = excluded.kind, host = excluded.host,
-    path = excluded.path, key_fingerprint = excluded.key_fingerprint,
-    last_upload_at = excluded.last_upload_at, last_failure_at = excluded.last_failure_at,
-    last_failure_reason = excluded.last_failure_reason
-"""
-
-# Asi ordenan igual como texto que como fechas.
-_MOMENT = "%Y-%m-%dT%H:%M:%S.%fZ"
 _UNREACHABLE = {
     sqlite3.SQLITE_CANTOPEN,
     sqlite3.SQLITE_IOERR,
     sqlite3.SQLITE_READONLY,
     sqlite3.SQLITE_PERM,
 }
-
-Row = Sequence[str | int | None]
 
 
 def _reason(error: OSError | sqlite3.Error) -> FailureReason | None:
@@ -207,7 +190,7 @@ class SqliteOpsState:
             if row is None:
                 return None
             request = _request(row).started(now)
-            connection.execute(_START, (_text(now), request.id))
+            connection.execute(_START, (text(now), request.id))
             return request
 
     def open_requests(self) -> Sequence[BackupRequest]:
@@ -217,21 +200,42 @@ class SqliteOpsState:
 
     def last_failure(self, since: datetime) -> BackupRequest | None:
         with self._connection() as connection:
-            row = connection.execute(_LAST_FAILURE, (_text(since),)).fetchone()
+            row = connection.execute(_LAST_FAILURE, (text(since),)).fetchone()
         return None if row is None else _request(row)
 
     def remove_finished_before(self, limit: datetime) -> int:
         with self._connection() as connection:
-            return connection.execute(_REMOVE_FINISHED, (_text(limit),)).rowcount
+            return connection.execute(_REMOVE_FINISHED, (text(limit),)).rowcount
 
     def destination(self) -> Destination:
         with self._connection() as connection:
-            row = connection.execute(_DESTINATION).fetchone()
-        return Destination() if row is None else _destination(row)
+            return state_destination.read(connection)
 
     def save_destination(self, destination: Destination) -> None:
         with self._connection() as connection:
-            connection.execute(_SAVE_DESTINATION, _destination_row(destination))
+            state_destination.save(connection, destination)
+
+    def record_upload(self, place: RemotePlace, key_fingerprint: str, at: datetime) -> None:
+        with self._connection() as connection:
+            state_destination.record_upload(connection, place, key_fingerprint, at)
+
+    def record_upload_failure(
+        self, place: RemotePlace, reason: FailureReason, at: datetime
+    ) -> None:
+        with self._connection() as connection:
+            state_destination.record_failure(connection, place, reason, at)
+
+    def add_remote_deletions(self, names: Collection[str]) -> None:
+        with self._connection() as connection, _transaction(connection):
+            state_destination.add_deletions(connection, names)
+
+    def remote_deletions(self) -> Sequence[str]:
+        with self._connection() as connection:
+            return state_destination.deletions(connection)
+
+    def forget_remote_deletions(self, names: Collection[str]) -> None:
+        with self._connection() as connection, _transaction(connection):
+            state_destination.forget_deletions(connection, names)
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:
@@ -271,18 +275,6 @@ def _upgrade(connection: sqlite3.Connection) -> None:
         connection.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
-def _text(moment: datetime) -> str:
-    return moment.astimezone(UTC).strftime(_MOMENT)
-
-
-def _text_or_none(moment: datetime | None) -> str | None:
-    return None if moment is None else _text(moment)
-
-
-def _moment(text: str | None) -> datetime:
-    return datetime.strptime(str(text), _MOMENT).replace(tzinfo=UTC)
-
-
 def _row(request: BackupRequest) -> Row:
     return (
         request.id,
@@ -291,9 +283,9 @@ def _row(request: BackupRequest) -> Row:
         request.status.value,
         None if request.reason is None else request.reason.value,
         request.requested_by,
-        _text(request.requested_at),
-        _text_or_none(request.started_at),
-        _text_or_none(request.finished_at),
+        text(request.requested_at),
+        text_or_none(request.started_at),
+        text_or_none(request.finished_at),
         request.previous_backup_id,
         int(request.replacing_database),
     )
@@ -312,42 +304,9 @@ def _request(row: Sequence[object]) -> BackupRequest:
         status=RequestStatus(str(status)),
         reason=None if reason is None else FailureReason(reason),
         requested_by=requested_by,
-        requested_at=_moment(requested_at),
-        started_at=None if started is None else _moment(started),
-        finished_at=None if finished is None else _moment(finished),
+        requested_at=moment(requested_at),
+        started_at=None if started is None else moment(started),
+        finished_at=None if finished is None else moment(finished),
         previous_backup_id=None if previous_backup_id is None else str(previous_backup_id),
         replacing_database=bool(replacing_database),
-    )
-
-
-def _destination_row(destination: Destination) -> Row:
-    place = destination.place
-    reason = destination.last_failure_reason
-    return (
-        int(destination.connected),
-        None if place is None else place.kind.value,
-        None if place is None else place.host,
-        None if place is None else place.path,
-        destination.key_fingerprint,
-        _text_or_none(destination.last_upload_at),
-        _text_or_none(destination.last_failure_at),
-        None if reason is None else reason.value,
-    )
-
-
-def _destination(row: Sequence[object]) -> Destination:
-    """Sin conectar, no tiene sitio aunque quede algo apuntado."""
-    connected = bool(row[0])
-    kind, host, path, fingerprint, uploaded, failed, reason = [
-        None if value is None else str(value) for value in row[1:]
-    ]
-    place = None
-    if connected and kind is not None:
-        place = RemotePlace(DestinationKind(kind), str(host), str(path))
-    return Destination(
-        place=place,
-        key_fingerprint=fingerprint,
-        last_upload_at=None if uploaded is None else _moment(uploaded),
-        last_failure_at=None if failed is None else _moment(failed),
-        last_failure_reason=None if reason is None else FailureReason(reason),
     )

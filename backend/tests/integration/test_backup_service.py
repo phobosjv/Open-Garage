@@ -7,7 +7,7 @@ import os
 import signal
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -23,6 +23,7 @@ from app.contexts.ops.adapters.exports import LocalExportFolder
 from app.contexts.ops.adapters.live_data import LocalStoredFiles
 from app.contexts.ops.adapters.restoration_log import SqlInstallLog
 from app.contexts.ops.domain.backup import Backup, BackupFailedError, BackupOrigin, FailureReason
+from app.contexts.ops.domain.destination import Destination, RemoteSettings, S3Settings, key_folder
 from app.contexts.ops.domain.request import BackupRequest, RequestKind
 from app.platform.migrations import migrate
 from app.shared.audit import AuditEntry
@@ -347,3 +348,50 @@ def test_service_makes_the_daily_and_stops_cleanly(settings: Settings, tmp_path:
     assert service.returncode == 0
     assert "backups_stopped" in output
     assert len(list((settings.backup_target_path / "copias").iterdir())) == 1
+
+
+class RecordingRemote:
+    """El destino, falso: apunta a que carpeta se sube."""
+
+    def __init__(self) -> None:
+        self.uploads: list[str] = []
+
+    def upload(self, settings: RemoteSettings, folder: str) -> None:
+        self.uploads.append(folder)
+
+    def delete(self, settings: RemoteSettings, folder: str, names: Collection[str]) -> None:
+        return None
+
+
+def test_a_new_daily_goes_up_in_the_same_round(settings: Settings) -> None:
+    """AC-010: con destino y clave, la diaria sube sola, en la misma vuelta."""
+    migrate(settings)
+    key = SecretStr("una clave inventada para las pruebas, larga")
+    update = {"backup_hour": 0, "backup_encryption_key": key}
+    container = Container(settings.model_copy(update=update), clock=lambda: NOW)
+    remote = RecordingRemote()
+    container.__dict__["remote_backups"] = remote
+    bucket = S3Settings(
+        endpoint="https://s3.example.com",
+        region="",
+        bucket="copias-del-taller",
+        access_key_id="clave-de-prueba",
+        secret_access_key="secreto-de-prueba",
+    )
+    container.destination_settings.save_new(bucket)
+    container.destination_settings.promote_new()
+    fingerprint = container.backup_key_fingerprint
+    assert fingerprint is not None
+    container.ops_state.save_destination(Destination.connected_to(bucket.place, fingerprint))
+    log = FakeLog()
+
+    run_once(container, log)
+    run_once(container, log)
+
+    (daily,) = container.backup_store.list()
+    assert remote.uploads == [key_folder(fingerprint)]
+    assert container.ops_state.destination().last_upload_at == NOW
+    assert log.events == [
+        ("info", "backup_done", {"backup": daily.id}),
+        ("info", "request_done", {"kind": "upload", "backup": None}),
+    ]

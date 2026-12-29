@@ -1,7 +1,8 @@
-"""El destino por HTTP: conectarlo, cambiarlo y desconectarlo (ADR-0025, ops_contracts.md).
+"""El destino por HTTP: conectarlo, cambiarlo, desconectarlo y subir a el (ADR-0025,
+ops_contracts.md).
 
-AC-009 y AC-012 en lo que toca a la API, AC-202 y AC-301. Probarlo lo hace `copias`, en otra pieza:
-aqui se ve el encargo.
+AC-009, AC-010 y AC-012 en lo que toca a la API, AC-202 y AC-301. Probarlo y subir lo hace
+`copias`: aqui se ve el encargo.
 """
 
 from __future__ import annotations
@@ -257,3 +258,68 @@ def test_a_backup_disk_that_is_not_there(
         {"reason": "target_unavailable"},
     )
     assert not secrets.exists()
+
+
+UPLOADS = "/api/v1/backup-uploads"
+
+
+def connect(container: Container) -> None:
+    place = RemotePlace(DestinationKind.S3, "s3.example.com", "copias-del-taller")
+    container.ops_state.save_destination(Destination.connected_to(place, "f" * 64))
+
+
+@pytest.mark.parametrize("who", ["owner", "lola"])
+def test_only_the_admin_uploads(request: pytest.FixtureRequest, who: str) -> None:
+    browser: TestClient = request.getfixturevalue(who)
+    assert_refused(browser.post(UPLOADS), 403)
+
+
+def test_the_admin_asks_to_upload_now(
+    admin: TestClient, app_container: Container, ana: Account
+) -> None:
+    """«Subir ahora»: lo sube `copias` en su turno (OPS-R010)."""
+    connect(app_container)
+
+    response = admin.post(UPLOADS)
+
+    assert response.status_code == 202
+    body = response.json()
+    assert (body["kind"], body["status"], body["backup_id"]) == ("upload", "pending", None)
+    (waiting,) = app_container.ops_state.open_requests()
+    assert (waiting.id, waiting.kind, waiting.requested_by) == (
+        body["id"],
+        RequestKind.UPLOAD,
+        ana.id,
+    )
+
+
+def test_without_a_destination_there_is_nowhere_to_upload(
+    admin: TestClient, app_container: Container
+) -> None:
+    response = admin.post(UPLOADS)
+
+    assert_refused(response, 409)
+    assert response.json()["error"]["message"] == "No hay ningún destino conectado"
+    assert app_container.ops_state.open_requests() == []
+
+
+@pytest.mark.usefixtures("keyless")
+def test_without_the_key_nothing_is_uploaded(admin: TestClient, app_container: Container) -> None:
+    """OPS-R005: lo que sale del servidor va cifrado."""
+    connect(app_container)
+
+    response = admin.post(UPLOADS)
+
+    assert_refused(response, 409)
+    assert response.json()["error"]["message"] == "Falta la clave de cifrado en el servidor"
+    assert app_container.ops_state.open_requests() == []
+
+
+def test_uploading_without_the_backup_disk(admin: TestClient, app_container: Container) -> None:
+    """AC-202: sin la carpeta de las copias no hay donde dejar el encargo."""
+    app_container.settings.backup_target_path.write_text("no es una carpeta")
+
+    response = admin.post(UPLOADS)
+
+    assert response.status_code == 503
+    assert response.json()["error"]["details"] == {"reason": "target_unavailable"}

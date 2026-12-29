@@ -1,8 +1,8 @@
 """El servicio `copias` (ADR-0024).
 
-Proceso propio, como el worker (ARCH-R004): hace la copia diaria a su hora, rota despues y
-atiende los encargos de la web, de uno en uno (OPS-R010). De un fallo solo deja el motivo en el
-registro (OPS-R012).
+Proceso propio, como el worker (ARCH-R004): hace la copia diaria a su hora, rota despues, la
+sube al destino y atiende los encargos de la web, de uno en uno (OPS-R010). De un fallo solo
+deja el motivo en el registro (OPS-R012).
 """
 
 from __future__ import annotations
@@ -37,7 +37,8 @@ def _logged(log: BoundLogger, failed: str, error: str) -> Iterator[None]:
 
 
 def run_once(container: Container, log: BoundLogger) -> None:
-    """La diaria si toca, la exportacion caducada fuera, y el siguiente encargo de la web."""
+    """La diaria si toca, la exportacion caducada fuera, la subida si toca, y el siguiente
+    encargo."""
     with _logged(log, "backup_failed", "backup_error"):
         backup = container.daily_backups.run_if_due(container.clock())
         if backup is not None:
@@ -45,6 +46,9 @@ def run_once(container: Container, log: BoundLogger) -> None:
     with _logged(log, "export_cleanup_failed", "export_cleanup_error"):
         if container.export_backup.discard_expired():
             log.info("export_expired")
+    with _logged(log, "requests_unavailable", "upload_queue_error"):
+        # Tras la diaria: asi la copia nueva sube en esta misma vuelta.
+        container.upload_backups.queue_if_due(container.clock())
     with _logged(log, "requests_unavailable", "request_error"):
         request = container.serve_requests.run_next()
         if request is not None:

@@ -153,24 +153,35 @@ class LocalBackupStore:
             save_names(folder.parent, self._root)
             shutil.rmtree(leaving)
 
-    def remove_unused_files(self) -> int:
-        """Los contenidos que no usa ninguna copia. Nunca mientras se hace una.
-
-        Si la lista de una copia no se puede leer, no se borra nada: no se sabe que usa.
-        """
+    def unused_files(self) -> Collection[str]:
+        """Si la lista de una copia no se puede leer, falla: no se sabe que usa."""
         used = {
             sha256 for backup in self.list() for sha256 in self.manifest(backup.id).files.values()
         }
-        removed = 0
         with target_errors():
-            for path in sorted((self._root / CONTENTS_DIR).glob("*/*/*")):
-                if path.is_file() and path.name not in used:
-                    path.unlink()
-                    removed += 1
+            stored = sorted((self._root / CONTENTS_DIR).glob("*/*/*"))
+            return [
+                path.name
+                for path in stored
+                if path.is_file() and _SHA256.fullmatch(path.name) and path.name not in used
+            ]
+
+    def remove_files(self, contents: Collection[str]) -> None:
+        """Y las carpetas que quedan vacias."""
+        with target_errors():
+            for sha256 in contents:
+                if _SHA256.fullmatch(sha256):
+                    _content_path(self._root, sha256).unlink(missing_ok=True)
             for folder in sorted((self._root / CONTENTS_DIR).glob("*/*"), reverse=True):
                 if folder.is_dir() and not any(folder.iterdir()):
                     folder.rmdir()
-        return removed
+
+    def remove_unused_files(self) -> int:
+        """Los dos pasos de una vez, y cuantos. Si la lista de una copia no se puede leer, no se
+        borra nada."""
+        unused = self.unused_files()
+        self.remove_files(unused)
+        return len(unused)
 
     def discard_unfinished(self) -> None:
         """Lo que dejo una copia cortada, o un borrado. Al arrancar, antes de nada (OPS-R003)."""

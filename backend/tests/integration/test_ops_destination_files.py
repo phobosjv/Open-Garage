@@ -182,3 +182,26 @@ def test_new_ones_of_an_unknown_format_are_not_used(folder: Path) -> None:
 
     with pytest.raises(ValueError, match="formato"):
         LocalDestinationSettings(folder).new()
+
+
+@pytest.mark.parametrize("settings", [S3, CHECKED_SFTP])
+def test_the_current_ones_are_those_that_were_promoted(
+    folder: Path, settings: RemoteSettings
+) -> None:
+    """Con ellos sube `copias`. Hasta que se prueban, los nuevos no cuentan."""
+    files = LocalDestinationSettings(folder)
+    assert files.current() is None
+
+    files.save_new(settings)
+    assert files.current() is None
+
+    files.promote_new()
+    assert files.current() == settings
+
+
+def test_current_ones_of_an_unknown_format_are_not_used(folder: Path) -> None:
+    folder.mkdir()
+    (folder / CURRENT_NAME).write_text('{"format": 2, "kind": "s3"}', encoding="utf-8")
+
+    with pytest.raises(ValueError, match="formato"):
+        LocalDestinationSettings(folder).current()
