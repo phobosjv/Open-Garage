@@ -50,7 +50,8 @@ class OpsState(Protocol):
     def destination(self) -> Destination:
         """El destino conectado, o uno sin sitio si no hay. Nunca sus datos de acceso."""
 
-    def save_destination(self, destination: Destination) -> None: ...
+    def save_destination(self, destination: Destination) -> None:
+        """Lo que se sabia de lo que hay alli se olvida: es de otro destino, o de ninguno."""
 
     def record_upload(self, place: RemotePlace, key_fingerprint: str, at: datetime) -> None:
         """Una subida buena, con la clave que uso. Solo si el destino sigue siendo ese: uno
@@ -60,6 +61,13 @@ class OpsState(Protocol):
         self, place: RemotePlace, reason: FailureReason, at: datetime
     ) -> None:
         """Una subida fallida y su motivo. Solo si el destino sigue siendo ese."""
+
+    def record_remote_backups(self, place: RemotePlace, backup_ids: Collection[str]) -> None:
+        """Las copias enteras que hay alli, en lugar de las de antes. Solo si el destino sigue
+        siendo ese."""
+
+    def remote_backups(self) -> Sequence[str]:
+        """Las que habia alli la ultima vez que se miro, la mas reciente primero."""
 
     def add_remote_deletions(self, names: Collection[str]) -> None:
         """Lo que la rotacion va a quitar en el servidor, para quitarlo tambien en el destino

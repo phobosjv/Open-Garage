@@ -16,7 +16,7 @@ from app.contexts.ops.domain.destination import (
 )
 from app.contexts.ops.domain.request import BackupRequest, RequestKind
 from app.contexts.ops.ports.accounts import InstallLog
-from app.contexts.ops.ports.destination import DestinationSettings, RemoteMirror
+from app.contexts.ops.ports.destination import DestinationSettings, RemoteBackups, RemoteMirror
 from app.contexts.ops.ports.state import OpsState
 from app.shared.audit import AuditEntry
 from app.shared.clock import Clock
@@ -111,14 +111,17 @@ class ConnectDestination:
         clock: Clock,
         *,
         key_fingerprint: str | None,
+        remote: RemoteBackups | None = None,
     ) -> None:
-        """`key_fingerprint`, el de la clave del servidor, o nada si no la hay."""
+        """`key_fingerprint`, el de la clave del servidor, o nada si no la hay. Sin `remote`, no
+        se mira que copias hay alli."""
         self._settings = settings
         self._mirror = mirror
         self._state = state
         self._log = log
         self._clock = clock
         self._key_fingerprint = key_fingerprint
+        self._remote = remote
 
     def run(self, request: BackupRequest) -> None:
         """Si falla, sus datos se borran y el destino que habia sigue igual (OPS-R015)."""
@@ -138,7 +141,8 @@ class ConnectDestination:
     def _connect(self) -> RemotePlace:
         """Sin sus datos, se desconecto entretanto: no hay nada que probar.
 
-        Un destino nuevo empieza sin subidas ni fallos: no se trae nada del anterior.
+        Un destino nuevo empieza sin subidas ni fallos: no se trae nada del anterior. De lo que
+        hay alli se mira la lista antes de quedarse con el: subir tambien la necesita.
         """
         fingerprint = self._key_fingerprint
         if fingerprint is None:
@@ -146,10 +150,14 @@ class ConnectDestination:
         settings = self._settings.new()
         if settings is None:
             raise BackupFailedError(FailureReason.NOT_CONNECTED)
-        self._mirror.try_out(settings, key_folder(fingerprint))
+        folder = key_folder(fingerprint)
+        self._mirror.try_out(settings, folder)
+        remote = self._remote
+        remote_backups = [] if remote is None else remote.list_backups(settings, folder)
         if not self._settings.promote_new():
             raise BackupFailedError(FailureReason.NOT_CONNECTED)
         self._state.save_destination(Destination.connected_to(settings.place, fingerprint))
+        self._state.record_remote_backups(settings.place, remote_backups)
         return settings.place
 
 

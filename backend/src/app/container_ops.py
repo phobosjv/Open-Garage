@@ -183,6 +183,7 @@ class OpsProviders:
             self.install_log,
             self.clock,
             key_fingerprint=self.backup_key_fingerprint,
+            remote=self.remote_backups,
         )
 
     @cached_property

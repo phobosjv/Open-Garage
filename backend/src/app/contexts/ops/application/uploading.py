@@ -68,12 +68,13 @@ class UploadBackups:
         return request
 
     def run(self) -> None:
-        """Sube y borra alli lo que roto. Como ha ido queda en el destino, si sigue siendo ese."""
+        """Sube, borra alli lo que roto y mira lo que queda. Como ha ido queda en el destino, si
+        sigue siendo ese."""
         place = self._state.destination().place
         if place is None:
             raise BackupFailedError(FailureReason.NOT_CONNECTED)
         try:
-            fingerprint = self._upload(place)
+            fingerprint, remote_backups = self._upload(place)
         except BackupFailedError as failure:
             self._state.record_upload_failure(place, failure.reason, self._clock())
             raise
@@ -81,8 +82,9 @@ class UploadBackups:
             self._state.record_upload_failure(place, FailureReason.UNEXPECTED_ERROR, self._clock())
             raise
         self._state.record_upload(place, fingerprint, self._clock())
+        self._state.record_remote_backups(place, remote_backups)
 
-    def _upload(self, place: RemotePlace) -> str:
+    def _upload(self, place: RemotePlace) -> tuple[str, Sequence[str]]:
         """Con otra clave, en otra carpeta: lo de antes no se abre con ella (AC-111)."""
         fingerprint = self._key_fingerprint
         if fingerprint is None:
@@ -95,7 +97,7 @@ class UploadBackups:
         names = self._state.remote_deletions()
         self._remote.delete(settings, folder, self._gone(names))
         self._state.forget_remote_deletions(names)
-        return fingerprint
+        return fingerprint, self._remote.list_backups(settings, folder)
 
     def _gone(self, names: Sequence[str]) -> Sequence[str]:
         """Los que ya no estan en el servidor. Uno que vuelve a estar no se borra alli: puede ser

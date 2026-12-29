@@ -17,6 +17,7 @@ from app.config import Settings
 from app.container import Container
 from app.contexts.identity.domain.account import Account
 from app.contexts.ops.domain.backup import Backup, BackupOrigin, FailureReason
+from app.contexts.ops.domain.destination import Destination, DestinationKind, RemotePlace
 from app.contexts.ops.domain.request import BackupRequest, RequestKind
 from app.main import create_app
 
@@ -283,3 +284,32 @@ def test_a_backup_disk_that_is_not_there(
         "service_unavailable",
         {"reason": "target_unavailable"},
     )
+
+
+def test_the_status_and_the_list_say_what_is_also_outside(
+    admin: TestClient, app_container: Container, clock: FakeClock
+) -> None:
+    """AC-010 y AC-014: lo que hay en el destino, segun la ultima vez que se miro."""
+    copy = take(app_container, clock, BackupOrigin.DAILY)
+    place = RemotePlace(DestinationKind.S3, "s3.example.com", "copias-del-taller")
+    app_container.ops_state.save_destination(Destination.connected_to(place, "f" * 64))
+    app_container.ops_state.record_remote_backups(place, [copy.id, "20261201T020000Z-diaria"])
+
+    status = admin.get(STATUS).json()
+
+    assert status["destination"]["remote_backups"] == [copy.id, "20261201T020000Z-diaria"]
+    assert admin.get(BACKUPS).json()["items"] == [
+        listed(app_container, copy, "2026-12-22 11:00") | {"in_drive": True}
+    ]
+
+
+def test_without_the_backup_disk_the_list_is_empty(
+    admin: TestClient, app_container: Container
+) -> None:
+    """AC-202: no hay copias que ver, y la lista no necesita estado.db."""
+    app_container.settings.backup_target_path.write_text("no es una carpeta")
+
+    response = admin.get(BACKUPS)
+
+    assert response.status_code == 200
+    assert response.json()["items"] == []

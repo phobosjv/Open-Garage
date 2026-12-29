@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from datetime import datetime
 from typing import Annotated
@@ -148,14 +148,14 @@ def _status(backups: BackupStatus) -> StatusResponse:
         last_backup=None
         if latest is None
         else LastBackupResponse(id=latest.backup.id, label=latest.label, bytes=latest.bytes),
-        destination=_destination(backups.destination),
+        destination=_destination(backups.destination, backups.remote_backups),
         requests=[describe_request(request) for request in backups.requests],
         last_failure=_last_failure(backups.last_failure),
     )
 
 
-def _destination(destination: Destination) -> DestinationResponse:
-    """Donde esta, nunca sus datos de acceso (OPS-R007). Lo que hay alli llega con la subida."""
+def _destination(destination: Destination, remote_backups: Sequence[str]) -> DestinationResponse:
+    """Donde esta y que copias hay alli, nunca sus datos de acceso (OPS-R007)."""
     place = destination.place
     reason = destination.last_failure_reason
     return DestinationResponse(
@@ -167,7 +167,7 @@ def _destination(destination: Destination) -> DestinationResponse:
         last_upload_at=destination.last_upload_at,
         last_failure_at=destination.last_failure_at,
         last_failure_reason=None if reason is None else reason.value,
-        remote_backups=[],
+        remote_backups=list(remote_backups),
     )
 
 

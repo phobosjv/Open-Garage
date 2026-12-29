@@ -66,6 +66,8 @@ _SCHEMA_STEPS = (
     ),
     # Lo que la rotacion quito y falta quitar en el destino (OPS-R006).
     ("CREATE TABLE IF NOT EXISTS remote_deletion (name TEXT PRIMARY KEY)",),
+    # Las copias enteras que hay en el destino, segun la ultima vez que se miro.
+    ("CREATE TABLE IF NOT EXISTS remote_backup (id TEXT PRIMARY KEY)",),
 )
 SCHEMA_VERSION = len(_SCHEMA_STEPS)
 
@@ -212,7 +214,7 @@ class SqliteOpsState:
             return state_destination.read(connection)
 
     def save_destination(self, destination: Destination) -> None:
-        with self._connection() as connection:
+        with self._connection() as connection, _transaction(connection):
             state_destination.save(connection, destination)
 
     def record_upload(self, place: RemotePlace, key_fingerprint: str, at: datetime) -> None:
@@ -224,6 +226,14 @@ class SqliteOpsState:
     ) -> None:
         with self._connection() as connection:
             state_destination.record_failure(connection, place, reason, at)
+
+    def record_remote_backups(self, place: RemotePlace, backup_ids: Collection[str]) -> None:
+        with self._connection() as connection, _transaction(connection):
+            state_destination.record_backups(connection, place, backup_ids)
+
+    def remote_backups(self) -> Sequence[str]:
+        with self._connection() as connection:
+            return state_destination.backups(connection)
 
     def add_remote_deletions(self, names: Collection[str]) -> None:
         with self._connection() as connection, _transaction(connection):

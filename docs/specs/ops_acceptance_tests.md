@@ -103,6 +103,14 @@ Salvo que se diga otra cosa:
 - **Y** cuando guarda otro que sí vale, este sustituye al de antes, la siguiente subida le manda todas
   las copias del servidor y en el de antes no se borra nada.
 
+### AC-014 — Ver lo que hay en el destino
+- **Dado** un destino al que ya se subieron copias, con esta clave
+- **Cuando** el `admin` lo conecta
+- **Entonces** el panel enseña las copias que hay allí, sin esperar a subir nada. Una que se quedó a
+  medias, sin su lista, no sale.
+- **Y** tras cada subida la lista se pone al día, y cada copia del servidor que también está allí sale
+  como «también fuera».
+
 ## Casos límite
 
 ### AC-101 — Dos semanas de copias
@@ -162,7 +170,8 @@ Salvo que se diga otra cosa:
 ### AC-111 — Cambia la clave
 - **Dado** un destino conectado y una clave nueva en `.env`
 - **Cuando** el `admin` abre el panel
-- **Entonces** ve el aviso de que lo subido antes no se abre con la clave nueva.
+- **Entonces** ve el aviso de que lo subido antes no se abre con la clave nueva, y no ve las copias de
+  allí ni ninguna como «también fuera».
 - **Y** la siguiente subida va a otra carpeta dentro de `open-garage-exportaciones`, y la anterior no se
   toca.
 
@@ -377,7 +386,7 @@ Salvo que se diga otra cosa:
 | `OPS-R008` | AC-004, AC-203, AC-402 |
 | `OPS-R009` | AC-004, AC-005, AC-108, AC-205, AC-206, AC-207, AC-306 |
 | `OPS-R010` | AC-109, AC-204 |
-| `OPS-R011` | AC-004, AC-303 |
+| `OPS-R011` | AC-004, AC-014, AC-303 |
 | `OPS-R012` | AC-212, AC-213, AC-305, AC-312 |
 | `OPS-R013` | AC-110, AC-405 |
 | `OPS-R014` | AC-004, AC-006, AC-008, AC-009, AC-011, AC-012 |

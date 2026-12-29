@@ -7,7 +7,7 @@ en test_ops_remote_backups.py.
 
 from __future__ import annotations
 
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -65,6 +65,9 @@ class FakeRemote:
 
     def delete(self, settings: RemoteSettings, folder: str, names: Collection[str]) -> None:
         self.deletions.append((settings, folder, list(names)))
+
+    def list_backups(self, settings: RemoteSettings, folder: str) -> Sequence[str]:
+        return []
 
 
 class NoPasswords:

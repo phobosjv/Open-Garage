@@ -7,7 +7,7 @@ import os
 import signal
 import subprocess
 import sys
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Sequence
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -361,6 +361,9 @@ class RecordingRemote:
 
     def delete(self, settings: RemoteSettings, folder: str, names: Collection[str]) -> None:
         return None
+
+    def list_backups(self, settings: RemoteSettings, folder: str) -> Sequence[str]:
+        return []
 
 
 def test_a_new_daily_goes_up_in_the_same_round(settings: Settings) -> None:

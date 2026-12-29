@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import datetime, tzinfo
 
@@ -30,7 +30,7 @@ class ListedBackup:
     backup: Backup
     label: str
     bytes: int | None  # nada si su lista no se puede leer: la copia se ve igual
-    in_drive: bool
+    in_drive: bool  # tambien en el destino, segun la ultima vez que se miro
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -41,6 +41,7 @@ class BackupStatus:
     next_daily_at: datetime
     last_backup: ListedBackup | None
     destination: Destination
+    remote_backups: Sequence[str]  # en el destino, la mas reciente primero
     requests: Sequence[BackupRequest]
     last_failure: BackupRequest | None
 
@@ -72,13 +73,15 @@ class BackupPanel:
         backups = self._store.list()
         latest = max(backups, key=lambda backup: backup.created_at, default=None)
         destination = self._state.destination()
+        remote = self._remote_backups(destination)
         return BackupStatus(
             has_key=self._has_key,
             key_changed=self._key_changed(destination),
             free_bytes=self._store.free_bytes(),
             next_daily_at=self._schedule.next_at(now, last_daily(backups)),
-            last_backup=None if latest is None else self._listed(latest),
+            last_backup=None if latest is None else self._listed(latest, remote),
             destination=destination,
+            remote_backups=remote,
             requests=self._state.open_requests(),
             last_failure=self._state.last_failure(now - FAILURE_SHOWN_FOR),
         )
@@ -88,7 +91,9 @@ class BackupPanel:
         actor.require_role(Role.ADMIN)
         backups = sorted(self._store.list(), key=lambda backup: backup.created_at, reverse=True)
         shown = backups[page.offset : page.offset + page.limit]
-        return PagedResult([self._listed(backup) for backup in shown], len(backups))
+        # Sin copias que ver no hace falta estado.db: sin el disco, la lista sale vacia (AC-202).
+        remote = self._remote_backups(self._state.destination()) if shown else []
+        return PagedResult([self._listed(backup, remote) for backup in shown], len(backups))
 
     def request_backup(self, actor: Principal) -> BackupRequest:
         """La hace `copias` en cuanto termine lo que tenga delante (OPS-R010)."""
@@ -143,6 +148,13 @@ class BackupPanel:
             and uploaded_with != current
         )
 
+    def _remote_backups(self, destination: Destination) -> Sequence[str]:
+        """Lo de alli, segun la ultima vez que se miro. Con otra clave no se abre: hasta la
+        siguiente subida, que va a otra carpeta, no se muestra nada (AC-111)."""
+        if self._key_changed(destination):
+            return []
+        return self._state.remote_backups()
+
     def _listed_backup(self, backup_id: str) -> Backup:
         """Solo las de la lista: una a medias no esta, y una que ha rotado ya no (AC-214)."""
         found = next((backup for backup in self._store.list() if backup.id == backup_id), None)
@@ -150,12 +162,12 @@ class BackupPanel:
             raise NotFoundError("Esa copia ya no está")
         return found
 
-    def _listed(self, backup: Backup) -> ListedBackup:
+    def _listed(self, backup: Backup, remote: Collection[str]) -> ListedBackup:
         return ListedBackup(
             backup=backup,
             label=label(backup, self._schedule.zone),
             bytes=self._bytes(backup),
-            in_drive=False,
+            in_drive=backup.id in remote,
         )
 
     def _bytes(self, backup: Backup) -> int | None:

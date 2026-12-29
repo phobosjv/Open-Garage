@@ -1,7 +1,7 @@
-"""`estado.db`: el destino y lo que falta por borrar en el (ADR-0025, OPS-R006).
+"""`estado.db`: el destino, lo que hay en el y lo que falta por borrar alli (ADR-0025, OPS-R006).
 
 Lo usa SqliteOpsState, que abre la conexion y la transaccion. Aqui, solo las tablas
-`destination` y `remote_deletion`, y como se escriben las fechas.
+`destination`, `remote_backup` y `remote_deletion`, y como se escriben las fechas.
 """
 
 from __future__ import annotations
@@ -41,6 +41,13 @@ _RECORD_FAILURE = """
 UPDATE destination SET last_failure_at = ?, last_failure_reason = ?
 WHERE id = 1 AND connected = 1 AND kind = ? AND host = ? AND path = ?
 """
+_SAME_PLACE = """
+SELECT 1 FROM destination WHERE id = 1 AND connected = 1 AND kind = ? AND host = ? AND path = ?
+"""
+_CLEAR_BACKUPS = "DELETE FROM remote_backup"
+_ADD_BACKUP = "INSERT OR IGNORE INTO remote_backup (id) VALUES (?)"
+# Los nombres empiezan por la fecha y la hora: asi, la mas reciente primero.
+_BACKUPS = "SELECT id FROM remote_backup ORDER BY id DESC"
 _ADD_DELETION = "INSERT OR IGNORE INTO remote_deletion (name) VALUES (?)"
 _DELETIONS = "SELECT name FROM remote_deletion ORDER BY name"
 _FORGET_DELETION = "DELETE FROM remote_deletion WHERE name = ?"
@@ -66,7 +73,9 @@ def read(connection: sqlite3.Connection) -> Destination:
 
 
 def save(connection: sqlite3.Connection, destination: Destination) -> None:
+    """Lo que se sabia de lo que hay alli se olvida: es de otro destino, o de ninguno."""
     connection.execute(_SAVE_DESTINATION, _destination_row(destination))
+    connection.execute(_CLEAR_BACKUPS)
 
 
 def record_upload(
@@ -79,6 +88,20 @@ def record_failure(
     connection: sqlite3.Connection, place: RemotePlace, reason: FailureReason, at: datetime
 ) -> None:
     connection.execute(_RECORD_FAILURE, (text(at), reason.value, *_place(place)))
+
+
+def record_backups(
+    connection: sqlite3.Connection, place: RemotePlace, backup_ids: Collection[str]
+) -> None:
+    """En lugar de las de antes, solo si sigue siendo el mismo destino."""
+    if connection.execute(_SAME_PLACE, _place(place)).fetchone() is None:
+        return
+    connection.execute(_CLEAR_BACKUPS)
+    connection.executemany(_ADD_BACKUP, [(backup_id,) for backup_id in backup_ids])
+
+
+def backups(connection: sqlite3.Connection) -> Sequence[str]:
+    return [str(backup_id) for (backup_id,) in connection.execute(_BACKUPS).fetchall()]
 
 
 def add_deletions(connection: sqlite3.Connection, names: Collection[str]) -> None:

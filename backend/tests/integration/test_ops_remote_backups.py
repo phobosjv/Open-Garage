@@ -285,3 +285,42 @@ def test_without_the_key_nothing_leaves(secrets: Path, backups: Path) -> None:
 
     assert failed(lambda: remote.upload(settings, FOLDER)) is FailureReason.NO_KEY
     assert failed(lambda: remote.delete(settings, FOLDER, [FIRST])) is FailureReason.NO_KEY
+
+
+def test_it_lists_only_the_copies_that_are_whole_there(
+    destination: Destination, remote: RcloneRemoteBackups, backups: Path, secrets: Path
+) -> None:
+    """AC-014: las que tienen su lista, la mas reciente primero. Una a medias, o una carpeta con
+    otro nombre, no son copias."""
+    settings, _place = destination
+    keep(backups, FIRST, PHOTO)
+    keep(backups, SECOND, MANUAL)
+    keep(backups, "20261228T020000Z-diaria")
+    (backups / "copias" / "20261228T020000Z-diaria" / "lista.json").unlink()
+    keep(backups, "no-es-una-copia")
+    remote.upload(settings, FOLDER)
+
+    assert remote.list_backups(settings, FOLDER) == [SECOND, FIRST]
+    assert not (secrets / WORKSPACE_NAME).exists()
+
+
+def test_with_nothing_there_there_are_no_copies(
+    destination: Destination, remote: RcloneRemoteBackups
+) -> None:
+    """Un destino recien conectado: alli aun no esta ni la carpeta de la clave."""
+    settings, _place = destination
+    assert remote.list_backups(settings, FOLDER) == []
+
+
+def test_looking_with_access_data_the_destination_does_not_take(
+    destination: Destination, remote: RcloneRemoteBackups
+) -> None:
+    settings, _place = destination
+    if isinstance(settings, S3Settings):
+        wrong: RemoteSettings = replace(settings, secret_access_key="otro-secreto")
+    else:
+        wrong = replace(settings, password="otra contraseña")
+
+    with pytest.raises(BackupFailedError) as caught:
+        remote.list_backups(wrong, FOLDER)
+    assert caught.value.reason is FailureReason.REMOTE_UNAUTHORIZED

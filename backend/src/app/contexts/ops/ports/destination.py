@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection
+from collections.abc import Collection, Sequence
 from typing import Protocol
 
 from app.contexts.ops.domain.destination import RemoteSettings
@@ -54,3 +54,7 @@ class RemoteBackups(Protocol):
     def delete(self, settings: RemoteSettings, folder: str, names: Collection[str]) -> None:
         """Solo esos: copias por su nombre y contenidos por su sha256 (OPS-R006). Los que no
         estan, no fallan."""
+
+    def list_backups(self, settings: RemoteSettings, folder: str) -> Sequence[str]:
+        """Las copias enteras que hay alli, las que tienen su lista, la mas reciente primero.
+        Si alli aun no hay nada, ninguna."""

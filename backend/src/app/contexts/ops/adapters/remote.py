@@ -224,6 +224,14 @@ class RcloneRemoteBackups(_Rclone):
                 command = ["rmdirs", f"{_CRYPT}:{COPIES_DIR}", "--leave-root"]
                 self._run(command, variables, seconds=_UPLOAD_SECONDS, missing_ok=True)
 
+    def list_backups(self, settings: RemoteSettings, folder: str) -> Sequence[str]:
+        """Desde la raiz del `crypt`, como al subir. rclone no entra en `ficheros/`."""
+        chosen = ("--include", f"/{COPIES_DIR}/*/{MANIFEST_NAME}")
+        command = ["lsf", f"{_CRYPT}:", "-R", "--files-only", *chosen]
+        with self._workspace() as home:
+            listed = self._run(command, self._variables(settings, folder, home), missing_ok=True)
+        return sorted(_listed_backups(listed), reverse=True)
+
 
 def _s3(settings: S3Settings) -> dict[str, str]:
     """La aplicacion no crea buckets: una clave limitada a su bucket no podria."""
@@ -256,6 +264,16 @@ def _remote_paths(names: Collection[str]) -> list[str]:
                 f"{COPIES_DIR}/{name}/{DATABASE_NAME}",
             ]
     return paths
+
+
+def _listed_backups(listed: bytes) -> set[str]:
+    """De cada `copias/<id>/lista.json`, su `<id>`. Una carpeta con otro nombre no es una copia."""
+    found = set()
+    for line in listed.decode(errors="replace").splitlines():
+        parts = line.split("/")
+        if len(parts) == 3 and parts[0] == COPIES_DIR and parts[2] == MANIFEST_NAME:
+            found.add(parts[1])
+    return {name for name in found if _is_backup(name)}
 
 
 def _is_backup(name: str) -> bool:
