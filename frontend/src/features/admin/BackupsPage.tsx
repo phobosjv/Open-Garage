@@ -36,13 +36,16 @@ const loadBackups = (offset: number, signal?: AbortSignal) =>
   backupsApi.list({ limit: PAGE_SIZE, offset }, signal)
 const loadExport = (signal?: AbortSignal) => ifExists(backupsApi.currentExport(signal))
 
-type Done = 'backup' | 'restore' | 'export' | 'import' | 'upload' | 'fetch' | 'disconnect'
+type Done =
+  'backup' | 'restore' | 'export' | 'import' | 'connect' | 'upload' | 'fetch' | 'disconnect'
 
 const DONE_TEXTS: Record<Done, string> = {
   backup: 'Copia pedida. Saldrá la primera de la lista al terminar.',
   restore: 'Restauración pedida. En unos segundos, la web dirá que se está restaurando.',
   export: 'Exportación pedida. Al terminar, se descarga desde «Exportación».',
   import: 'Copia subida. Si pasa la comprobación, sale en la lista como «Importada».',
+  connect:
+    'Datos guardados. Se están probando: al terminar, «Fuera del servidor» dice el destino, o arriba sale el motivo si no vale.',
   upload: 'Subida pedida. Al terminar, «Última subida» dirá la hora.',
   fetch: 'Copia pedida al destino. Al terminar, sale en la lista como «Traída del destino».',
   disconnect: 'Destino desconectado. Lo que había allí sigue allí.',
@@ -75,8 +78,7 @@ export function BackupsPage() {
           <ExportSection current={exported.loaded} />
           <DestinationSection
             status={status.loaded.data}
-            onUpload={add('upload')}
-            onFetch={add('fetch')}
+            onRequest={add}
             onDisconnect={disconnected}
           />
           <ImportBackup status={status.loaded.data} onImport={add('import')} />

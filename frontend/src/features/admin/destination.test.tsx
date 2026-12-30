@@ -103,7 +103,9 @@ test('sin destino, dice que las copias solo están en este servidor', async () =
   openPage({ [STATUS]: ok(aStatus({ destination: { ...destination, remote_backups: [] } })) })
   const place = await section()
   place.getByText(/^Sin destino, las copias solo están en este servidor/)
-  expect(place.queryByRole('button')).toBeNull()
+  expect(place.getAllByRole('button').map((one) => one.textContent)).toEqual([
+    'Conectar un destino',
+  ])
 })
 
 test('AC-009 y AC-014: con destino, dice dónde está y las copias que hay allí', async () => {

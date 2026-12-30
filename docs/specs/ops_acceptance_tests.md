@@ -385,6 +385,7 @@ Salvo que se diga otra cosa:
   vale.
 - **Y** la clave, el secreto y la contraseña no se rellenan solos, ni al volver a abrir el formulario
   con «Cambiar».
+- **Y** mientras se prueba, no puede enviar otro.
 
 ### AC-408 — Subir, traer y desconectar desde la pantalla
 - **Dado** el `admin` en «Copias de seguridad», con un destino conectado y copias allí

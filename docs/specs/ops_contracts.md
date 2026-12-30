@@ -705,16 +705,19 @@ límite de intentos (`Access.confirm_password` cumple `PasswordCheck`), y cerrar
   cabría en su memoria.
 - «Restaurar» abre una ventana que dice que se sustituyen los datos de **todos** los talleres, pide la
   contraseña y la fecha, y no deja pegar en la fecha.
-- «Fuera del servidor», el destino. Sin él, «Conectar un destino»: un formulario para elegir S3 o SFTP
-  y escribir sus datos, con un enlace al capítulo del manual. Con él, dónde está (su tipo, su servidor y
-  su *bucket* o su carpeta), la última subida y, si el último intento falló después, cuándo y por qué;
-  «Subir ahora», que no se puede pulsar con otra subida pedida; «Cambiar», que abre el mismo formulario
-  vacío; «Desconectar», que pregunta antes (`WEB-R009`): allí no se borra nada, pero los datos de acceso
-  solo vuelven escribiéndolos otra vez; y las copias que hay allí, con «Traer al servidor», que no se
-  puede pulsar en una ya pedida. Cada una sale con la fecha y el origen que lleva en su nombre, en la
-  hora del dispositivo, y una con un nombre que la web no entiende, tal cual. Con la clave cambiada,
-  dice por qué no se ven (AC-111). El secreto de S3 y la contraseña de SFTP se escriben como una
-  contraseña, y el formulario se vacía al enviarlo.
+- «Fuera del servidor», el destino. Sin él, «Conectar un destino»: una ventana para elegir S3 o SFTP y
+  escribir sus datos, con un enlace al manual de administración, que cuenta cómo darse de alta en un
+  servicio. Se envían solo los del tipo elegido, sin los espacios de los extremos, salvo la contraseña.
+  La web solo comprueba antes que el puerto vaya en cifras; lo demás lo dice la API junto a cada campo.
+  Con él, dónde está (su tipo, su servidor y su *bucket* o su carpeta), la última subida y, si el último
+  intento falló después, cuándo y por qué; «Subir ahora», que no se puede pulsar con otra subida pedida;
+  «Cambiar», que abre la misma ventana vacía; mientras se prueba uno, ni esta ni «Conectar un destino»
+  se pueden pulsar; «Desconectar», que pregunta antes (`WEB-R009`): allí no se borra nada, pero los
+  datos de acceso solo vuelven escribiéndolos otra vez; y las copias que hay allí, con «Traer al
+  servidor», que no se puede pulsar en una ya pedida. Cada una sale con la fecha y el origen que lleva
+  en su nombre, en la hora del dispositivo, y una con un nombre que la web no entiende, tal cual. Con la
+  clave cambiada, dice por qué no se ven (AC-111). El secreto de S3 y la contraseña de SFTP se escriben
+  como una contraseña, el navegador no rellena ningún campo, y el formulario se vacía al enviarlo.
 - «Importar una copia», con el avance de la subida, como al subir un documento. Antes de enviarlo, la web
   comprueba lo que puede: que haya clave, que no haya otra importación esperando, que no pase de 64 GB,
   que quepa con el margen de `OPS-R004` y que empiece como un fichero cifrado por rclone. Si el servidor

@@ -1,5 +1,5 @@
-import { request } from './api'
-import type { DestinationResponse } from './api-types'
+import { fieldError, request } from './api'
+import type { DestinationRequest, DestinationResponse } from './api-types'
 import { originText, reasonText, type BackupRequest } from './backups'
 import { dayAndTimeOf } from './dates'
 
@@ -7,11 +7,72 @@ export type Destination = DestinationResponse
 
 /** El destino de las copias, fuera del servidor (ADR-0025). Solo contesta a quien la administra. */
 export const destinationsApi = {
+  /** Lo deja probándose: si va, sustituye al que hubiera (OPS-R015). */
+  connect: (body: DestinationRequest) =>
+    request<BackupRequest>('PUT', '/backup-destination', { body }),
   upload: () => request<BackupRequest>('POST', '/backup-uploads'),
   disconnect: () => request<void>('DELETE', '/backup-destination'),
   /** `id`, el nombre que la copia tiene allí. */
   fetch: (id: string) =>
     request<BackupRequest>('POST', `/remote-backups/${encodeURIComponent(id)}/fetches`),
+}
+
+export type DestinationKind = 's3' | 'sftp'
+
+/** Lo escrito en el formulario, de los dos tipos: cambiar de tipo no borra lo del otro. */
+export interface DestinationDraft {
+  kind: DestinationKind
+  endpoint: string
+  region: string
+  bucket: string
+  access_key_id: string
+  secret_access_key: string
+  host: string
+  port: string
+  user: string
+  password: string
+  folder: string
+  host_key: string
+}
+
+export const EMPTY_DRAFT: DestinationDraft = {
+  kind: 's3',
+  endpoint: '',
+  region: '',
+  bucket: '',
+  access_key_id: '',
+  secret_access_key: '',
+  host: '',
+  port: '',
+  user: '',
+  password: '',
+  folder: '',
+  host_key: '',
+}
+
+/**
+ * Solo los datos del tipo elegido, sin los espacios de los extremos, que se cuelan al pegar. La
+ * contraseña va tal cual: puede llevarlos. Un puerto que no va en cifras se dice antes de enviarlo.
+ */
+export function destinationRequest(draft: DestinationDraft): DestinationRequest {
+  const clean = (name: Exclude<keyof DestinationDraft, 'kind'>) => draft[name].trim()
+  if (draft.kind === 's3') {
+    const [endpoint, region, bucket] = [clean('endpoint'), clean('region'), clean('bucket')]
+    const [access_key_id, secret_access_key] = [clean('access_key_id'), clean('secret_access_key')]
+    return { kind: 's3', endpoint, region, bucket, access_key_id, secret_access_key }
+  }
+  const port = clean('port')
+  if (!/^\d{0,5}$/.test(port))
+    throw fieldError('port', 'Escribe el puerto en cifras, o déjalo vacío')
+  return {
+    kind: 'sftp',
+    host: clean('host'),
+    port: port === '' ? null : Number(port),
+    user: clean('user'),
+    password: draft.password,
+    folder: clean('folder'),
+    host_key: clean('host_key'),
+  }
 }
 
 /** Como quedan el destino y sus copias al desconectarlo: el estado deja de decir nada de él. */

@@ -125,3 +125,44 @@ test('AC-405, AC-406 y AC-404: exporta una copia, la descarga y la vuelve a impo
   await expect(imported).toHaveCount(before + 1)
   await expect(firstBackup(page)).toContainText('Importada')
 })
+
+/** Acaba en `.invalid`, que no existe nunca (RFC 2606): la prueba no llega a ningún servidor. */
+const NOWHERE = 'copias.invalid'
+/** Una clave inventada, con la forma de una ed25519: no es la de ningún servidor. */
+const MADE_UP_KEY =
+  'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f'
+
+test('AC-407 y AC-404: conecta un destino que no existe y ve por qué no vale', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'ordenador', 'Un destino probándose cada vez')
+  test.slow()
+  await openBackups(page)
+  const read = (name: string) =>
+    page.getByText(name, { exact: true }).locator('xpath=following-sibling::dd')
+  test.skip((await read('Clave de cifrado').textContent())?.startsWith('Falta') ?? true)
+  test.skip((await read('Destino').textContent()) !== 'Sin conectar', 'Ya hay un destino')
+
+  const connect = page.getByRole('button', { name: 'Conectar un destino' })
+  await connect.click()
+  const dialog = page.getByRole('dialog', { name: 'Conectar un destino' })
+  await dialog.getByRole('radio', { name: 'SFTP' }).check()
+  await dialog.getByLabel('Servidor', { exact: true }).fill(NOWHERE)
+  await dialog.getByLabel('Usuario', { exact: true }).fill('taller')
+  await dialog.getByLabel('Contraseña', { exact: true }).fill('una frase inventada')
+  await dialog.getByLabel('Huella del servidor').fill(`${NOWHERE} ${MADE_UP_KEY}`)
+  await expectAccessible(page)
+  await dialog.getByRole('button', { name: 'Guardar y probar' }).click()
+
+  await expect(page.getByRole('status').filter({ hasText: 'Datos guardados' })).toBeFocused()
+  await expect(dialog).toHaveCount(0)
+  const progress = page.getByRole('status').filter({ has: page.getByRole('list') })
+  await expect(progress).toContainText('Probar el destino')
+  await expect(connect).toBeDisabled()
+  await expect(progress).toHaveCount(0, BACKUP_TAKES)
+  await expect(
+    page.getByText(/falló al probar el destino\. No se pudo llegar al destino/),
+  ).toBeVisible()
+  await expect(read('Destino')).toHaveText('Sin conectar')
+  await expect(connect).toBeEnabled()
+})

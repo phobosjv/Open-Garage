@@ -1,10 +1,13 @@
 import { afterEach, expect, test, vi } from 'vitest'
 
 import { fakeApi, ok } from '../test/fake-api'
+import { ApiError } from './api'
 import { dayAndTimeOf } from './dates'
 import {
   destinationFacts,
+  destinationRequest,
   destinationsApi,
+  EMPTY_DRAFT,
   remoteBackupText,
   type Destination,
 } from './destinations'
@@ -125,3 +128,58 @@ test('el nombre de una copia no puede llevar la petición a otro sitio', async (
   await destinationsApi.fetch('../backups?x')
   expect(api.sent).toHaveLength(1)
 })
+
+test('de uno S3 se envía solo lo suyo, sin los espacios que se cuelan al pegar', () => {
+  const draft = {
+    ...EMPTY_DRAFT,
+    endpoint: ' https://s3.eu-central-003.backblazeb2.com\n',
+    bucket: 'copias-del-taller ',
+    access_key_id: 'id',
+    secret_access_key: ' secreto ',
+    host: 'no-va.example',
+  }
+  expect(destinationRequest(draft)).toEqual({
+    kind: 's3',
+    endpoint: 'https://s3.eu-central-003.backblazeb2.com',
+    region: '',
+    bucket: 'copias-del-taller',
+    access_key_id: 'id',
+    secret_access_key: 'secreto',
+  })
+})
+
+test('de uno SFTP, el puerto en número o sin él, y la contraseña tal cual', () => {
+  const draft = {
+    ...EMPTY_DRAFT,
+    kind: 'sftp' as const,
+    host: 'nas.casa.example',
+    user: 'taller',
+    password: ' una frase ',
+    host_key: 'nas.casa.example ssh-ed25519 AAAA\n',
+    bucket: 'no-va',
+  }
+  expect(destinationRequest({ ...draft, port: ' 2222 ' })).toEqual({
+    kind: 'sftp',
+    host: 'nas.casa.example',
+    port: 2222,
+    user: 'taller',
+    password: ' una frase ',
+    folder: '',
+    host_key: 'nas.casa.example ssh-ed25519 AAAA',
+  })
+  expect(destinationRequest(draft).port).toBeNull()
+})
+
+test.each(['veintidós', '22a', '-22', '2.2', '123456'])(
+  'un puerto que no va en cifras se dice junto a él: %s',
+  (port) => {
+    const draft = { ...EMPTY_DRAFT, kind: 'sftp' as const, port }
+    expect(() => destinationRequest(draft)).toThrow(ApiError)
+    expect(() => destinationRequest(draft)).toThrow('Escribe el puerto en cifras, o déjalo vacío')
+    try {
+      destinationRequest(draft)
+    } catch (error) {
+      expect((error as ApiError).fields).toEqual(['port'])
+    }
+  },
+)
