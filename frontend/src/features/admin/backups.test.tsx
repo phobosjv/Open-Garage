@@ -111,15 +111,15 @@ test('se llega desde «Administración»', async () => {
   expect(path()).toBe('/administracion/copias')
 })
 
-test('AC-401: dice la última copia y la próxima, el sitio, la clave y Drive', async () => {
+test('AC-401: dice la última copia y la próxima, el sitio, la clave y el destino', async () => {
   openPage()
   const read = (name: string) => screen.getByText(name).nextElementSibling?.textContent
   await screen.findByText('Última copia')
   expect(read('Última copia')).toBe('2026-12-26 03:00, 110 MB')
   expect(read('Próxima copia diaria')).toBe(dayAndTimeOf('2026-12-27T02:00:00Z'))
   expect(read('Espacio libre')).toBe('52 GB')
-  expect(read('Clave de cifrado')).toBe('Falta. Sin ella no se puede exportar ni subir a Drive')
-  expect(read('Google Drive')).toBe('Sin conectar')
+  expect(read('Clave de cifrado')).toBe('Falta. Sin ella no se puede exportar ni subir al destino')
+  expect(read('Destino')).toBe('Sin conectar')
 })
 
 test.each([
@@ -147,7 +147,7 @@ test('AC-401: la lista dice de dónde viene cada copia, su tamaño y cuándo se 
   })
   const rows = await screen.findAllByText(/^2026-12-2\d \d\d:\d\d$/, { selector: 'p' })
   expect(rows.map((row) => row.nextElementSibling?.textContent)).toEqual([
-    'Hecha a mano, 110 MB, también en Drive',
+    'Hecha a mano, 110 MB, también fuera',
     `Previa a restaurar. Se borra el ${dayOf(expiresAt)}`,
     'De otro tipo, 2 GB',
   ])

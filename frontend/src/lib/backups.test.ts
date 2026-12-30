@@ -4,7 +4,7 @@ import { fakeApi, ok } from '../test/fake-api'
 import {
   backupsApi,
   backupText,
-  driveText,
+  destinationText,
   importProblem,
   kindText,
   originText,
@@ -53,9 +53,9 @@ test('cada encargo y cada origen tienen su nombre, y uno nuevo también', () => 
 
 test('un encargo dice qué hace y si ya ha empezado', () => {
   const request = { kind: 'upload', status: 'pending' }
-  expect(requestText({ ...aRequest(), ...request })).toBe('Subir a Drive: esperando su turno')
+  expect(requestText({ ...aRequest(), ...request })).toBe('Subir al destino: esperando su turno')
   expect(requestText({ ...aRequest(), ...request, status: 'running' })).toBe(
-    'Subir a Drive: en marcha',
+    'Subir al destino: en marcha',
   )
 })
 
@@ -73,7 +73,7 @@ test('una copia sin tamaño conocido se dice solo con su fecha', () => {
   expect(backupText({ id: 'x', label: '2026-12-26 03:00', bytes: null })).toBe('2026-12-26 03:00')
 })
 
-test('Drive dice si está conectado y cuándo subió por última vez', () => {
+test('el destino dice si está conectado y cuándo se subió por última vez', () => {
   const destination = {
     connected: false,
     folder: 'open-garage-exportaciones',
@@ -82,10 +82,12 @@ test('Drive dice si está conectado y cuándo subió por última vez', () => {
     last_failure_reason: null,
     remote_backups: [],
   }
-  expect(driveText(destination)).toBe('Sin conectar')
-  expect(driveText({ ...destination, connected: true })).toBe('Conectado, sin nada subido todavía')
+  expect(destinationText(destination)).toBe('Sin conectar')
+  expect(destinationText({ ...destination, connected: true })).toBe(
+    'Conectado, sin nada subido todavía',
+  )
   const at = '2026-12-26T02:04:00Z'
-  expect(driveText({ ...destination, connected: true, last_upload_at: at })).toBe(
+  expect(destinationText({ ...destination, connected: true, last_upload_at: at })).toBe(
     `Conectado. Última subida: ${dayAndTimeOf(at)}`,
   )
 })
@@ -167,3 +169,14 @@ function aRequest(kind = 'backup') {
     finished_at: null,
   }
 }
+
+test('los motivos del destino también tienen su texto, y ningún texto habla ya de Drive', () => {
+  const reasons = [...REASONS, 'remote_not_found', 'remote_host_changed']
+  const texts = reasons.map(reasonText)
+  expect(texts.filter((text) => text.startsWith('Ha fallado por un motivo'))).toEqual([])
+  expect(new Set(texts).size).toBe(reasons.length)
+  const kinds = ['upload', 'fetch', 'connect'].map(kindText)
+  expect(kinds).toEqual(['subir al destino', 'traer una copia del destino', 'probar el destino'])
+  expect(originText('from_drive')).toBe('Traída del destino')
+  expect([...texts, ...kinds].filter((text) => /Drive|Google/.test(text))).toEqual([])
+})

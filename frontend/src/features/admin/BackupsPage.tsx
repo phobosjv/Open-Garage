@@ -17,11 +17,13 @@ import {
   type BackupStatus as Status,
 } from '../../lib/backups'
 import { dayOf } from '../../lib/dates'
+import { DISCONNECTED } from '../../lib/destinations'
 import { useLoad } from '../../lib/use-load'
 import { usePages, type Page as Listed } from '../../lib/use-pages'
 import { useSending } from '../../lib/use-sending'
 import { BackupStatus } from './BackupStatus'
 import styles from './backups.module.css'
+import { DestinationSection } from './DestinationSection'
 import { ExportSection } from './ExportSection'
 import { ImportBackup } from './ImportBackup'
 import { RestoreDialog } from './RestoreDialog'
@@ -34,17 +36,20 @@ const loadBackups = (offset: number, signal?: AbortSignal) =>
   backupsApi.list({ limit: PAGE_SIZE, offset }, signal)
 const loadExport = (signal?: AbortSignal) => ifExists(backupsApi.currentExport(signal))
 
-type Done = 'backup' | 'restore' | 'export' | 'import'
+type Done = 'backup' | 'restore' | 'export' | 'import' | 'upload' | 'fetch' | 'disconnect'
 
 const DONE_TEXTS: Record<Done, string> = {
   backup: 'Copia pedida. Saldrá la primera de la lista al terminar.',
   restore: 'Restauración pedida. En unos segundos, la web dirá que se está restaurando.',
   export: 'Exportación pedida. Al terminar, se descarga desde «Exportación».',
   import: 'Copia subida. Si pasa la comprobación, sale en la lista como «Importada».',
+  upload: 'Subida pedida. Al terminar, «Última subida» dirá la hora.',
+  fetch: 'Copia pedida al destino. Al terminar, sale en la lista como «Traída del destino».',
+  disconnect: 'Destino desconectado. Lo que había allí sigue allí.',
 }
 
 export function BackupsPage() {
-  const { status, backups, exported, requests, done, add } = useBackups()
+  const { status, backups, exported, requests, done, add, disconnected } = useBackups()
   const [doomed, setDoomed] = useState<Backup | null>(null)
   return (
     <Page title="Copias de seguridad" parent="/administracion">
@@ -68,6 +73,12 @@ export function BackupsPage() {
       {status.loaded.status === 'ready' && (
         <>
           <ExportSection current={exported.loaded} />
+          <DestinationSection
+            status={status.loaded.data}
+            onUpload={add('upload')}
+            onFetch={add('fetch')}
+            onDisconnect={disconnected}
+          />
           <ImportBackup status={status.loaded.data} onImport={add('import')} />
         </>
       )}
@@ -103,7 +114,16 @@ function useBackups() {
     if (list) backups.setData(list)
     if (current !== undefined) exported.setData(current)
   })
-  return { status, backups, exported, requests, done, add }
+  /** Sin destino no hay nada que ver de él: ni sus copias, ni ninguna de aquí «también fuera». */
+  const disconnected = () => {
+    status.change((now) => ({ ...now, destination: { ...now.destination, ...DISCONNECTED } }))
+    const listed = backups.loaded.status === 'ready' ? backups.loaded.data.items : []
+    for (const { id } of listed.filter(({ in_drive }) => in_drive)) {
+      backups.update(id, { in_drive: false })
+    }
+    setDone('disconnect')
+  }
+  return { status, backups, exported, requests, done, add, disconnected }
 }
 
 interface TakeBackupProps {
@@ -171,11 +191,11 @@ function BackupList({ backups, isExporting, onExport, onRestore }: BackupListPro
   )
 }
 
-/** «Diaria, 110 MB, también en Drive. Se borra el 3 de enero de 2027». */
+/** «Diaria, 110 MB, también fuera. Se borra el 3 de enero de 2027». */
 function noteOf({ origin, bytes, in_drive, expires_at }: Backup): string {
   const parts = [originText(origin)]
   if (bytes !== null) parts.push(spaceText(bytes))
-  if (in_drive) parts.push('también en Drive')
+  if (in_drive) parts.push('también fuera')
   const note = parts.join(', ')
   return expires_at === null ? note : `${note}. Se borra el ${dayOf(expires_at)}`
 }

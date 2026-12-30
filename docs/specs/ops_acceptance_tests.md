@@ -386,6 +386,14 @@ Salvo que se diga otra cosa:
 - **Y** la clave, el secreto y la contraseña no se rellenan solos, ni al volver a abrir el formulario
   con «Cambiar».
 
+### AC-408 — Subir, traer y desconectar desde la pantalla
+- **Dado** el `admin` en «Copias de seguridad», con un destino conectado y copias allí
+- **Cuando** pulsa «Traer al servidor» en una, o «Subir ahora»
+- **Entonces** ve el encargo avanzar y, al terminar, la copia está en la lista como «Traída del
+  destino», o «Última subida» dice la hora. Mientras está pedido, no lo puede pedir otra vez.
+- **Y** «Desconectar» pregunta antes. Al confirmarlo, la pantalla deja de enseñar el destino y sus
+  copias, y ninguna de la lista sale como «también fuera».
+
 ## Trazabilidad
 
 | Regla | Criterios |
@@ -395,17 +403,18 @@ Salvo que se diga otra cosa:
 | `OPS-R003` | AC-001, AC-002, AC-106, AC-107, AC-216 |
 | `OPS-R004` | AC-201, AC-210, AC-216, AC-406 |
 | `OPS-R005` | AC-007, AC-208, AC-209, AC-304, AC-405, AC-406 |
-| `OPS-R006` | AC-010, AC-011, AC-013, AC-015, AC-111, AC-112 |
-| `OPS-R007` | AC-009, AC-211, AC-215, AC-302, AC-407 |
+| `OPS-R006` | AC-010, AC-011, AC-013, AC-015, AC-111, AC-112, AC-408 |
+| `OPS-R007` | AC-009, AC-211, AC-215, AC-302, AC-407, AC-408 |
 | `OPS-R008` | AC-004, AC-203, AC-402 |
 | `OPS-R009` | AC-004, AC-005, AC-108, AC-205, AC-206, AC-207, AC-306 |
-| `OPS-R010` | AC-109, AC-204 |
+| `OPS-R010` | AC-109, AC-204, AC-408 |
 | `OPS-R011` | AC-004, AC-014, AC-303 |
 | `OPS-R012` | AC-212, AC-213, AC-305, AC-312 |
 | `OPS-R013` | AC-110, AC-405 |
 | `OPS-R014` | AC-004, AC-006, AC-008, AC-009, AC-011, AC-012 |
 | `OPS-R015` | AC-009, AC-013, AC-211 |
 | `WKS-R005` | AC-301 |
+| `WEB-R009` | AC-408 |
 | `SEC-R001` | AC-305 |
 | `SEC-R004` | AC-203 |
 | `SEC-R015` | AC-302, AC-407 |

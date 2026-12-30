@@ -55,7 +55,7 @@ const ORIGIN_NAMES: Partial<Record<string, string>> = {
   manual: 'Hecha a mano',
   before_restore: 'Previa a restaurar',
   imported: 'Importada',
-  from_drive: 'Traída de Drive',
+  from_drive: 'Traída del destino',
 }
 
 /** De dónde viene una copia. */
@@ -65,11 +65,11 @@ export function originText(origin: string): string {
 
 const KIND_TEXTS: Partial<Record<string, string>> = {
   backup: 'hacer una copia',
-  upload: 'subir a Drive',
+  upload: 'subir al destino',
   export: 'exportar una copia',
-  fetch: 'traer una copia de Drive',
+  fetch: 'traer una copia del destino',
   restore: 'restaurar una copia',
-  connect: 'conectar Drive',
+  connect: 'probar el destino',
   import: 'importar una copia',
 }
 
@@ -92,10 +92,13 @@ const REASON_TEXTS: Partial<Record<string, string>> = {
   target_unavailable:
     'No se pudo escribir en la carpeta de las copias. Mira si su disco está conectado.',
   no_key: 'Falta la clave de cifrado en el servidor.',
-  not_connected: 'Google Drive no está conectado.',
-  remote_unauthorized: 'Google no acepta el permiso: hay que conectar Drive otra vez.',
-  remote_full: 'Google Drive está lleno.',
-  remote_unreachable: 'No se pudo llegar a Google: no hay internet.',
+  not_connected: 'No hay ningún destino conectado.',
+  remote_unauthorized: 'El destino no acepta los datos de acceso: hay que conectarlo otra vez.',
+  remote_not_found: 'En el destino no está el bucket o la carpeta, o no deja escribir en ellos.',
+  remote_host_changed:
+    'El servidor SFTP no es el de antes: su huella ha cambiado. No se le ha enviado nada, tampoco la contraseña.',
+  remote_full: 'El destino está lleno.',
+  remote_unreachable: 'No se pudo llegar al destino: no hay internet, o no responde.',
   wrong_key: 'No se abre con la clave de cifrado de este servidor.',
   not_an_export: 'El fichero no es una copia exportada de Open Garage.',
   damaged: 'La copia está dañada: no pasa la comprobación.',
@@ -152,8 +155,8 @@ export function backupText({ label, bytes }: LastBackupResponse): string {
   return bytes === null ? label : `${label}, ${spaceText(bytes)}`
 }
 
-/** Si Drive está conectado y cuándo se subió por última vez. */
-export function driveText({ connected, last_upload_at }: DestinationResponse): string {
+/** Si hay un destino conectado y cuándo se subió a él por última vez. */
+export function destinationText({ connected, last_upload_at }: DestinationResponse): string {
   if (!connected) return 'Sin conectar'
   if (last_upload_at === null) return 'Conectado, sin nada subido todavía'
   return `Conectado. Última subida: ${dayAndTimeOf(last_upload_at)}`
