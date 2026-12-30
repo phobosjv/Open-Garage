@@ -7,6 +7,7 @@ from datetime import datetime, timedelta
 from typing import TYPE_CHECKING
 
 from app.contexts.ops.application.destinations import ConnectDestination
+from app.contexts.ops.application.fetching import FetchBackup
 from app.contexts.ops.application.importing import ImportBackup
 from app.contexts.ops.application.restoring import RestoreBackup
 from app.contexts.ops.application.rotation import RotateBackups
@@ -64,9 +65,10 @@ class ServeRequests:
         imports: ImportBackup | None = None,
         connect: ConnectDestination | None = None,
         upload: UploadBackups | None = None,
+        fetch: FetchBackup | None = None,
     ) -> None:
-        """Sin `restore`, `export`, `imports`, `connect` o `upload`, ese encargo falla como uno
-        que no se sabe hacer."""
+        """Sin `restore`, `export`, `imports`, `connect`, `upload` o `fetch`, ese encargo falla como
+        uno que no se sabe hacer."""
         self._state = state
         self._take = take
         self._rotate = rotate
@@ -76,6 +78,7 @@ class ServeRequests:
         self._imports = imports
         self._connect = connect
         self._upload = upload
+        self._fetch = fetch
         self._retry_at: datetime | None = None
 
     def recover(self) -> Sequence[BackupRequest]:
@@ -127,6 +130,8 @@ class ServeRequests:
             return self._export.run(request)
         if request.kind is RequestKind.IMPORT and self._imports is not None:
             return self._imports.run(request)
+        if request.kind is RequestKind.FETCH and self._fetch is not None:
+            return self._fetch.run(request)
         if request.kind is RequestKind.CONNECT and self._connect is not None:
             self._connect.run(request)
             return None

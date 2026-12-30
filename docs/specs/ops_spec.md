@@ -53,7 +53,7 @@ Cada copia dice de dónde viene:
 | A mano | Cuando la pide el `admin` | Según `OPS-R002`, como las diarias |
 | Previa | Justo antes de restaurar | 14 días, fuera de la rotación: es para deshacer |
 | Importada | Al subir un fichero exportado | 2 días: está para restaurarla |
-| Traída | Al traerla del destino | 2 días: está para restaurarla |
+| Traída | Al traerla del destino | 2 días: está para restaurarla. No se vuelve a subir |
 
 ## Quién puede hacer qué
 

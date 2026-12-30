@@ -145,11 +145,17 @@ Lo apuntado de una restauración solo avanza: guardar el encargo al terminar no 
   más nueva del servidor es posterior a la última subida buena, ningún intento ha fallado en la última
   hora y no hay otro `upload` pendiente o en curso. Así sube tras cada copia nueva, también una hecha a
   mano, y si falla se repite a la hora (`OPS-R012`). Un destino recién conectado no tiene ninguna
-  subida: en cuanto hay una copia, le toca. «Subir ahora» lo pide sin esperar.
+  subida: en cuanto hay una copia, le toca. «Subir ahora» lo pide sin esperar. Una traída no cuenta,
+  ni se sube: sus datos ya están allí, con el nombre que tenían.
 - Al terminar, `upload` mira qué copias hay allí. Luego apunta la hora, la huella de la clave y esa
   lista, o el motivo del fallo, solo si el destino sigue siendo el mismo: uno desconectado mientras
   subía no vuelve. Si sube pero no puede mirar, falla, y a la hora no se vuelve a enviar nada.
 - `backup` hace una copia `manual` y rota después.
+- `fetch` trae del destino la copia `backup_id`, sin los contenidos que ya hay en el servidor: lee su
+  lista, comprueba que cabe la copia entera con su margen (`OPS-R004`) y la deja como copia
+  `from_drive`, con la fecha de cuando se trae. Al terminar, `backup_id` es el de la copia traída. Si
+  falta algo, algo no es lo que dice su nombre o su base de datos no está sana, falla con `damaged`, y
+  no queda nada a medias (`OPS-R003`). Lo que llegó a guardarse lo quita la rotación.
 - `connect` prueba los datos de `destino-nuevo.json` y mira qué copias hay allí: subir también lo
   necesita, y si no puede, falla y el destino de antes sigue (`OPS-R015`). Lo que tenía alguno antes
   se ve en cuanto se conecta. Si ya no están, porque se desconectó mientras esperaba, falla con
@@ -396,7 +402,8 @@ destino. Queda `backup.destination_disconnected`. **204**, también si no había
 
 ### `POST /api/v1/remote-backups/{backup_id}/fetches`
 
-**202**: encargo `fetch`. **404** si no está en la última lista del destino. **409** como
+**202**: encargo `fetch`, con el `<id>` que la copia tiene allí en `backup_id`. **404** si no está en
+la última lista que se vio del destino, o si la clave ha cambiado desde entonces (AC-111). **409** como
 `backup-uploads`.
 
 ### `GET /api/v1/backup-requests/{request_id}`
@@ -464,6 +471,12 @@ destino. Queda `backup.destination_disconnected`. **204**, también si no había
 - La lista de una copia de allí se lee con `rclone cat`, desde la raíz del `crypt` y con el filtro de
   su `copias/<id>/lista.json`. Si no está, rclone no da nada: `remote_not_found`. Si no se entiende, o
   es la de otra copia, `damaged`.
+- Una copia se trae con `rclone copy` desde la raíz del `crypt` a `haciendose/traer-<uuid>/`, en
+  `BACKUP_TARGET_PATH`, con `--files-from-raw`: su `base.db` y los contenidos que faltan. Si se corta,
+  se borra al arrancar `copias`. rclone se salta sin avisar lo que no está: cada contenido se comprueba
+  por su `sha256` al guardarlo. Al traer, «no space left» es `storage_full`: lo que se llena es el
+  disco del servidor.
+- Una traída, `copias/*-drive/`, no se sube: los pasos de `base.db` y de `lista.json` la dejan fuera.
 - Los mensajes de rclone nunca se guardan ni se muestran. Se traducen a un motivo (`OPS-R012`).
 
 ## La exportación
@@ -572,9 +585,11 @@ class RemoteBackups(Protocol):
     def list_backups(self, settings: S3Settings | SftpSettings, folder: str) -> Sequence[str]: ...
     # La lista de una copia de allí. REMOTE_NOT_FOUND si no está; DAMAGED si no se entiende o es de otra.
     def manifest(self, settings: S3Settings | SftpSettings, folder: str, backup_id: str) -> Manifest: ...
+    # Su base de datos a into.database y esos contenidos, por su sha256, a into. DAMAGED si falta algo
+    # o si un contenido no es el que dice su nombre.
     def fetch(
-        self, settings: S3Settings | SftpSettings, folder: str, backup_id: str, into: Path,
-        skip: Collection[str],
+        self, settings: S3Settings | SftpSettings, folder: str, backup_id: str,
+        contents: Collection[str], into: PendingBackup,
     ) -> None: ...
 
 
@@ -716,7 +731,8 @@ límite de intentos (`Access.confirm_password` cumple `PasswordCheck`), y cerrar
 
 Sin nombres de documentos ni datos de talleres: solo quién, cuándo y qué copia. Del destino, su tipo y
 su servidor, nunca sus datos de acceso: `target_id` es `s3:<servidor>` o `sftp:<servidor>`, y
-`sin-destino` al desconectar cuando no había ninguno.
+`sin-destino` al desconectar cuando no había ninguno. `backup.fetched` lleva el `<id>` que la copia
+tenía en el destino.
 
 ## Eventos
 

@@ -27,6 +27,7 @@ from app.contexts.ops.adapters.state_db import SqliteOpsState
 from app.contexts.ops.application.daily import DailyBackups
 from app.contexts.ops.application.destinations import ConnectDestination, ManageDestination
 from app.contexts.ops.application.exporting import ExportBackup
+from app.contexts.ops.application.fetching import FetchBackup
 from app.contexts.ops.application.importing import ImportBackup
 from app.contexts.ops.application.panel import BackupPanel
 from app.contexts.ops.application.requests import ServeRequests
@@ -198,6 +199,19 @@ class OpsProviders:
         )
 
     @cached_property
+    def fetch_backup(self) -> FetchBackup:
+        return FetchBackup(
+            self.destination_settings,
+            self.remote_backups,
+            self.backup_store,
+            self.live_database,
+            self.ops_state,
+            self.install_log,
+            self.clock,
+            key_fingerprint=self.backup_key_fingerprint,
+        )
+
+    @cached_property
     def rotate_backups(self) -> RotateBackups:
         return RotateBackups(self.backup_store, self.settings.zone, self.ops_state)
 
@@ -224,6 +238,7 @@ class OpsProviders:
             self.import_backup,
             self.connect_destination,
             self.upload_backups,
+            self.fetch_backup,
         )
 
     @cached_property

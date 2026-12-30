@@ -7,6 +7,7 @@ from typing import Protocol
 
 from app.contexts.ops.domain.backup import Manifest
 from app.contexts.ops.domain.destination import RemoteSettings
+from app.contexts.ops.ports.backups import PendingBackup
 
 
 class DestinationSettings(Protocol):
@@ -63,3 +64,14 @@ class RemoteBackups(Protocol):
     def manifest(self, settings: RemoteSettings, folder: str, backup_id: str) -> Manifest:
         """La lista de una copia de alli. REMOTE_NOT_FOUND si no esta, y DAMAGED si no se
         entiende o es la de otra copia."""
+
+    def fetch(
+        self,
+        settings: RemoteSettings,
+        folder: str,
+        backup_id: str,
+        contents: Collection[str],
+        into: PendingBackup,
+    ) -> None:
+        """Trae su base de datos a `into.database` y esos contenidos, por su sha256, a `into`.
+        DAMAGED si falta algo, o si un contenido no es el que dice su nombre."""

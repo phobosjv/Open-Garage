@@ -27,7 +27,9 @@ from app.contexts.ops.adapters.backup_folder import (
     COPIES_DIR,
     DATABASE_NAME,
     MANIFEST_NAME,
+    UNFINISHED_DIR,
     manifest_from_json,
+    target_errors,
 )
 from app.contexts.ops.adapters.rclone import (
     PROGRAM,
@@ -39,11 +41,14 @@ from app.contexts.ops.adapters.rclone import (
 from app.contexts.ops.domain.backup import (
     Backup,
     BackupFailedError,
+    BackupOrigin,
     FailureReason,
     Manifest,
     NotABackupIdError,
+    id_suffix,
 )
 from app.contexts.ops.domain.destination import RemoteSettings, S3Settings, SftpSettings
+from app.contexts.ops.ports.backups import PendingBackup
 
 WORKSPACE_NAME = "rclone"
 # De mas de una letra: en Windows, `d:` es una unidad.
@@ -58,18 +63,26 @@ _RUN_SECONDS = 300
 _UPLOAD_SECONDS = 12 * 60 * 60
 _PRIVATE_FOLDER = 0o700
 _DELETING = "borrar.txt"
+_FETCHING = "traer.txt"
 _CONTENT = re.compile(r"[0-9a-f]{64}")
+# Una traida no se vuelve a subir: sus datos ya estan alli, con el nombre que tenian.
+_NOT_FETCHED = ("--filter", f"- /{COPIES_DIR}/*-{id_suffix(BackupOrigin.FROM_DRIVE)}/**")
 # Primero los contenidos, luego cada base.db y al final cada lista: una copia alli esta entera
 # cuando tiene su lista. Cada paso, desde la carpeta de las copias a la raiz del `crypt`, que
 # lleva la barra final: una subcarpeta cifrada la pierde, y el motivo de un fallo con ella.
 _UPLOAD_STEPS: Sequence[Sequence[str]] = (
     ("--include", f"/{CONTENTS_DIR}/**"),
     (
+        *_NOT_FETCHED,
         *("--filter", f"- /{COPIES_DIR}/*/{MANIFEST_NAME}"),
         *("--filter", f"+ /{COPIES_DIR}/**"),
         *("--filter", "- **"),
     ),
-    ("--include", f"/{COPIES_DIR}/*/{MANIFEST_NAME}"),
+    (
+        *_NOT_FETCHED,
+        *("--filter", f"+ /{COPIES_DIR}/*/{MANIFEST_NAME}"),
+        *("--filter", "- **"),
+    ),
 )
 # Lo que dice el destino, en minusculas, y su motivo. Manda el primero que aparezca.
 _SIGNS: Sequence[tuple[FailureReason, Sequence[str]]] = (
@@ -253,6 +266,42 @@ class RcloneRemoteBackups(_Rclone):
             raise BackupFailedError(FailureReason.DAMAGED)
         return manifest
 
+    def fetch(
+        self,
+        settings: RemoteSettings,
+        folder: str,
+        backup_id: str,
+        contents: Collection[str],
+        into: PendingBackup,
+    ) -> None:
+        """Se baja a una carpeta de `haciendose/`: si se corta, se borra al arrancar `copias`."""
+        Backup.from_id(backup_id)
+        wanted = [f"{COPIES_DIR}/{backup_id}/{DATABASE_NAME}", *_remote_paths(contents)]
+        staging = self._backups / UNFINISHED_DIR / f"traer-{uuid4().hex}"
+        try:
+            self._download(settings, folder, wanted, staging)
+            with target_errors():
+                _keep_fetched(staging, backup_id, contents, into)
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)
+
+    def _download(
+        self, settings: RemoteSettings, folder: str, wanted: Sequence[str], staging: Path
+    ) -> None:
+        """Con una lista, desde la raiz del `crypt`. Lo que falta, rclone se lo salta sin avisar."""
+        with self._workspace() as home:
+            variables = self._variables(settings, folder, home)
+            listing = home / _FETCHING
+            listing.write_text("".join(f"{path}\n" for path in wanted), encoding="utf-8")
+            command = ["copy", f"{_CRYPT}:", str(staging), "--files-from-raw", str(listing)]
+            try:
+                self._run(command, variables, seconds=_UPLOAD_SECONDS)
+            except BackupFailedError as failure:
+                # Al traer, lo que se llena es el disco de aqui.
+                if failure.reason is not FailureReason.REMOTE_FULL:
+                    raise
+                raise BackupFailedError(FailureReason.STORAGE_FULL) from failure
+
 
 def _s3(settings: S3Settings) -> dict[str, str]:
     """La aplicacion no crea buckets: una clave limitada a su bucket no podria."""
@@ -273,12 +322,34 @@ def _joined(*parts: str) -> str:
     return "/".join(part for part in parts if part)
 
 
+def _keep_fetched(
+    staging: Path, backup_id: str, contents: Collection[str], into: PendingBackup
+) -> None:
+    """Cada contenido pasa por `add_content`, que da el sha256 de lo que ha leido."""
+    database = staging / COPIES_DIR / backup_id / DATABASE_NAME
+    if not database.is_file():
+        raise BackupFailedError(FailureReason.DAMAGED)
+    database.replace(into.database)
+    for sha256 in contents:
+        path = staging / _content_path(sha256)
+        if not path.is_file():
+            raise BackupFailedError(FailureReason.DAMAGED)
+        with path.open("rb") as content:
+            if into.add_content(content) != sha256:
+                raise BackupFailedError(FailureReason.DAMAGED)
+        path.unlink()
+
+
+def _content_path(sha256: str) -> str:
+    return f"{CONTENTS_DIR}/{sha256[:2]}/{sha256[2:4]}/{sha256}"
+
+
 def _remote_paths(names: Collection[str]) -> list[str]:
     """Donde esta alli cada uno. Un nombre que no es de una copia ni de un contenido no se toca."""
     paths: list[str] = []
     for name in sorted(names):
         if _CONTENT.fullmatch(name):
-            paths.append(f"{CONTENTS_DIR}/{name[:2]}/{name[2:4]}/{name}")
+            paths.append(_content_path(name))
         elif _is_backup(name):
             paths += [
                 f"{COPIES_DIR}/{name}/{MANIFEST_NAME}",

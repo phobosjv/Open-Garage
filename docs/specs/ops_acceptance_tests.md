@@ -84,9 +84,10 @@ Salvo que se diga otra cosa:
 ### AC-011 — Traer una copia del destino
 - **Dado** una copia que está en el destino y ya no en el servidor
 - **Cuando** el `admin` pulsa «Traer al servidor»
-- **Entonces** aparece como copia `from_drive`, que caduca a los 2 días, sin bajar los ficheros que ya
-  había en el servidor.
-- **Y** en `audit_log` queda `backup.fetched`.
+- **Entonces** aparece como copia `from_drive`, con la fecha de cuando se trae y que caduca a los 2
+  días, sin bajar los ficheros que ya había en el servidor.
+- **Y** en `audit_log` queda `backup.fetched`, con el nombre que la copia tiene allí.
+- **Y** no se vuelve a subir: sus datos ya están en el destino.
 
 ### AC-012 — Desconectar el destino
 - **Dado** un destino conectado, con copias
@@ -282,6 +283,12 @@ Salvo que se diga otra cosa:
   `remote_host_changed`.
 - **Y** el panel lo dice, sin volver a conectar solo.
 
+### AC-216 — Una copia que no llega entera
+- **Dado** una copia del destino a la que le falta un fichero, o con la base de datos dañada
+- **Cuando** el `admin` la trae
+- **Entonces** el encargo falla con `damaged`, y en el servidor no aparece ninguna copia a medias.
+- **Y** sin sitio para la copia entera, falla con `storage_full` antes de bajar nada.
+
 ## Seguridad
 
 ### AC-301 — Solo el administrador
@@ -385,10 +392,10 @@ Salvo que se diga otra cosa:
 |---|---|
 | `OPS-R001` | AC-001, AC-103 |
 | `OPS-R002` | AC-101, AC-102, AC-103, AC-104, AC-105, AC-113 |
-| `OPS-R003` | AC-001, AC-002, AC-106, AC-107 |
-| `OPS-R004` | AC-201, AC-210, AC-406 |
+| `OPS-R003` | AC-001, AC-002, AC-106, AC-107, AC-216 |
+| `OPS-R004` | AC-201, AC-210, AC-216, AC-406 |
 | `OPS-R005` | AC-007, AC-208, AC-209, AC-304, AC-405, AC-406 |
-| `OPS-R006` | AC-010, AC-013, AC-015, AC-111, AC-112 |
+| `OPS-R006` | AC-010, AC-011, AC-013, AC-015, AC-111, AC-112 |
 | `OPS-R007` | AC-009, AC-211, AC-215, AC-302, AC-407 |
 | `OPS-R008` | AC-004, AC-203, AC-402 |
 | `OPS-R009` | AC-004, AC-005, AC-108, AC-205, AC-206, AC-207, AC-306 |

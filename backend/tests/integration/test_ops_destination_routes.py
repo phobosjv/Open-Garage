@@ -323,3 +323,76 @@ def test_uploading_without_the_backup_disk(admin: TestClient, app_container: Con
 
     assert response.status_code == 503
     assert response.json()["error"]["details"] == {"reason": "target_unavailable"}
+
+
+THEIRS = "20261201T020000Z-diaria"
+PLACE = RemotePlace(DestinationKind.S3, "s3.example.com", "copias-del-taller")
+
+
+def fetches(backup_id: str) -> str:
+    return f"/api/v1/remote-backups/{backup_id}/fetches"
+
+
+def seen_there(container: Container, fingerprint: str | None, *backup_ids: str) -> None:
+    """Un destino conectado, subido con esa clave, y lo que se vio alli."""
+    assert fingerprint is not None
+    container.ops_state.save_destination(Destination.connected_to(PLACE, fingerprint))
+    container.ops_state.record_remote_backups(PLACE, backup_ids)
+
+
+@pytest.mark.parametrize("who", ["owner", "lola"])
+def test_only_the_admin_fetches(request: pytest.FixtureRequest, who: str) -> None:
+    browser: TestClient = request.getfixturevalue(who)
+    assert_refused(browser.post(fetches(THEIRS)), 403)
+
+
+def test_the_admin_asks_to_bring_a_copy_from_there(
+    admin: TestClient, app_container: Container, ana: Account
+) -> None:
+    """AC-011: la trae `copias` en su turno (OPS-R010), con el nombre que tiene alli."""
+    seen_there(app_container, app_container.backup_key_fingerprint, THEIRS)
+
+    response = admin.post(fetches(THEIRS))
+
+    assert response.status_code == 202
+    body = response.json()
+    assert (body["kind"], body["status"], body["backup_id"]) == ("fetch", "pending", THEIRS)
+    (waiting,) = app_container.ops_state.open_requests()
+    assert (waiting.id, waiting.kind, waiting.requested_by) == (body["id"], "fetch", ana.id)
+
+
+@pytest.mark.parametrize(
+    ("key", "backup_id"),
+    [(None, "20261202T020000Z-diaria"), (None, "no-es-una-copia"), ("e" * 64, THEIRS)],
+)
+def test_a_copy_not_seen_there_with_this_key_is_not_found(
+    admin: TestClient, app_container: Container, key: str | None, backup_id: str
+) -> None:
+    """AC-111: lo que se vio alli con otra clave no se abre con la de ahora."""
+    seen_there(app_container, key or app_container.backup_key_fingerprint, THEIRS)
+
+    response = admin.post(fetches(backup_id))
+
+    assert_refused(response, 404)
+    assert response.json()["error"]["message"] == "Esa copia no está en el destino"
+    assert app_container.ops_state.open_requests() == []
+
+
+def test_without_a_destination_nothing_is_fetched(
+    admin: TestClient, app_container: Container
+) -> None:
+    response = admin.post(fetches(THEIRS))
+
+    assert_refused(response, 409)
+    assert response.json()["error"]["message"] == "No hay ningún destino conectado"
+
+
+@pytest.mark.usefixtures("keyless")
+def test_without_the_key_nothing_is_fetched(admin: TestClient, app_container: Container) -> None:
+    seen_there(app_container, "f" * 64, THEIRS)
+
+    response = admin.post(fetches(THEIRS))
+
+    assert_refused(response, 409)
+    assert response.json()["error"]["message"] == "Falta la clave de cifrado en el servidor"
+    assert app_container.ops_state.open_requests() == []

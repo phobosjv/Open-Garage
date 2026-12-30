@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 from app.contexts.ops.domain.backup import (
     Backup,
     BackupFailedError,
+    BackupOrigin,
     FailureReason,
     NotABackupIdError,
 )
@@ -71,7 +72,11 @@ class UploadBackups:
         destination = self._state.destination()
         if not destination.connected or self._key_fingerprint is None:
             return None
-        latest = max(self._store.list(), key=lambda backup: backup.created_at, default=None)
+        # Una traida no se vuelve a subir: sus datos ya estan alli.
+        uploaded = [
+            each for each in self._store.list() if each.origin is not BackupOrigin.FROM_DRIVE
+        ]
+        latest = max(uploaded, key=lambda backup: backup.created_at, default=None)
         if not upload_due(destination, latest, now):
             return None
         if any(request.kind is RequestKind.UPLOAD for request in self._state.open_requests()):

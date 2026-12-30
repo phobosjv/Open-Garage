@@ -14,6 +14,7 @@ from app.contexts.ops.domain.backup import (
     FailureReason,
     NotABackupIdError,
     has_room,
+    id_suffix,
 )
 from app.contexts.ops.domain.schedule import DailySchedule
 
@@ -162,3 +163,9 @@ def test_hour_goes_from_0_to_23(hour: int) -> None:
 @pytest.mark.parametrize("hour", [0, 23])
 def test_first_and_last_hours_are_valid(hour: int) -> None:
     assert DailySchedule(hour=hour, zone=SERVER_ZONE).hour == hour
+
+
+@pytest.mark.parametrize("origin", list(BackupOrigin))
+def test_the_end_of_the_id_says_its_origin(origin: BackupOrigin) -> None:
+    """Con el, la subida deja fuera las traidas (OPS-R006)."""
+    assert Backup(origin, AT_3).id.endswith(f"-{id_suffix(origin)}")

@@ -3978,6 +3978,53 @@
           }
         ]
       }
+    },
+    "/api/v1/remote-backups/{backup_id}/fetches": {
+      "post": {
+        "tags": [
+          "copias"
+        ],
+        "summary": "Traer al servidor una copia del destino: la trae `copias`",
+        "operationId": "request_fetch_api_v1_remote_backups__backup_id__fetches_post",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "backup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Backup Id"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

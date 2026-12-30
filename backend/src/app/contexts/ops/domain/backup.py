@@ -32,6 +32,12 @@ _ID_SUFFIXES = {
 }
 _ORIGINS_BY_SUFFIX = {suffix: origin for origin, suffix in _ID_SUFFIXES.items()}
 
+
+def id_suffix(origin: BackupOrigin) -> str:
+    """Como termina el nombre de sus copias, tras el guion."""
+    return _ID_SUFFIXES[origin]
+
+
 # Las que no rotan: estan para deshacer una restauracion o para restaurarlas.
 _LIFETIMES = {
     BackupOrigin.BEFORE_RESTORE: timedelta(days=14),
