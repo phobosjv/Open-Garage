@@ -58,6 +58,7 @@ export async function fillWorkshop(own: APIRequestContext, browser: Browser) {
   await addCustomer(own, 'Rosa, la de la Vespa')
   const kangoo = await findModel(own, 'renault kangoo i')
   const van = await addVehicle(own, 'Kangoo blanca', { model_id: kangoo.id, customer_id: paco })
+  await addInspection(own, van.id)
   const ibiza = await findModel(own, 'seat ibiza ii')
   const data = { model_id: ibiza.id, customer_id: paco, plate: '0000 AAA', mileage_km: 187500 }
   const car = await addVehicle(own, 'Ibiza rojo', data)
@@ -86,6 +87,22 @@ export async function fillWorkshop(own: APIRequestContext, browser: Browser) {
   await succeed(own.post(`/api/v1/documents/${guide.id}/annotations`, { data: note }))
   return { carId: car.id, customerId: paco, noPhotoAlias: 'Golf gris', guideId: guide.id }
 }
+
+/** La ITV de la Kangoo, que caduca dentro de 12 días: el inicio avisa de ella (DOC-R018). */
+async function addInspection(own: APIRequestContext, vehicleId: string) {
+  const category = 'Planes de mantenimiento'
+  const data = { title: 'ITV de la Kangoo', kind: 'other', category, vehicles: [vehicleId] }
+  const { id } = await addDocument(own, data)
+  const expires = new Date(Date.now() + 12 * 24 * 60 * 60 * 1000)
+  const issued = new Date(expires)
+  issued.setFullYear(expires.getFullYear() - 1)
+  // Las fechas van después: el ayudante de las pruebas e2e no las sube.
+  const dates = { issued_on: dayOf(issued), expires_on: dayOf(expires) }
+  await succeed(own.patch(`/api/v1/documents/${id}`, { data: dates }))
+}
+
+/** AAAA-MM-DD. Doce días de margen hacen que no importe en qué zona se calcula. */
+const dayOf = (date: Date) => date.toISOString().slice(0, 10)
 
 async function addCustomer(own: APIRequestContext, name: string, notes?: string): Promise<string> {
   const data = { name, notes, phone: '600 000 000' }

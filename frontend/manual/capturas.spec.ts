@@ -60,10 +60,14 @@ test.describe('sin haber entrado', () => {
 test('el inicio', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByText('Ibiza rojo')).toBeVisible()
+  // En la esquina del aviso: en su título o en su texto, el número taparía la primera letra.
+  const expiring = page.getByRole('listitem').filter({ hasText: 'ITV de la Kangoo' })
+  await expect(expiring).toBeVisible()
   await shoot(page, 'inicio', [
     button(page, 'Menú'),
     page.getByRole('searchbox'),
     link(page, 'Explorar por categorías'),
+    expiring,
     page.getByText('Ibiza rojo'),
     link(page, 'Añadir coche'),
     link(page, 'Subir documento'),
@@ -71,11 +75,13 @@ test('el inicio', async ({ page }) => {
 })
 
 test('inicio en un ordenador', async ({ browser, workshop, baseURL }) => {
-  const viewport = { width: 1100, height: 520 }
+  // Alta para que, con «Caduca pronto», se vean los coches.
+  const viewport = { width: 1100, height: 720 }
   const options = { baseURL, viewport, storageState: workshop.signedIn, locale: 'es-ES' }
   const page = await browser.newPage({ ...options, isMobile: false, hasTouch: false })
   await page.goto('/')
   await expect(page.getByText('Ibiza rojo')).toBeVisible()
+  await expect(page.getByRole('link', { name: /^ITV de la Kangoo/ })).toBeVisible()
   await shoot(page, 'inicio-ordenador')
   await page.close()
 })
@@ -148,6 +154,11 @@ test('subir un documento', async ({ page, browser }) => {
     page.getByLabel('De qué trata'),
     page.locator('label', { hasText: 'Todos los coches' }),
   ])
+  const [issued, expires] = [page.getByLabel('Fecha del documento'), page.getByLabel('Caduca el')]
+  await issued.fill('2026-03-14')
+  await expires.fill('2027-03-14')
+  await expires.scrollIntoViewIfNeeded()
+  await shoot(page, 'subir-fechas', [issued, expires])
 })
 
 test('buscar', async ({ page }) => {
