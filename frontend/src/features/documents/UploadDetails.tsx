@@ -6,7 +6,13 @@ import type { DocumentResponse } from '../../lib/api-types'
 import type { Category } from '../../lib/categories'
 import { documentsApi } from '../../lib/documents'
 import { ChosenFile } from './ChooseFile'
-import { ensureSaysWhatFor, newDocumentOf, type UploadDraft } from './document-draft'
+import { DateFields } from './DateFields'
+import {
+  ensureDatesInOrder,
+  ensureSaysWhatFor,
+  newDocumentOf,
+  type UploadDraft,
+} from './document-draft'
 import { DocumentFields } from './DocumentFields'
 import styles from './documents.module.css'
 import { LinkPicker, LinksField, type Picking } from './LinksField'
@@ -23,6 +29,8 @@ const FIELDS = [
   'brands',
   'vehicle_ids',
   'model_ids',
+  'issued_on',
+  'expires_on',
 ]
 
 interface UploadDetailsProps {
@@ -52,6 +60,7 @@ export function UploadDetails(props: UploadDetailsProps) {
               </ChosenFile>
               <DocumentFields draft={draft} onChange={onChange} categories={categories} />
               <LinksField links={draft} onChange={onChange} onPick={setPicking} />
+              <DateFields draft={draft} onChange={onChange} />
             </fieldset>
             <p>Solo lo verá tu taller.</p>
             {repeated ? (
@@ -87,6 +96,7 @@ function useSubmit({ file, draft, onDone }: UploadDetailsProps) {
     setRepeated(null)
     // Antes de enviar el fichero: puede tardar, y lo devolvería por lo mismo.
     ensureSaysWhatFor(draft)
+    ensureDatesInOrder(draft)
     try {
       const created = await run(newDocumentOf(draft, file))
       if (created) onDone(created.id)

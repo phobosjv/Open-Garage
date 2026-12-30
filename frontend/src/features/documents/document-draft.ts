@@ -26,6 +26,9 @@ export interface DocumentDraft extends Links {
   title: string
   kind: string
   category_id: string
+  /** AAAA-MM-DD, como la da el calendario. Vacía si no se sabe (DOC-R017). */
+  issued_on: string
+  expires_on: string
 }
 
 export interface UploadDraft extends DocumentDraft {
@@ -38,7 +41,8 @@ export interface EditDraft extends DocumentDraft {
 
 export function emptyUpload(vehicle: Vehicle | null, category_id = ''): UploadDraft {
   const vehicles = vehicle ? [vehicle] : []
-  return { file: null, title: '', kind: '', category_id, ...NO_LINKS, vehicles }
+  const dates = { issued_on: '', expires_on: '' }
+  return { file: null, title: '', kind: '', category_id, ...dates, ...NO_LINKS, vehicles }
 }
 
 /** Con el fichero elegido y lo que se propone para él. Lo que ha escrito la persona no se toca. */
@@ -63,13 +67,26 @@ export function newDocumentOf(draft: UploadDraft, file: File): NewDocument {
     brands: draft.brands,
     vehicleIds: idsOf(draft.vehicles),
     modelIds: idsOf(draft.models),
+    issuedOn: textOrNull(draft.issued_on),
+    expiresOn: textOrNull(draft.expires_on),
   }
 }
 
 export function draftOf(document: DocumentResponse, links: Links): EditDraft {
-  const { title, kind, category_id, description } = document
-  return { title, kind, category_id, description: textOf(description), ...links }
+  const { title, kind, category_id, description, issued_on, expires_on } = document
+  return {
+    title,
+    kind,
+    category_id,
+    description: textOf(description),
+    issued_on: textOf(issued_on),
+    expires_on: textOf(expires_on),
+    ...links,
+  }
 }
+
+/** Los que se pueden dejar vacíos: vacío es que no se sabe. */
+const OPTIONAL = ['description', 'issued_on', 'expires_on'] as const
 
 /** Solo lo que ha cambiado: lo demás lo puede haber corregido otra persona mientras tanto. */
 export function changesOf(before: EditDraft, now: EditDraft): DocumentChangeRequest {
@@ -77,7 +94,9 @@ export function changesOf(before: EditDraft, now: EditDraft): DocumentChangeRequ
   if (now.title !== before.title) changes.title = now.title
   if (now.kind !== before.kind) changes.kind = now.kind as DocumentKind
   if (now.category_id !== before.category_id) changes.category_id = now.category_id
-  if (now.description !== before.description) changes.description = textOrNull(now.description)
+  for (const name of OPTIONAL) {
+    if (now[name] !== before[name]) changes[name] = textOrNull(now[name])
+  }
   if (now.isGeneral !== before.isGeneral) changes.is_general = now.isGeneral
   if (!hasSameItems(now.brands, before.brands)) changes.brands = [...now.brands]
   if (!hasSameItems(now.models, before.models)) changes.model_ids = idsOf(now.models)
@@ -91,6 +110,13 @@ export function ensureSaysWhatFor({ isGeneral, brands, models, vehicles }: Links
     'is_general',
     'Elige para qué coches sirve: todos, unas marcas, unos modelos o unos coches',
   )
+}
+
+/** «Caduca el» no va antes que la fecha del documento (DOC-R017). */
+export function ensureDatesInOrder({ issued_on, expires_on }: DocumentDraft): void {
+  // Como AAAA-MM-DD, el orden de las letras es el de los días.
+  if (issued_on === '' || expires_on === '' || expires_on >= issued_on) return
+  throw fieldError('expires_on', 'Caduca antes de la fecha del documento. Revisa las dos')
 }
 
 export function hasSameLinks(one: Links, other: Links): boolean {

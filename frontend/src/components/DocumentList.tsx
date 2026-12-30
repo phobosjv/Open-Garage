@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import type { DocumentResponse, MatchResponse } from '../lib/api-types'
 import type { Category } from '../lib/categories'
+import { plainDayOf } from '../lib/dates'
 import { describeDocument, FIT_NAMES, viewerPath, type ViewerLocationState } from '../lib/documents'
 import type { FoundDocument } from '../lib/search'
 import styles from './DocumentList.module.css'
@@ -53,9 +54,12 @@ interface DocumentItemProps {
 }
 
 export function DocumentItem({ document, categories, children }: DocumentItemProps) {
-  const { id, title } = document
+  const { id, title, issued_on } = document
+  const described = describeDocument(document, categories)
+  // Solo su fecha: la de caducidad la cuentan los avisos.
+  const note = issued_on === null ? described : `${described}, del ${plainDayOf(issued_on)}`
   return (
-    <Row to={`/documentos/${id}`} title={title} note={describeDocument(document, categories)}>
+    <Row to={`/documentos/${id}`} title={title} note={note}>
       {children}
     </Row>
   )

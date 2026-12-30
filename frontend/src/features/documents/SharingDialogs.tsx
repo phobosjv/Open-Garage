@@ -7,6 +7,7 @@ import { ErrorNotice } from '../../components/ErrorNotice'
 import { Loaded } from '../../components/Loaded'
 import type { DocumentResponse } from '../../lib/api-types'
 import { loadCategories } from '../../lib/categories'
+import { plainDayOf } from '../../lib/dates'
 import { DOCUMENT_KIND_NAMES, isPhoto } from '../../lib/documents'
 import { useLoad } from '../../lib/use-load'
 import { useSending } from '../../lib/use-sending'
@@ -58,6 +59,7 @@ async function loadWhatIsSeen(document: DocumentResponse, signal: AbortSignal): 
 
 function WhatIsSeen({ document, category, models }: Seen & { document: DocumentResponse }) {
   const { title, description, kind, is_general: isGeneral, brands } = document
+  const { issued_on, expires_on } = document
   return (
     <>
       <p>Podrán abrirlo y descargarlo, y verán estos datos:</p>
@@ -65,6 +67,8 @@ function WhatIsSeen({ document, category, models }: Seen & { document: DocumentR
         <Datum name="Título">{title}</Datum>
         <Datum name="Tipo">{DOCUMENT_KIND_NAMES[kind]}</Datum>
         {category !== undefined && <Datum name="Categoría">{category}</Datum>}
+        {issued_on !== null && <Datum name="Fecha">{plainDayOf(issued_on)}</Datum>}
+        {expires_on !== null && <Datum name="Caduca">{plainDayOf(expires_on)}</Datum>}
         {isGeneral && <Datum name="Para qué coches">Todos</Datum>}
         {brands.length > 0 && <Datum name="Marcas">{brands.join(', ')}</Datum>}
         {models.length > 0 && <Datum name="Modelos">{models.map(modelTitle).join(', ')}</Datum>}

@@ -27,6 +27,9 @@ export interface NewDocument {
   brands: readonly string[]
   vehicleIds: readonly string[]
   modelIds: readonly string[]
+  /** AAAA-MM-DD, o `null` si no se sabe (DOC-R017). */
+  issuedOn: string | null
+  expiresOn: string | null
 }
 
 export const documentsApi = {
@@ -67,6 +70,7 @@ function linkPath(id: string, vehicleId: string): string {
 
 function toForm(document: NewDocument): FormData {
   const { file, title, kind, categoryId, isGeneral, brands, vehicleIds, modelIds } = document
+  const { issuedOn, expiresOn } = document
   const form = new FormData()
   form.append('title', title)
   form.append('kind', kind)
@@ -75,6 +79,9 @@ function toForm(document: NewDocument): FormData {
   for (const name of brands) form.append('brands', name)
   for (const id of vehicleIds) form.append('vehicle_ids', id)
   for (const id of modelIds) form.append('model_ids', id)
+  // Vacía, el servidor la rechazaría: sin ella, el documento no la tiene.
+  if (issuedOn !== null) form.append('issued_on', issuedOn)
+  if (expiresOn !== null) form.append('expires_on', expiresOn)
   form.append('file', file, file.name)
   return form
 }

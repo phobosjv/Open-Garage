@@ -7,7 +7,7 @@ import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
 import type { DocumentResponse } from '../../lib/api-types'
 import { loadCategories } from '../../lib/categories'
-import { dayOf } from '../../lib/dates'
+import { dayOf, plainDayOf } from '../../lib/dates'
 import {
   describeDocument,
   documentsApi,
@@ -175,9 +175,11 @@ function StateNotice({ document, done, onRecovered }: StateNoticeProps) {
 }
 
 function FileData({ document }: { document: DocumentResponse }) {
-  const { file, created_at } = document
+  const { file, created_at, issued_on, expires_on } = document
   return (
     <dl className={styles.data}>
+      {issued_on !== null && <Datum name="Fecha">{plainDayOf(issued_on)}</Datum>}
+      {expires_on !== null && <Datum name="Caduca">{plainDayOf(expires_on)}</Datum>}
       <Datum name="Fichero">
         {FORMAT_NAMES[file.format]}, {sizeText(file.size_bytes)}
       </Datum>

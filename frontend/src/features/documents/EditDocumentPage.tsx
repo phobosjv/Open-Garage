@@ -18,6 +18,7 @@ import {
   canCorrect,
   changesOf,
   draftOf,
+  ensureDatesInOrder,
   ensureSaysWhatFor,
   hasSameLinks,
   isSameDraft,
@@ -25,6 +26,7 @@ import {
   type EditDraft,
   type Links,
 } from './document-draft'
+import { DateFields } from './DateFields'
 import { DocumentFields } from './DocumentFields'
 import { LinkPicker, LinksField, type Picking } from './LinksField'
 import { loadLinks } from './load-links'
@@ -61,6 +63,8 @@ const FIELDS = [
   'kind',
   'category_id',
   'description',
+  'issued_on',
+  'expires_on',
   'is_general',
   'brands',
   'vehicle_ids',
@@ -126,6 +130,7 @@ function OwnFields({ draft, categories, onChange }: OwnFieldsProps) {
         hint="Es opcional."
         maxLength={2000}
       />
+      <DateFields draft={draft} onChange={onChange} />
     </>
   )
 }
@@ -140,6 +145,7 @@ function useSave(id: string, initial: EditDraft, draft: EditDraft, canChange: bo
   const isSaved = useRef(false)
   const save = async () => {
     if (canChange && !hasSameLinks(draft, initial)) ensureSaysWhatFor(draft)
+    ensureDatesInOrder(draft)
     const changes = changesOf(initial, draft)
     if (Object.keys(changes).length > 0) await documentsApi.change(id, changes)
     await saveVehicles(id, initial, draft)
