@@ -21,6 +21,7 @@ from app.contexts.documents.adapters.document_routes import (
     create_category_counts_router,
     create_documents_router,
 )
+from app.contexts.documents.adapters.expiry_routes import create_expiry_router
 from app.contexts.documents.adapters.preparation_routes import create_preparation_router
 from app.contexts.documents.adapters.search_routes import (
     create_document_searches_router,
@@ -111,6 +112,7 @@ def _protected_routes(container: Container) -> APIRouter:
     router.include_router(create_customer_searches_router(container.customers))
     preparations = container.preparations
     router.include_router(create_documents_router(container.documents, preparations))
+    router.include_router(create_expiry_router(container.documents, preparations))
     router.include_router(create_category_counts_router(container.documents))
     router.include_router(create_document_searches_router(container.searches, preparations))
     router.include_router(create_inner_searches_router(container.searches))

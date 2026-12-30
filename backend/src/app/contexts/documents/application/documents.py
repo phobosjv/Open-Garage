@@ -8,9 +8,16 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Collection, Iterator, Mapping
 from dataclasses import replace
+from datetime import date, tzinfo
 from pathlib import Path
 from typing import NamedTuple
 
+from app.contexts.documents.domain.dates import (
+    ExpiryNotice,
+    last_noticed_day,
+    listed_notice,
+    notice_for,
+)
 from app.contexts.documents.domain.document import (
     AlreadySharedError,
     Brand,
@@ -41,6 +48,18 @@ class CategoryCount(NamedTuple):
     total: int
 
 
+class NoticedCar(NamedTuple):
+    id: str
+    alias: str
+
+
+class ExpiringDocument(NamedTuple):
+    document: Document
+    notice: ExpiryNotice
+    # Sus coches activos, por alias.
+    vehicles: tuple[NoticedCar, ...]
+
+
 class Documents:
     def __init__(
         self,
@@ -49,12 +68,15 @@ class Documents:
         files: DocumentFiles,
         derived: DerivedFiles,
         clock: Clock,
+        zone: tzinfo,
     ) -> None:
         self._write = write
         self._read = read
         self._files = files
         self._derived = derived
         self._clock = clock
+        # La de TZ: de ella sale que dia es hoy (DOC-R018).
+        self._zone = zone
 
     def list_page(
         self, actor: Principal, category_id: str | None, filters: DocumentFilters, page: Page
@@ -82,6 +104,36 @@ class Documents:
     def get(self, actor: Principal, document_id: str) -> Document:
         with self._read() as store:
             return visible_document(store, actor, document_id)
+
+    def expiring(
+        self, actor: Principal, page: Page, vehicle_id: str | None = None
+    ) -> PagedResult[ExpiringDocument]:
+        """Lo del taller que ha caducado o caduca pronto, sin tapar (DOC-R018, DOC-R019)."""
+        today = self._today()
+        with self._read() as store:
+            cars = store.cars.aliases(actor.workshop_id)
+            found = store.documents.list_expiring(
+                actor.workshop_id, last_noticed_day(today), list(cars), page, vehicle_id
+            )
+        items = [
+            ExpiringDocument(each, listed_notice(each.expires_on, today), _noticed(each, cars))
+            for each in found.items
+        ]
+        return PagedResult(items, found.total)
+
+    def expiry_notice(self, actor: Principal, document_id: str) -> ExpiryNotice | None:
+        """Ninguno de otro taller, de la papelera ni tapado por otro (DOC-R019)."""
+        today = self._today()
+        with self._read() as store:
+            document = visible_document(store, actor, document_id)
+            notice = notice_for(document.expires_on, today)
+            if notice is None or document.is_trashed:
+                return None
+            if not document.belongs_to(actor.workshop_id):
+                return None
+            cars = list(store.cars.aliases(actor.workshop_id))
+            covered = store.documents.is_covered(actor.workshop_id, document, cars)
+        return None if covered else notice
 
     def open_file(self, actor: Principal, document_id: str) -> OpenedFile:
         document = self.get(actor, document_id)
@@ -166,6 +218,9 @@ class Documents:
             store.documents.link_vehicle(actor.workshop_id, document_id, vehicle_id)
             store.documents.unlink_vehicle(actor.workshop_id, document_id, vehicle_id)
 
+    def _today(self) -> date:
+        return self._clock().astimezone(self._zone).date()
+
     def _entry(self, action: str, document: Document, actor: Principal) -> AuditEntry:
         """Con el taller del documento, que no siempre es el de quien lo hace."""
         return AuditEntry(
@@ -193,6 +248,12 @@ def _of_own_workshop(store: DocumentsStore, actor: Principal, document_id: str) 
     document = visible_document(store, actor, document_id)
     document.ensure_belongs_to(actor.workshop_id)
     return document
+
+
+def _noticed(document: Document, cars: Mapping[str, str]) -> tuple[NoticedCar, ...]:
+    """Los archivados no salen: ya no avisan."""
+    active = (NoticedCar(each, cars[each]) for each in document.vehicle_ids if each in cars)
+    return tuple(sorted(active, key=lambda car: (car.alias, car.id)))
 
 
 def _with_those_above(category_id: str, parents: Mapping[str, str | None]) -> Iterator[str]:

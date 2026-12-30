@@ -2760,6 +2760,131 @@
         }
       }
     },
+    "/api/v1/expiring-documents": {
+      "get": {
+        "tags": [
+          "documentos"
+        ],
+        "summary": "Lo que caduca pronto o ha caducado",
+        "operationId": "list_expiring_api_v1_expiring_documents_get",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "vehicle_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Vehicle Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionResponse_ExpiringDocumentResponse_"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/documents/{document_id}/expiry-notice": {
+      "get": {
+        "tags": [
+          "documentos"
+        ],
+        "summary": "Si un documento avisa de que caduca",
+        "operationId": "get_expiry_notice_api_v1_documents__document_id__expiry_notice_get",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExpiryNoticeResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/category-document-counts": {
       "get": {
         "tags": [
@@ -4575,6 +4700,37 @@
         ],
         "title": "CollectionResponse[DocumentResponse]"
       },
+      "CollectionResponse_ExpiringDocumentResponse_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExpiringDocumentResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "CollectionResponse[ExpiringDocumentResponse]"
+      },
       "CollectionResponse_MatchResponse_": {
         "properties": {
           "items": {
@@ -5418,6 +5574,57 @@
         ],
         "title": "ErrorResponse"
       },
+      "ExpiringDocumentResponse": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/DocumentResponse"
+          },
+          "notice": {
+            "$ref": "#/components/schemas/ExpiryNotice"
+          },
+          "vehicles": {
+            "items": {
+              "$ref": "#/components/schemas/NoticedCarResponse"
+            },
+            "type": "array",
+            "title": "Vehicles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document",
+          "notice",
+          "vehicles"
+        ],
+        "title": "ExpiringDocumentResponse"
+      },
+      "ExpiryNotice": {
+        "type": "string",
+        "enum": [
+          "expired",
+          "soon"
+        ],
+        "title": "ExpiryNotice"
+      },
+      "ExpiryNoticeResponse": {
+        "properties": {
+          "notice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ExpiryNotice"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "notice"
+        ],
+        "title": "ExpiryNoticeResponse"
+      },
       "ExportResponse": {
         "properties": {
           "backup_id": {
@@ -6219,6 +6426,24 @@
           "owner"
         ],
         "title": "NewWorkshopResponse"
+      },
+      "NoticedCarResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "alias": {
+            "type": "string",
+            "title": "Alias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "alias"
+        ],
+        "title": "NoticedCarResponse"
       },
       "PasswordChangeRequest": {
         "properties": {

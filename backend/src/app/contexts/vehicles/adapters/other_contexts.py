@@ -92,6 +92,20 @@ class SqlVehicleBrands:
         return {name: (listed[key], key) for name, key in keys.items() if key in listed}
 
 
+class SqlActiveCars:
+    """Cumple el puerto `ActiveCars` de `documents`: lo archivado no avisa (DOC-R019)."""
+
+    def __init__(self, db: DbSession) -> None:
+        self._db = db
+
+    def aliases(self, workshop_id: str) -> Mapping[str, str]:
+        car = VehicleUnitRow
+        query = sa.select(car.id, car.alias).where(
+            car.workshop_id == workshop_id, car.is_archived.is_(False)
+        )
+        return dict(self._db.execute(query).all())
+
+
 def _listed_brands(db: DbSession, keys: Collection[str] | None = None) -> Mapping[str, str]:
     """Como sale cada una en `GET /vehicle-brands`, por su forma de compararla."""
     model = VehicleModelRow

@@ -9,12 +9,14 @@ from collections import defaultdict
 from collections.abc import Callable, Collection, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import asdict, dataclass, replace
+from datetime import date
 
 import sqlalchemy as sa
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session as DbSession
 
 from app.contexts.documents.adapters.annotation_repository import SqlAnnotationRepository
+from app.contexts.documents.adapters.expiring import covered, expiring
 from app.contexts.documents.adapters.preparation_repository import SqlPreparationRepository
 from app.contexts.documents.adapters.search_repository import SqlDocumentSearch
 from app.contexts.documents.adapters.tables import (
@@ -43,6 +45,7 @@ from app.contexts.documents.domain.document import (
 from app.contexts.documents.domain.settings import DocumentSettings
 from app.contexts.documents.ports.preparation import PreparationQueue, PreparationRepository
 from app.contexts.documents.ports.repositories import (
+    ActiveCars,
     AnnotationRepository,
     AuthorNames,
     CategoryBranch,
@@ -234,6 +237,23 @@ class SqlDocumentRepository:
             )
         )
 
+    def list_expiring(
+        self,
+        workshop_id: str,
+        until: date,
+        active_cars: Collection[str],
+        page: Page,
+        vehicle_id: str | None = None,
+    ) -> PagedResult[Document]:
+        query = expiring(workshop_id, until, active_cars, vehicle_id)
+        found = fetch_page(self._db, query, page, lambda row: row)
+        return PagedResult(self._to_documents(workshop_id, found.items), found.total)
+
+    def is_covered(
+        self, workshop_id: str, document: Document, active_cars: Collection[str]
+    ) -> bool:
+        return bool(self._db.scalar(covered(workshop_id, document.id, active_cars)))
+
     def _link(self, workshop_id: str, document_id: str, vehicle_id: str) -> None:
         link = sqlite_insert(DocumentVehicleRow).on_conflict_do_nothing()
         values = {"workshop_id": workshop_id, "document_id": document_id, "vehicle_id": vehicle_id}
@@ -333,6 +353,7 @@ class OtherContexts:
     category_names: CategoryNames
     vehicle_names: VehicleNames
     brands: VehicleBrands
+    cars: ActiveCars
     authors: AuthorNames
     queue: PreparationQueue
     events: EventPublisher
@@ -349,6 +370,7 @@ class SqlDocumentsStore:
         self.category_names = others.category_names
         self.vehicle_names = others.vehicle_names
         self.brands = others.brands
+        self.cars = others.cars
         self.authors = others.authors
         self.queue = others.queue
         self.audit: AuditLog = SqlAuditLog(db)

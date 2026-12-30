@@ -502,6 +502,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/expiring-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lo que caduca pronto o ha caducado */
+        get: operations["list_expiring_api_v1_expiring_documents_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/{document_id}/expiry-notice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Si un documento avisa de que caduca */
+        get: operations["get_expiry_notice_api_v1_documents__document_id__expiry_notice_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/category-document-counts": {
         parameters: {
             query?: never;
@@ -1050,6 +1084,17 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** CollectionResponse[ExpiringDocumentResponse] */
+        CollectionResponse_ExpiringDocumentResponse_: {
+            /** Items */
+            items: components["schemas"]["ExpiringDocumentResponse"][];
+            /** Total */
+            total: number;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** CollectionResponse[MatchResponse] */
         CollectionResponse_MatchResponse_: {
             /** Items */
@@ -1298,6 +1343,22 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
+        };
+        /** ExpiringDocumentResponse */
+        ExpiringDocumentResponse: {
+            document: components["schemas"]["DocumentResponse"];
+            notice: components["schemas"]["ExpiryNotice"];
+            /** Vehicles */
+            vehicles: components["schemas"]["NoticedCarResponse"][];
+        };
+        /**
+         * ExpiryNotice
+         * @enum {string}
+         */
+        ExpiryNotice: "expired" | "soon";
+        /** ExpiryNoticeResponse */
+        ExpiryNoticeResponse: {
+            notice: components["schemas"]["ExpiryNotice"] | null;
         };
         /** ExportResponse */
         ExportResponse: {
@@ -1552,6 +1613,13 @@ export interface components {
             workshop: components["schemas"]["WorkshopResponse"];
             owner: components["schemas"]["AccountResponse"];
         };
+        /** NoticedCarResponse */
+        NoticedCarResponse: {
+            /** Id */
+            id: string;
+            /** Alias */
+            alias: string;
+        };
         /** PasswordChangeRequest */
         PasswordChangeRequest: {
             /** Current Password */
@@ -1791,6 +1859,7 @@ export type CollectionResponseCategoryCountResponse = components['schemas']['Col
 export type CollectionResponseCategoryResponse = components['schemas']['CollectionResponse_CategoryResponse_'];
 export type CollectionResponseCustomerResponse = components['schemas']['CollectionResponse_CustomerResponse_'];
 export type CollectionResponseDocumentResponse = components['schemas']['CollectionResponse_DocumentResponse_'];
+export type CollectionResponseExpiringDocumentResponse = components['schemas']['CollectionResponse_ExpiringDocumentResponse_'];
 export type CollectionResponseMatchResponse = components['schemas']['CollectionResponse_MatchResponse_'];
 export type CollectionResponseModelResponse = components['schemas']['CollectionResponse_ModelResponse_'];
 export type CollectionResponseVehicleResponse = components['schemas']['CollectionResponse_VehicleResponse_'];
@@ -1807,6 +1876,9 @@ export type DocumentSearchRequest = components['schemas']['DocumentSearchRequest
 export type DocumentSearchResponse = components['schemas']['DocumentSearchResponse'];
 export type ErrorBody = components['schemas']['ErrorBody'];
 export type ErrorResponse = components['schemas']['ErrorResponse'];
+export type ExpiringDocumentResponse = components['schemas']['ExpiringDocumentResponse'];
+export type ExpiryNotice = components['schemas']['ExpiryNotice'];
+export type ExpiryNoticeResponse = components['schemas']['ExpiryNoticeResponse'];
 export type ExportResponse = components['schemas']['ExportResponse'];
 export type FailureResponse = components['schemas']['FailureResponse'];
 export type FileDescription = components['schemas']['FileDescription'];
@@ -1832,6 +1904,7 @@ export type NewModelRequest = components['schemas']['NewModelRequest'];
 export type NewVehicleRequest = components['schemas']['NewVehicleRequest'];
 export type NewWorkshopRequest = components['schemas']['NewWorkshopRequest'];
 export type NewWorkshopResponse = components['schemas']['NewWorkshopResponse'];
+export type NoticedCarResponse = components['schemas']['NoticedCarResponse'];
 export type PasswordChangeRequest = components['schemas']['PasswordChangeRequest'];
 export type PreparationResponse = components['schemas']['PreparationResponse'];
 export type PreparationState = components['schemas']['PreparationState'];
@@ -3482,6 +3555,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_expiring_api_v1_expiring_documents_get: {
+        parameters: {
+            query?: {
+                vehicle_id?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionResponse_ExpiringDocumentResponse_"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_expiry_notice_api_v1_documents__document_id__expiry_notice_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpiryNoticeResponse"];
+                };
             };
             /** @description Error */
             default: {

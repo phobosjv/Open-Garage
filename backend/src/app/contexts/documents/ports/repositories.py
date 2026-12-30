@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Collection, Mapping, Sequence
 from contextlib import AbstractContextManager
+from datetime import date
 from typing import Protocol
 
 from app.contexts.documents.domain.annotation import Annotation
@@ -60,6 +61,24 @@ class DocumentRepository(Protocol):
         """Lanza NotFoundError si el coche no existe o es de otro taller."""
 
     def unlink_vehicle(self, workshop_id: str, document_id: str, vehicle_id: str) -> None: ...
+    def list_expiring(
+        self,
+        workshop_id: str,
+        until: date,
+        active_cars: Collection[str],
+        page: Page,
+        vehicle_id: str | None = None,
+    ) -> PagedResult[Document]:
+        """Los suyos que avisan: fuera de la papelera, sin tapar y que caducan hasta `until`.
+
+        Sin coches, o con alguno de `active_cars` (DOC-R019). Del que caduca antes al que
+        caduca despues y, el mismo dia, del que se subio antes.
+        """
+
+    def is_covered(
+        self, workshop_id: str, document: Document, active_cars: Collection[str]
+    ) -> bool:
+        """Si otro documento del taller lo tapa, o si tiene coches y ninguno esta activo."""
 
 
 class AnnotationRepository(Protocol):
@@ -108,6 +127,13 @@ class VehicleBrands(Protocol):
         """De cada nombre que exista: como sale en la lista y su forma de compararlo."""
 
 
+class ActiveCars(Protocol):
+    """Los coches del taller que no estan archivados. Son de `vehicles` (DOC-R019)."""
+
+    def aliases(self, workshop_id: str) -> Mapping[str, str]:
+        """El alias de cada uno, por su identificador."""
+
+
 class DocumentsStore(Protocol):
     """Todo dentro de una misma transaccion (DATA-R009)."""
 
@@ -119,6 +145,7 @@ class DocumentsStore(Protocol):
     category_names: CategoryNames
     vehicle_names: VehicleNames
     brands: VehicleBrands
+    cars: ActiveCars
     authors: AuthorNames
     preparations: PreparationRepository
     queue: PreparationQueue
