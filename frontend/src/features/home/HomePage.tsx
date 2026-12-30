@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { ButtonLink } from '../../components/Button'
+import { ExpiringDocuments } from '../../components/ExpiringDocuments'
 import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
 import { StartSearch } from '../../components/SearchBox'
@@ -29,6 +30,7 @@ export function HomePage({ menu }: { menu: ReactNode }) {
           Explorar por categorías
         </ButtonLink>
       </div>
+      <ExpiringDocuments />
       <div className={styles.header}>
         <h2>Tus coches</h2>
         {hasVehicles && (

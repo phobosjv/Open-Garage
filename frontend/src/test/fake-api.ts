@@ -23,6 +23,8 @@ export interface SentRequest {
 }
 
 export const HOME_VEHICLES = 'GET /vehicles?limit=11'
+/** Lo que caduca en todo el taller, en el inicio. */
+export const HOME_EXPIRING = 'GET /expiring-documents?limit=5&offset=0'
 /** Lo que le sirve a un coche, en su ficha. */
 export const SHEET_DOCUMENTS = 'POST /document-searches?limit=10&offset=0'
 /** Lo que caduca de `aVehicle`, en su ficha. */
@@ -40,6 +42,7 @@ export function fakeApi(replies: Record<string, Reply>) {
   // Lo que piden pantallas que salen en muchas pruebas: si no se dice otra cosa, no hay nada.
   const answers = new Map<string, Reply>([
     [HOME_VEHICLES, aPage([])],
+    [HOME_EXPIRING, aPage([])],
     [SHEET_DOCUMENTS, aPage([])],
     [SHEET_EXPIRING, aPage([])],
     [CATEGORIES, aPage([])],
