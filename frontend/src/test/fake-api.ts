@@ -241,6 +241,8 @@ export function aDocument(changes: Partial<DocumentResponse> = {}): DocumentResp
     kind: 'manual',
     category_id: 'motor',
     description: null,
+    issued_on: null,
+    expires_on: null,
     is_general: false,
     brands: [],
     model_ids: [],

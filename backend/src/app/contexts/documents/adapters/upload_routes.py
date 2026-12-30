@@ -21,6 +21,7 @@ from starlette.requests import ClientDisconnect
 from app.contexts.documents.adapters.document_routes import (
     DOCUMENTS_PATH,
     TAG,
+    Day,
     DocumentResponse,
     describe_document,
 )
@@ -49,6 +50,8 @@ class NewDocumentForm(BaseModel):
     kind: DocumentKind
     category_id: str
     description: str | None = None
+    issued_on: Day | None = None
+    expires_on: Day | None = None
     is_general: bool = False
     brands: list[str] = []
     model_ids: list[str] = []
@@ -115,6 +118,8 @@ def _upload(uploads: Uploads, actor: Principal, new: NewDocumentForm) -> Documen
             kind=new.kind,
             category_id=new.category_id,
             description=new.description,
+            issued_on=new.issued_on,
+            expires_on=new.expires_on,
             is_general=new.is_general,
             brand_names=new.brands,
             model_ids=new.model_ids,

@@ -11,7 +11,7 @@ import json
 from collections import defaultdict
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 import sqlalchemy as sa
 from sqlalchemy.orm import InstrumentedAttribute
@@ -137,7 +137,7 @@ class SqlDocumentSearch:
             all_of_them = index.every(each.word for each in query.words)
             in_title = index.documents_with(all_of_them, "title")
             rows = rows.order_by(DocumentRow.id.in_(in_title).desc())
-        rows = rows.order_by(DocumentRow.created_at.desc(), DocumentRow.id)
+        rows = rows.order_by(*_newest_first(query))
         return [
             _Candidate(document_id, fits, _missing_from(are_known))
             for document_id, fits, *are_known in self._db.execute(rows)
@@ -260,6 +260,19 @@ def _is_known_by(workshop_id: str, known: KnownWord) -> sa.ColumnElement[bool]:
         is_linked_to_model(known.model_ids),
         is_linked_to_vehicle(workshop_id, known.vehicle_ids),
     )
+
+
+# Any: cada criterio ordena una columna de otro tipo, y ninguno se lee.
+def _newest_first(query: DocumentQuery) -> tuple[sa.UnaryExpression[Any], ...]:
+    """Lo de un coche, sin palabras, va por la fecha del documento, si la tiene (SEA-R011).
+
+    Se comparan como texto: una fecha queda detras de lo subido ese mismo dia.
+    """
+    uploaded = DocumentRow.created_at
+    if query.words or query.chosen is None or query.chosen.vehicle_id is None:
+        return uploaded.desc(), DocumentRow.id.asc()
+    dated = sa.func.coalesce(DocumentRow.issued_on, uploaded)
+    return dated.desc(), uploaded.desc(), DocumentRow.id.asc()
 
 
 def _fit(workshop_id: str, chosen: ChosenVehicle) -> sa.ColumnElement[int | None]:

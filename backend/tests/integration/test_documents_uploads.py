@@ -93,6 +93,8 @@ def test_any_account_uploads_a_private_document(
         "kind": "manual",
         "category_id": category,
         "description": None,
+        "issued_on": None,
+        "expires_on": None,
         "is_general": True,
         "brands": [],
         "model_ids": [],

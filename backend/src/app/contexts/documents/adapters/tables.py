@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     CheckConstraint,
@@ -56,6 +56,9 @@ class DocumentRow(Base):
         Index("uq_document_workshop_id_id", "workshop_id", "id", unique=True),
         CheckConstraint("NOT (is_shared AND is_trashed)", name="shared_or_trashed"),
         CheckConstraint(_KINDS, name="kind"),
+        CheckConstraint("expires_on >= issued_on", name="dates"),
+        # Para avisar de lo que caduca en cada taller (DOC-R018).
+        Index("ix_document_workshop_id_expires_on", "workshop_id", "expires_on"),
     )
 
     id: Mapped[str] = mapped_column(primary_key=True)
@@ -66,6 +69,8 @@ class DocumentRow(Base):
     kind: Mapped[str]
     category_id: Mapped[str] = mapped_column(ForeignKey("category.id"), index=True)
     description: Mapped[str | None]
+    issued_on: Mapped[date | None]
+    expires_on: Mapped[date | None]
     is_shared: Mapped[bool]
     is_trashed: Mapped[bool]
     # Con valor por defecto: la columna llego cuando ya habia documentos (DOC-R002).

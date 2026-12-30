@@ -1194,6 +1194,10 @@ export interface components {
             is_trashed?: boolean;
             /** Description */
             description?: string | null;
+            /** Issued On */
+            issued_on?: string | null;
+            /** Expires On */
+            expires_on?: string | null;
         };
         /**
          * DocumentKind
@@ -1212,6 +1216,10 @@ export interface components {
             category_id: string;
             /** Description */
             description: string | null;
+            /** Issued On */
+            issued_on: string | null;
+            /** Expires On */
+            expires_on: string | null;
             /** Is General */
             is_general: boolean;
             /** Brands */
@@ -3183,6 +3191,10 @@ export interface operations {
                     category_id: string;
                     /** Description */
                     description?: string | null;
+                    /** Issued On */
+                    issued_on?: string | null;
+                    /** Expires On */
+                    expires_on?: string | null;
                     /**
                      * Is General
                      * @default false

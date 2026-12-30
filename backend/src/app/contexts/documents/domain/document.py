@@ -9,10 +9,11 @@ from __future__ import annotations
 import re
 from collections.abc import Collection
 from dataclasses import dataclass, field, replace
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import NotRequired, TypedDict, Unpack
 
+from app.contexts.documents.domain.dates import check_dates
 from app.shared.errors import (
     ConflictError,
     NotFoundError,
@@ -214,6 +215,8 @@ class NewDocument(TypedDict):
     kind: DocumentKind
     category_id: str
     description: NotRequired[str | None]
+    issued_on: NotRequired[date | None]
+    expires_on: NotRequired[date | None]
     is_general: NotRequired[bool]
     brands: NotRequired[Collection[Brand]]
     model_ids: NotRequired[Collection[str]]
@@ -230,6 +233,8 @@ class DocumentChanges(TypedDict, total=False):
     kind: DocumentKind
     category_id: str
     description: str | None
+    issued_on: date | None
+    expires_on: date | None
     is_general: bool
     brands: Collection[Brand]
     model_ids: Collection[str]
@@ -280,6 +285,9 @@ class Document:
     kind: DocumentKind
     category_id: str
     description: str | None = field(default=None, repr=False)
+    # La suya y cuando caduca o toca la siguiente (DOC-R017).
+    issued_on: date | None = None
+    expires_on: date | None = None
     # Sale en todos los coches. Sin marcas ni modelos: ya sirve para todos (DOC-R002).
     is_general: bool = False
     brands: Collection[Brand] = ()
@@ -335,7 +343,9 @@ class Document:
         changed = replace(self, **changes)
         if changed.is_shared and changed.is_trashed:
             raise ConflictError("Deja de compartirlo antes de borrarlo", {"fields": ["is_trashed"]})
-        return changed._checked()
+        # Si solo llega una fecha y no cuadra con la otra, la que esta mal es la que llega.
+        only_issued = "issued_on" in changes and "expires_on" not in changes
+        return changed._checked("issued_on" if only_issued else "expires_on")
 
     def shared(self) -> Document:
         if self.is_trashed:
@@ -354,7 +364,8 @@ class Document:
         name = " ".join(_NOT_IN_A_FILE_NAME.sub(" ", self.title).split())
         return f"{name}.{file_format}"
 
-    def _checked(self) -> Document:
+    def _checked(self, blamed_date: str = "expires_on") -> Document:
+        check_dates(self.issued_on, self.expires_on, blamed_date)
         brands = _valid_brands(self.brands)
         model_ids = _valid_links(self.model_ids, "model_ids", "modelos")
         if self.is_general and (brands or model_ids):

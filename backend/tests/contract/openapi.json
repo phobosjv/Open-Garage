@@ -2309,6 +2309,30 @@
                     ],
                     "title": "Description"
                   },
+                  "issued_on": {
+                    "anyOf": [
+                      {
+                        "format": "date",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Issued On"
+                  },
+                  "expires_on": {
+                    "anyOf": [
+                      {
+                        "format": "date",
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "title": "Expires On"
+                  },
                   "is_general": {
                     "default": false,
                     "title": "Is General",
@@ -5059,6 +5083,30 @@
               }
             ],
             "title": "Description"
+          },
+          "issued_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued On"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
           }
         },
         "additionalProperties": false,
@@ -5108,6 +5156,30 @@
               }
             ],
             "title": "Description"
+          },
+          "issued_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issued On"
+          },
+          "expires_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires On"
           },
           "is_general": {
             "type": "boolean",
@@ -5165,6 +5237,8 @@
           "kind",
           "category_id",
           "description",
+          "issued_on",
+          "expires_on",
           "is_general",
           "brands",
           "model_ids",

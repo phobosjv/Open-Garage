@@ -5,9 +5,10 @@ Cuelgan de `protected_router`, que exige la sesion. De ella sale el taller (WKS-
 
 from __future__ import annotations
 
+import re
 from collections.abc import Collection, Mapping
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import date, datetime
 from http import HTTPStatus
 from pathlib import Path
 from typing import Annotated, Any, cast
@@ -15,7 +16,7 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import FileResponse, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, BeforeValidator
 
 from app.contexts.documents.application.documents import CategoryCount, Documents
 from app.contexts.documents.application.preparations import Preparations
@@ -50,6 +51,20 @@ _NEVER_EXECUTED = {
     "Content-Security-Policy": "default-src 'none'",
     "X-Content-Type-Options": "nosniff",
 }
+
+_A_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def _only_the_day(value: object) -> object:
+    """Sin esto, Pydantic tambien admitiria una hora a cero, o un numero (DOC-R017)."""
+    if not isinstance(value, str) or not _A_DAY.fullmatch(value):
+        raise ValueError("una fecha se escribe AAAA-MM-DD")
+    return value
+
+
+# Un dia, sin hora: `AAAA-MM-DD`.
+Day = Annotated[date, BeforeValidator(_only_the_day)]
+
 _BINARY = {"application/octet-stream": {"schema": {"type": "string", "format": "binary"}}}
 FILE_RESPONSES: dict[int | str, dict[str, Any]] = {
     200: {"description": "El fichero", "content": _BINARY},
@@ -68,6 +83,8 @@ class DocumentChangeRequest(ChangeRequest):
     is_trashed: bool = None  # type: ignore[assignment]
     # Aqui null si vale: vacia el dato.
     description: str | None = None
+    issued_on: Day | None = None
+    expires_on: Day | None = None
 
 
 class FileDescription(BaseModel):
@@ -91,6 +108,8 @@ class DocumentResponse(BaseModel):
     kind: DocumentKind
     category_id: str
     description: str | None
+    issued_on: date | None
+    expires_on: date | None
     is_general: bool
     brands: list[str]
     model_ids: list[str]
@@ -131,6 +150,8 @@ def _describe(document: Document, actor: Principal, preparation: Preparation) ->
         kind=document.kind,
         category_id=document.category_id,
         description=document.description,
+        issued_on=document.issued_on,
+        expires_on=document.expires_on,
         is_general=document.is_general,
         brands=[brand.name for brand in document.brands],
         model_ids=list(document.model_ids),
