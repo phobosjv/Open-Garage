@@ -454,15 +454,15 @@ tailscale serve status</pre>
       <div class="ojo">
         <p>
           <b>Estas copias están en el mismo disco.</b> Si se estropea, se
-          pierden con él. Exporta una de vez en cuando y guárdala en otro sitio,
-          como se cuenta en <a href="#exportar">Exportar e importar</a>. Que se
-          suban solas a Google Drive llegará pronto.
+          pierden con él. Conecta un destino para que se suban solas, como se
+          cuenta en <a href="#destino">Guardarlas fuera del servidor</a>, o
+          exporta una de vez en cuando y guárdala en otro sitio.
         </p>
       </div>
 
       <div class="tarea">
         <div>
-          <h2>Volver a una copia</h2>
+          <h2 id="volver">Volver a una copia</h2>
           <p>
             Pulsa <i>Restaurar</i> en la copia. Los datos de
             <b>todos los talleres</b> pasan a ser los de entonces, y lo que se
@@ -491,6 +491,272 @@ tailscale serve status</pre>
         <i>Previa a restaurar</i>. Se guarda 14 días: si te has equivocado de
         copia, restaura esa. Si algo falla a mitad, la aplicación vuelve sola a
         los datos de antes, y el motivo sale en la pantalla.
+      </p>
+
+      <div class="tarea">
+        <div>
+          <h2 id="destino">Guardarlas fuera del servidor</h2>
+          <p>
+            Conecta un destino y cada copia nueva se sube sola, cifrada con
+            <a href="#clave">la clave</a>, también los nombres de los ficheros.
+            Solo se sube lo que no está ya allí.
+          </p>
+          <ol class="pasos">
+            <li>
+              <b>El destino:</b> dónde está y cuándo se subió la última copia.
+              Si una subida falla, aquí sale el motivo, y se vuelve a intentar a
+              la hora.
+            </li>
+            <li><b>Subir ahora,</b> sin esperar a la copia siguiente.</li>
+            <li>
+              <b>Las copias que hay allí,</b> para
+              <a href="#traer">traerlas</a> si hacen falta.
+            </li>
+          </ol>
+        </div>
+        <img
+          class="alta-7"
+          src="generado/administracion/destino.png"
+          alt="El destino de las copias, conectado, con las copias que hay en él"
+        />
+      </div>
+      <p>
+        En la lista del servidor, las que ya están allí dicen
+        <i>también fuera</i>. Cuando el servidor borra una copia vieja, también
+        la borra allí, pero nunca una que solo esté allí. Desde la web del
+        destino solo se ven nombres sin sentido: van cifrados.
+      </p>
+
+      <h2>Qué destino elegir</h2>
+      <p>Vale uno de estos dos tipos:</p>
+      <ul>
+        <li>
+          <b>S3,</b> un almacén en la nube: Backblaze B2, Cloudflare R2, Wasabi
+          o IDrive e2. También un NAS con MinIO.
+        </li>
+        <li>
+          <b>SFTP,</b> una carpeta en otro equipo: una Hetzner Storage Box, un
+          NAS de casa u otro ordenador.
+        </li>
+      </ul>
+      <p>
+        Mejor fuera de casa: un incendio o un robo se llevaría el servidor y el
+        NAS a la vez. Abajo están los pasos de dos sencillos: Backblaze B2, que
+        no cobra los primeros 10 GB, y una Storage Box, que se paga al mes y
+        trae 1 TB.
+      </p>
+
+      <div class="tarea">
+        <div>
+          <h2>Conectarlo</h2>
+          <ol class="pasos">
+            <li>
+              Pulsa <i>Conectar un destino</i> y elige el <b>tipo</b>. Cada uno
+              pide sus datos.
+            </li>
+            <li>
+              Escribe los <b>datos</b> que te da el destino, como cuentan los
+              pasos de abajo. La web no los rellena por ti.
+            </li>
+          </ol>
+          <p>
+            Pulsa <i>Guardar y probar</i>. La aplicación escribe allí algo de
+            prueba, lo lee y lo borra. Al terminar, <i>Fuera del servidor</i>
+            dice el destino, o arriba sale el motivo si no vale. Si no vale, no
+            se guarda nada.
+          </p>
+        </div>
+        <img
+          class="alta-7"
+          src="generado/administracion/destino-conectar.png"
+          alt="La ventana para conectar un destino por SFTP"
+        />
+      </div>
+      <p>
+        En cuanto se conecta, se le suben las copias del servidor. Los datos de
+        acceso se quedan en el servidor, solo para las copias, y la web no los
+        vuelve a enseñar. Si alguien los ve, cámbialos en el destino y
+        escríbelos otra vez con <i>Cambiar</i>.
+      </p>
+      <p>
+        Los pasos de estos dos destinos salen de su documentación, de diciembre
+        de 2026, y aún no se han probado con una cuenta de verdad. Los nombres
+        de los botones son los de su web, en inglés.
+      </p>
+
+      <h2 id="b2">Con Backblaze B2</h2>
+      <ol class="pasos sin-captura">
+        <li>
+          Crea una cuenta en
+          <a href="https://www.backblaze.com">backblaze.com</a> y confirma tu
+          correo. Al crearla, elige dónde se guardan los datos: mejor en Europa.
+        </li>
+        <li>
+          En <i>B2 Cloud Storage</i>, <i>Buckets</i>, pulsa
+          <i>Create a Bucket</i>. Dale un nombre que no tenga nadie en
+          Backblaze, con minúsculas, cifras y guiones y sin datos tuyos. Elige
+          <i>Private</i>, y deja <i>Object Lock</i> sin marcar.
+        </li>
+        <li>
+          En ese bucket, pulsa <i>Lifecycle Settings</i>, elige
+          <i>Keep only the last version of the file</i> y pulsa
+          <i>Update Bucket</i>. Sin esto, B2 guarda lo que la aplicación borra,
+          y lo cobra.
+        </li>
+        <li>
+          En <i>Application Keys</i>, pulsa <i>Add a New Application Key</i>.
+          Dale un nombre, elige el bucket en <i>Allow Access to Bucket(s)</i>,
+          marca <i>Allow List All Bucket Names</i> y elige
+          <i>Read and Write</i>. Pulsa <i>Create New Key</i>.
+        </li>
+        <li>
+          Apunta <i>keyID</i> y <i>applicationKey</i>: la segunda solo se ve
+          esta vez. La clave maestra de la cuenta no sirve.
+        </li>
+      </ol>
+      <p>En la ventana de la aplicación, elige <b>S3</b> y escribe:</p>
+      <table class="ajustes">
+        <tbody>
+          <tr>
+            <th scope="row">Dirección del servicio</th>
+            <td>
+              <code>https://</code> y el <i>Endpoint</i> del bucket, que sale en
+              <i>Buckets</i>:
+              <code>https://s3.eu-central-003.backblazeb2.com</code>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Región</th>
+            <td>
+              Lo que hay entre <code>s3.</code> y <code>.backblazeb2.com</code>:
+              <code>eu-central-003</code>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">Bucket</th>
+            <td>Su nombre.</td>
+          </tr>
+          <tr>
+            <th scope="row">Identificador de la clave</th>
+            <td>El <i>keyID</i>.</td>
+          </tr>
+          <tr>
+            <th scope="row">Clave secreta</th>
+            <td>La <i>applicationKey</i>.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h2 id="storage-box">Con una Hetzner Storage Box</h2>
+      <ol class="pasos sin-captura">
+        <li>
+          En <a href="https://console.hetzner.com">Hetzner Console</a>, entra en
+          tu proyecto. En <i>Storage Boxes</i>, pulsa <i>Create Storage Box</i>.
+          La más pequeña, <i>BX11</i>, basta. Escribe una contraseña y guárdala:
+          Hetzner no la vuelve a enseñar.
+        </li>
+        <li>
+          Abre la Storage Box y pulsa <i>Change settings</i>. Marca
+          <i>SSH Support</i> y <i>External Reachability</i>: sin ella, solo se
+          llega desde la red de Hetzner.
+        </li>
+        <li>
+          Apunta su usuario, como <code>u123456</code>. Su servidor es el
+          usuario seguido de <code>.your-storagebox.de</code>.
+        </li>
+        <li>
+          En el servidor de la aplicación, pide la huella de la Storage Box, con
+          su servidor en vez del de ejemplo:
+          <pre>
+ssh-keyscan -p 23 -t ed25519 u123456.your-storagebox.de &gt; huella.txt</pre>
+          Para ver que es la de Hetzner, esta orden la enseña resumida. Tiene
+          que ser la <i>ED25519</i> de <i>SSH host keys</i>, en su
+          documentación:
+          <pre>ssh-keygen -lf huella.txt</pre>
+        </li>
+      </ol>
+      <p>En la ventana de la aplicación, elige <b>SFTP</b> y escribe:</p>
+      <table class="ajustes">
+        <tbody>
+          <tr>
+            <th scope="row">Servidor</th>
+            <td><code>u123456.your-storagebox.de</code></td>
+          </tr>
+          <tr>
+            <th scope="row">Puerto</th>
+            <td><code>23</code></td>
+          </tr>
+          <tr>
+            <th scope="row">Usuario y contraseña</th>
+            <td>Los de la Storage Box.</td>
+          </tr>
+          <tr>
+            <th scope="row">Carpeta</th>
+            <td>Vacía.</td>
+          </tr>
+          <tr>
+            <th scope="row">Huella del servidor</th>
+            <td>Todo lo que enseña <code>cat huella.txt</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        Las instantáneas de la Storage Box, sus <i>snapshots</i>, no hacen
+        falta: la aplicación ya guarda varias copias. Si las usas, que sean
+        pocas. Lo que la aplicación borra, como los datos de un cliente, sigue
+        en ellas hasta que se borran, y las que haces a mano no se borran nunca
+        solas.
+      </p>
+
+      <h2 id="traer">Traer una copia</h2>
+      <p>
+        En <i>Copias en el destino</i>, pulsa <i>Traer al servidor</i>. Solo se
+        bajan los documentos que no están ya en el servidor. Al terminar, sale
+        en la lista como <i>Traída del destino</i>. Se guarda dos días, y desde
+        ahí <a href="#volver">se restaura</a> como cualquier otra.
+      </p>
+
+      <h2>Cambiar o desconectar el destino</h2>
+      <p>
+        <i>Cambiar</i> abre la misma ventana, vacía, para los datos del nuevo.
+        Mientras se prueba el nuevo, sigue el de antes, que se queda si el nuevo
+        no vale. <i>Desconectar</i> pide que lo confirmes.
+      </p>
+      <p>
+        Ninguno de los dos borra nada de lo que hay allí. Un destino nuevo
+        empieza vacío, y la primera subida lo envía todo. Para traer algo del de
+        antes, conéctalo otra vez.
+      </p>
+
+      <h2 id="perdido">Si se pierde el servidor</h2>
+      <p>
+        Con la clave de cifrado y los datos del destino, se recupera lo que se
+        subió.
+      </p>
+      <ol class="pasos sin-captura">
+        <li>
+          Instala la aplicación en otro equipo, como cuenta
+          <a href="#instalar">Instalarla</a>. Después del paso 2, cambia la
+          clave nueva por la de antes. No se ve al escribirla:
+          <pre>
+read -rsp 'Clave: ' clave; echo
+sed -i '/^BACKUP_ENCRYPTION_KEY=/d' .env
+echo "BACKUP_ENCRYPTION_KEY=$clave" &gt;&gt; .env</pre>
+          En el paso 5, crea una cuenta cualquiera: al restaurar, vuelven las de
+          antes.
+        </li>
+        <li>
+          En <i>Copias de seguridad</i>, conecta el mismo destino. Salen sus
+          copias.
+        </li>
+        <li>
+          <a href="#traer">Trae</a> la más nueva y, cuando salga en la lista,
+          restáurala.
+        </li>
+      </ol>
+      <p>
+        Al terminar, todos entran con sus cuentas de antes, y el destino sigue
+        conectado.
       </p>
 
       <div class="tarea">
@@ -534,10 +800,10 @@ tailscale serve status</pre>
 
       <h2 id="clave">La clave de cifrado</h2>
       <p>
-        Lo exportado va cifrado con <code>BACKUP_ENCRYPTION_KEY</code>, de
-        <code>.env</code>, y sin ella no se abre. Si instalaste con este manual,
-        ya la tienes. Si no, o si tu <code>.env</code> es anterior, créala así;
-        si ya hay una, no la cambia:
+        Lo exportado y lo que se sube al destino van cifrados con
+        <code>BACKUP_ENCRYPTION_KEY</code>, de <code>.env</code>, y sin ella no
+        se abren. Si instalaste con este manual, ya la tienes. Si no, o si tu
+        <code>.env</code> es anterior, créala así; si ya hay una, no la cambia:
       </p>
       <pre>
 grep -q ^BACKUP_ENCRYPTION_KEY= .env ||
@@ -551,8 +817,9 @@ docker compose up -d</pre>
         <p>
           <b>Guárdala también fuera del servidor</b>, en un gestor de
           contraseñas o en papel. Si el servidor se estropea y la clave solo
-          estaba en él, lo exportado ya no se puede abrir. Y no la cambies: lo
-          exportado antes dejaría de abrirse.
+          estaba en él, lo exportado y lo subido ya no se pueden abrir. Y no la
+          cambies: lo de antes dejaría de abrirse. Con otra clave, el destino
+          empieza en otra carpeta, y lo de la anterior se queda allí sin tocar.
         </p>
       </div>
 
@@ -579,6 +846,57 @@ rclone cat copia:open-garage-2026-12-26-0300.tar | tar -x -C abierta</pre>
         <code>lista.json</code>. Que avise de que falta un fichero de
         configuración es normal. Si dice <code>bad password?</code>, no es la
         clave con la que se exportó.
+      </p>
+
+      <h2 id="abrir-destino">Abrir lo del destino sin la aplicación</h2>
+      <p>
+        También con rclone y la clave. Primero, los datos del destino, como los
+        escribiste al conectarlo. Para una Storage Box, con el
+        <code>huella.txt</code> de sus pasos:
+      </p>
+      <pre>
+export RCLONE_CONFIG_DESTINO_TYPE=sftp
+export RCLONE_SFTP_HOST=u123456.your-storagebox.de
+export RCLONE_SFTP_PORT=23
+export RCLONE_SFTP_USER=u123456
+export RCLONE_SFTP_KNOWN_HOSTS_FILE=huella.txt
+read -rsp 'Contraseña: ' pw; echo
+export RCLONE_SFTP_PASS=$(echo "$pw" | rclone obscure -)</pre>
+      <p>Para Backblaze B2:</p>
+      <pre>
+export RCLONE_CONFIG_DESTINO_TYPE=s3
+export RCLONE_S3_PROVIDER=Other
+export RCLONE_S3_ENDPOINT=https://s3.eu-central-003.backblazeb2.com
+export RCLONE_S3_REGION=eu-central-003
+read -rp 'keyID: ' RCLONE_S3_ACCESS_KEY_ID
+read -rsp 'applicationKey: ' RCLONE_S3_SECRET_ACCESS_KEY; echo
+export RCLONE_S3_ACCESS_KEY_ID RCLONE_S3_SECRET_ACCESS_KEY</pre>
+      <p>
+        Después, la clave. En la penúltima orden, cambia <code>mi-bucket</code>
+        por tu bucket o tu carpeta. Si la dejaste vacía, quítalo con su barra.
+      </p>
+      <pre>
+read -rsp 'Clave: ' clave; echo
+export RCLONE_CONFIG_FUERA_TYPE=crypt
+export RCLONE_CONFIG_FUERA_PASSWORD=$(echo "$clave" | rclone obscure -)
+marca=$(printf 'open-garage:%s' "$clave" | sha256sum | cut -c1-8)
+carpeta=mi-bucket/open-garage-exportaciones/$marca
+export RCLONE_CONFIG_FUERA_REMOTE=destino:$carpeta/</pre>
+      <p>Esta orden dice qué copias hay, de la más vieja a la más nueva:</p>
+      <pre>rclone lsf fuera:copias</pre>
+      <p>
+        Cada nombre empieza por su fecha y su hora en UTC, la de Greenwich:
+        <code>20261230T020000Z-diaria</code> es la diaria del 30 de diciembre de
+        2026, a las 3:00 en España. Para bajarla, con su nombre:
+      </p>
+      <pre>
+rclone copy fuera:copias/20261230T020000Z-diaria abierta
+rclone copy fuera:ficheros abierta/ficheros</pre>
+      <p>
+        En <code>abierta</code> quedan <code>base.db</code>, la base de datos, y
+        <code>lista.json</code>. En <code>abierta/ficheros</code>, los
+        documentos de todas las copias. Si dice <code>bad password?</code> o no
+        encuentra nada, no es la clave con la que se subió.
       </p>
 
       <h2 id="carpeta">Copiar la carpeta entera</h2>
@@ -866,8 +1184,8 @@ docker compose exec api python -m app.cli rebuild-search-index</pre>
       </p>
       <ul>
         <li>
-          <b>Google Drive:</b> que las copias se suban solas, cifradas, y
-          traerlas de vuelta desde la web. Y el estado del servidor.
+          <b>Más destinos para las copias:</b> Google Drive, OneDrive o Dropbox.
+          Y el estado del servidor.
         </li>
         <li>
           <b>Lo que comparten todos los talleres:</b> ordenar las categorías,

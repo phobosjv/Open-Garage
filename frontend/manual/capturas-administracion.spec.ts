@@ -65,7 +65,8 @@ test('las copias de seguridad', async ({ page, admin }) => {
   const list = page.getByRole('listitem')
   await expect(list.filter({ hasText: 'Hecha a mano' }).first()).toBeVisible({ timeout: 60_000 })
   const restore = button(page, 'Restaurar').first()
-  await shoot(page, 'copias', [page.locator('dl'), button(page, 'Hacer una copia ahora'), restore])
+  const status = page.locator('dl').first()
+  await shoot(page, 'copias', [status, button(page, 'Hacer una copia ahora'), restore])
 
   const label = await list.first().getByRole('paragraph').first().textContent()
   await restore.click()
@@ -91,4 +92,62 @@ test('exportar e importar', async ({ page }) => {
   const choose = page.getByText('Elegir el fichero', { exact: true })
   await choose.scrollIntoViewIfNeeded()
   await shoot(page, 'exportar', [button(page, 'Exportar').last(), download, choose])
+})
+
+/** Una Storage Box inventada, como la del manual. */
+const HOST = 'u123456.your-storagebox.de'
+const MADE_UP_KEY =
+  'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEBBQkNERUZHSElKS0xNTk9QUVJTVFVWV1hZWltcXV5f'
+
+test('conectar un destino', async ({ page }) => {
+  await page.goto('/administracion/copias')
+  await button(page, 'Conectar un destino').click()
+  const dialog = page.getByRole('dialog')
+  const field = (name: string) => dialog.getByLabel(name, { exact: true })
+  await dialog.getByRole('radio', { name: 'SFTP' }).check()
+  await field('Servidor').fill(HOST)
+  await field('Puerto').fill('23')
+  await field('Usuario').fill('u123456')
+  await field('Contraseña').fill('una frase inventada')
+  await field('Huella del servidor').fill(`[${HOST}]:23 ${MADE_UP_KEY}`)
+  const kind = dialog.getByRole('group', { name: 'Tipo' })
+  await kind.evaluate((group) => group.scrollIntoView())
+  await shoot(page, 'destino-conectar', [kind, field('Servidor')])
+  await button(dialog, 'Cancelar').click()
+})
+
+/**
+ * Con un destino conectado. La pantalla es la de verdad; lo que dice el servidor del destino, no: sin una
+ * Storage Box de verdad, se cambia en la respuesta. Las copias de allí son las del servidor, sin las
+ * traídas, que no se suben.
+ */
+test('el destino', async ({ page, admin }) => {
+  const { items } = (await (await succeed(admin.get('/api/v1/backups'))).json()) as {
+    items: { id: string }[]
+  }
+  const destination = {
+    connected: true,
+    kind: 'sftp',
+    host: HOST,
+    path: '',
+    folder: 'open-garage-exportaciones',
+    last_upload_at: new Date().toISOString(),
+    last_failure_at: null,
+    last_failure_reason: null,
+    remote_backups: items.map(({ id }) => id).filter((id) => !id.endsWith('-drive')),
+  }
+  await page.route('**/api/v1/backup-status', async (route) => {
+    const status = (await (await route.fetch()).json()) as object
+    await route.fulfill({ json: { ...status, destination } })
+  })
+  await page.goto('/administracion/copias')
+  const heading = page.getByRole('heading', { name: 'Fuera del servidor' })
+  const section = page.locator('section').filter({ has: heading })
+  await expect(button(section, 'Traer al servidor').first()).toBeVisible()
+  await heading.evaluate((title) => title.scrollIntoView())
+  await shoot(page, 'destino', [
+    section.locator('dl'),
+    button(section, 'Subir ahora'),
+    button(section, 'Traer al servidor').first(),
+  ])
 })
