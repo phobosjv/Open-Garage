@@ -68,6 +68,17 @@ Todos los documentos, coches y clientes de prueba son inventados.
 - **Entonces** solo salen los que los cumplen todos.
 - **Y** la categoría incluye sus subcategorías.
 
+### AC-014 — Lo de un coche, por su fecha
+- **Dado** un coche con tres documentos suyos: uno con fecha de hace dos años subido hoy, otro sin
+  fecha subido ayer y otro con fecha de hace un mes subido hace una semana; y dos generales, uno con
+  fecha de hace un año y otro sin fecha subido hace un mes
+- **Cuando** se busca eligiendo ese coche, sin palabras
+- **Entonces** salen el de ayer, el de hace un mes y el de hace dos años, y después los dos generales,
+  primero el subido hace un mes.
+- **Y** con una palabra que está en los cinco títulos, salen como siempre: los tres del coche del
+  subido más reciente al más antiguo, y después los generales.
+- **Y** sin elegir coche, solo con un filtro, también como siempre.
+
 ### AC-011 — Lo que ya había
 - **Dado** documentos con texto y anotaciones guardados antes de la migración 0011
 - **Cuando** se actualiza
@@ -268,6 +279,7 @@ Todos los documentos, coches y clientes de prueba son inventados.
 | `SEA-R008` | AC-007, AC-013, AC-112, AC-113, AC-203 |
 | `SEA-R009` | AC-109, AC-114 |
 | `SEA-R010` | AC-011, AC-012, AC-108, AC-110, AC-111, AC-208 |
+| `SEA-R011` | AC-014 |
 | `API-R003` | AC-205 |
 | `DATA-R002` | AC-207 |
 | `DATA-R010` | AC-012 |

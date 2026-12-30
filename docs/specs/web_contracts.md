@@ -53,13 +53,13 @@ Todas bajo `/api/v1`.
 | Al abrir la web | `GET /sessions/current` |
 | Entrar y salir | `POST /sessions`, `DELETE /sessions/current` |
 | Cambiar la contraseña | `PUT /accounts/me/password` |
-| Inicio y coches | `GET /vehicles` |
+| Inicio y coches | `GET /vehicles`, y en el inicio `GET /expiring-documents` |
 | Buscar | `POST /document-searches`, `POST /vehicle-searches`, `POST /customer-searches`, `GET /vehicles`, `GET /categories` |
-| Ficha de un coche | `GET` y `PATCH /vehicles/{id}`, `DELETE /vehicles/{id}/photo`, `POST /document-searches` con `vehicle_id` y sin palabras |
+| Ficha de un coche | `GET` y `PATCH /vehicles/{id}`, `DELETE /vehicles/{id}/photo`, `POST /document-searches` con `vehicle_id` y sin palabras, `GET /expiring-documents` con `vehicle_id` |
 | Formulario de un coche | `POST /vehicles`, `PATCH /vehicles/{id}`, `GET /vehicle-models`, `POST /vehicle-models`, `GET /vehicle-brands` |
 | Foto | `GET /vehicles/{id}` y `PUT /vehicles/{id}/photo` |
 | Subir | `GET /document-settings`, `GET /categories`, `GET /vehicles`, `GET /vehicles/{id}`, `GET /vehicle-models`, `POST /documents`; y ante un repetido, `GET` y `PATCH /documents/{id}` y `PUT /documents/{id}/vehicles/{id}` |
-| Ficha de un documento | `GET /documents/{id}`, las anotaciones, `GET /categories`, `GET /vehicles/{id}`, `GET /vehicle-models/{id}`, `POST /documents/{id}/retries`, y enlaces a `/file` y `/pdf`. Compartir y la papelera, más abajo |
+| Ficha de un documento | `GET /documents/{id}`, `GET /documents/{id}/expiry-notice` si es del taller y caduca, las anotaciones, `GET /categories`, `GET /vehicles/{id}`, `GET /vehicle-models/{id}`, `POST /documents/{id}/retries`, y enlaces a `/file` y `/pdf`. Compartir y la papelera, más abajo |
 | Visor | `GET /documents/{id}`, `/file` o `/pdf` por partes, `POST /documents/{id}/searches` y las anotaciones |
 | Anotaciones | `GET` y `POST /documents/{id}/annotations`, `PATCH` y `DELETE /documents/{id}/annotations/{id}` |
 | Compartir | `GET /categories` y `GET /vehicle-models/{id}` para enseñar qué se verá, y `PUT` y `DELETE /documents/{id}/sharing` |
@@ -79,8 +79,9 @@ Todas bajo `/api/v1`.
 - La ficha de un documento pendiente vuelve a preguntar cada 5 segundos durante el primer minuto y
   después cada 30, y solo mientras se está viendo.
 - Las listas largas se piden por páginas, con «Ver más»: 24 coches, 24 clientes, 20 modelos o 20
-  documentos. El inicio pide 11 coches. Al buscar, los coches y los clientes empiezan por 3, y «Ver todos» trae hasta 24 más. La
-  ficha de un coche pide 10 documentos. Las anotaciones de un documento, de 100 en 100.
+  documentos. El inicio pide 11 coches, y 5 de los que caducan. Al buscar, los coches y los clientes
+  empiezan por 3, y «Ver todos» trae hasta 24 más. La ficha de un coche pide 10 documentos, y 20 de
+  los que caducan. Las anotaciones de un documento, de 100 en 100.
 - Un modelo se busca según se escribe, tras un cuarto de segundo sin pulsar nada. Son datos comunes, así
   que las palabras pueden ir en la dirección de la petición, que además no se registra (`FND-R005`).
 - Los coches de un cliente se piden dos veces, los activos y los archivados, y se enseñan en una sola
@@ -105,6 +106,9 @@ Todas bajo `/api/v1`.
   cada navegador falla a su manera, y ninguno lo dice.
 - Un número se puede escribir con el punto de los miles. Si no se entiende, la web lo dice antes de
   enviarlo: «2.0» no son 20.
+- Una fecha sin hora va y viene como `AAAA-MM-DD`, y se muestra tal cual: pasarla por la zona del
+  dispositivo la movería un día. Si algo ha caducado lo dice el servidor, que sabe qué día es en el
+  taller (`DOC-R018`).
 
 ## Tipos de la API
 

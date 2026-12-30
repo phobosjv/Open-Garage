@@ -1,7 +1,7 @@
 # Spec — `search`
 
 - **Contextos:** `documents`, `vehicles` y `customers`, cada uno lo suyo (ADR-0020)
-- **Épica:** `E8`
+- **Épicas:** `E8`, y `E19` para el orden por fecha
 - **Estado:** aprobada
 - **ADRs relacionados:** 0002, 0007, 0012, 0014, 0020
 
@@ -86,6 +86,7 @@ El índice se vuelve a crear con una orden en el servidor, no desde la web.
 | `SEA-R008` | Al buscar para un coche salen los suyos, los de su modelo, los del mismo modelo con otro motor y los generales, con los de su marca, en ese orden y con su etiqueta. |
 | `SEA-R009` | Lo que está en la papelera no se encuentra. Un coche archivado sí, detrás de los demás. |
 | `SEA-R010` | El índice siempre coincide con lo guardado, y se puede volver a crear entero. |
+| `SEA-R011` | Al buscar para un coche sin palabras, dentro de cada grupo van del más nuevo al más antiguo: por la fecha del documento o, si no la tiene, por cuándo se subió. |
 
 Aclaraciones:
 
@@ -96,6 +97,10 @@ Aclaraciones:
   navegador, que en un ordenador del taller ve cualquiera.
 - **`SEA-R010`.** Un documento se encuentra por sus datos desde que se sube (`DOC-R004`), y por su
   contenido, según se va preparando.
+- **`SEA-R011`.** Es la lista de la ficha de un coche, y la de «Ver los N documentos». Lo decidió el
+  propietario el 2026-12-30, con las fechas de [`documents`](documents_spec.md) (`DOC-R017`): una
+  factura de 2019 subida hoy va detrás de una de este año. Con palabras, o sin coche, el orden no
+  cambia.
 
 ## Las palabras
 
@@ -139,7 +144,8 @@ Las notas cuentan porque ahí se apunta el bastidor de los coches antiguos (`VEH
 - **De cada documento** se enseñan los tres mejores sitios, con las anotaciones delante.
 - **Al buscar en uno solo** salen todos, por orden de página. Delante, lo que no tiene ninguna; en la misma
   página, primero la anotación.
-- **Con un coche o un modelo elegido**, manda la etiqueta, y dentro de cada una, lo anterior.
+- **Con un coche o un modelo elegido**, manda la etiqueta, y dentro de cada una, lo anterior. Con un
+  coche y sin palabras, lo de `SEA-R011`.
 - **Coches.** Primero los activos, y por alias. **Clientes**, por nombre.
 
 ## Invariantes

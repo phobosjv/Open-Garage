@@ -215,6 +215,35 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Cuando** se desmarca, se añade una marca y se envía
 - **Entonces** su ficha dice esa marca.
 
+### AC-033 — Ponerle fechas
+- **Dado** una foto de una ITV
+- **Cuando** se sube con su fecha y con la de caducidad
+- **Entonces** su ficha dice las dos.
+- **Cuando** se corrige y se quita la de caducidad
+- **Entonces** ya no sale, y la otra sigue.
+
+### AC-034 — Caduca pronto
+- **Dado** un documento caducado, otro que caduca dentro de 10 días y otro dentro de 60, cada uno con
+  un coche
+- **Cuando** se abre el inicio
+- **Entonces** «Caduca pronto» enseña los dos primeros, en ese orden, con sus coches, «Caducó el…» y
+  «Caduca el…».
+- **Y** un toque lleva a su ficha.
+- **Y** si no hay nada que caduque, el bloque no sale.
+
+### AC-035 — Avisos en el coche y en el documento
+- **Dado** un coche con una ITV caducada
+- **Cuando** se abren su ficha y la de la ITV
+- **Entonces** las dos avisan.
+- **Cuando** se sube una ITV nueva para ese coche, de la misma categoría, que caduca dentro de un año
+- **Entonces** no avisan el coche, la ITV vieja ni el inicio, y la vieja sigue enseñando su fecha.
+
+### AC-036 — La fecha en las filas
+- **Dado** un coche con documentos de distintas fechas, y uno sin fecha
+- **Cuando** se abre su ficha
+- **Entonces** cada uno enseña su fecha, si la tiene, y van del más nuevo al más antiguo. El que no la
+  tiene, por cuándo se subió.
+
 ## Casos límite
 
 ### AC-101 — Listas largas
@@ -371,6 +400,22 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Cuando** se intenta corregir
 - **Entonces** se dice que ya no está, y no se pierde lo escrito.
 - **Y** si era una anotación, lo escrito se puede guardar como una nueva.
+
+### AC-129 — Caduca antes que su fecha
+- **Dado** un documento, al subirlo o al corregirlo
+- **Cuando** se pone una caducidad anterior a su fecha
+- **Entonces** el formulario lo dice junto a «Caduca el», y no se envía.
+
+### AC-130 — El día no se mueve
+- **Dado** un dispositivo con la hora de Nueva York, y un documento que caduca el 3 de marzo de 2027
+- **Cuando** se mira su ficha
+- **Entonces** dice el 3 de marzo, no el 2.
+
+### AC-131 — Fechas de lo que comparte otro
+- **Dado** un documento caducado que comparte otro taller
+- **Cuando** se mira su ficha
+- **Entonces** enseña sus fechas, pero no avisa.
+- **Y** al compartir uno con fechas, la pregunta dice que también se verán.
 
 ## Casos de error
 
@@ -569,11 +614,15 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 | `DOC-R012` | AC-025, AC-026, AC-106, AC-118, AC-124 |
 | `DOC-R013` | AC-030 |
 | `DOC-R016` | AC-024 |
+| `DOC-R017` | AC-033, AC-129, AC-130 |
+| `DOC-R018` | AC-034, AC-035, AC-131 |
+| `DOC-R019` | AC-035 |
 | `IDN-R005` | AC-002 |
 | `ING-R009` | AC-108 |
 | `SEA-R004` | AC-013 |
 | `SEA-R006` | AC-116, AC-301 |
 | `SEA-R008` | AC-011 |
+| `SEA-R011` | AC-036 |
 | `SEC-R010` | AC-016, AC-305, AC-306 |
 | `VEH-R008` | AC-007, AC-030 |
 | `VEH-R009` y `VEH-R010` | AC-008, AC-009, AC-114, AC-207 |

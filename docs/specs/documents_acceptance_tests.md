@@ -116,6 +116,36 @@ prueba en [`taxonomy_acceptance_tests.md`](taxonomy_acceptance_tests.md) y
 - **Y** al corregirlo como general sin quitarla responde 422 en `body.is_general`, y quitándola queda
   general.
 
+### AC-019 — Las fechas de un documento
+- **Dado** una cuenta de cualquier rol
+- **Cuando** sube un documento con su fecha y con la de caducidad
+- **Entonces** al consultarlo se reciben las dos, como `AAAA-MM-DD`.
+- **Cuando** se corrige solo la de caducidad, y después se vacía con `null`
+- **Entonces** cambia y se vacía, y la otra sigue igual.
+- **Y** uno subido sin fechas las tiene a `null`.
+
+### AC-020 — Lo que caduca pronto
+- **Dado** un día fijo, y documentos del taller que caducaron ayer, caducan hoy, dentro de 30 días y
+  dentro de 31, y otro sin caducidad, cada uno con un coche
+- **Cuando** se pide la lista de lo que caduca
+- **Entonces** salen los tres primeros, en ese orden: el primero con `notice` `expired`, y los otros
+  dos con `soon`.
+- **Y** cada uno lleva su coche, con su alias.
+- **Y** el aviso de cada documento dice lo mismo, y es `null` en los otros dos.
+- **Y** la lista va por páginas, como las demás.
+
+### AC-021 — El nuevo tapa al viejo
+- **Dado** un coche con un documento caducado en una categoría
+- **Cuando** se sube otro de la misma categoría, para ese coche, que caduca dentro de un año
+- **Entonces** el viejo deja de salir en la lista, y su aviso es `null`.
+- **Y** si el nuevo va a la papelera, el viejo vuelve a avisar.
+- **Y** uno nuevo de otra categoría, aunque sea una subcategoría suya, no lo tapa.
+
+### AC-022 — Lo que caduca en un coche
+- **Dado** dos coches del taller con documentos que caducan
+- **Cuando** se pide la lista con el `vehicle_id` de uno
+- **Entonces** salen solo los de ese coche.
+
 ## Casos límite
 
 ### AC-101 — Mismo fichero en el taller
@@ -234,6 +264,43 @@ prueba en [`taxonomy_acceptance_tests.md`](taxonomy_acceptance_tests.md) y
 - **Cuando** se corrige con `is_general` falso, sin marcas ni modelos
 - **Entonces** responde 200, y no es general ni tiene vínculos.
 
+### AC-122 — Un documento de varios coches
+- **Dado** un documento caducado, vinculado a dos coches
+- **Cuando** se sube uno nuevo de la misma categoría, solo para el primero
+- **Entonces** el viejo sigue avisando.
+- **Cuando** el segundo también tiene uno nuevo
+- **Entonces** deja de avisar.
+
+### AC-123 — Sin coches, o con los coches archivados
+- **Dado** un documento caducado sin coches, y otro cuyo único coche está archivado
+- **Cuando** se pide la lista de lo que caduca
+- **Entonces** sale el primero, y el segundo no.
+- **Y** al recuperar el coche, el segundo vuelve a salir.
+- **Y** con el `vehicle_id` del coche archivado, la colección va vacía.
+
+### AC-124 — Quitar la caducidad o enviarlo a la papelera
+- **Dado** dos documentos caducados
+- **Cuando** a uno se le quita la caducidad y el otro va a la papelera
+- **Entonces** ninguno sale en la lista.
+- **Y** al recuperar el segundo, vuelve a salir.
+
+### AC-125 — El día de hoy
+- **Dado** `TZ=Europe/Madrid` y un documento que caduca el 3 de marzo
+- **Cuando** se pide la lista el 3 de marzo a las 23:30 en UTC, que en Madrid ya es día 4
+- **Entonces** sale con `notice` `expired`.
+- **Y** a las 22:30 en UTC, aún día 3 en Madrid, sale con `soon`.
+
+### AC-126 — Uno compartido por otro taller
+- **Dado** un documento caducado que comparte otro taller, y que este ha vinculado a un coche suyo
+- **Cuando** lo consulta
+- **Entonces** ve sus fechas, pero su aviso es `null` y no sale en su lista.
+- **Y** el taller que lo comparte sí recibe el aviso.
+
+### AC-127 — Las fechas de los documentos que ya había
+- **Dado**, antes de la migración, documentos de varios talleres
+- **Cuando** se migra
+- **Entonces** todos tienen las dos fechas vacías, y lo demás no cambia.
+
 ## Casos de error
 
 ### AC-201 — Rol insuficiente
@@ -337,6 +404,24 @@ prueba en [`taxonomy_acceptance_tests.md`](taxonomy_acceptance_tests.md) y
 - **Entonces** responde 422 en `body.is_general`, no cambia nada y no queda ningún fichero en el
   disco.
 
+### AC-220 — Fechas no válidas
+- **Cuando** se sube o se corrige un documento con una fecha que no existe, como el 30 de febrero, con
+  hora, o fuera de 1900 a 2100
+- **Entonces** responde 422 en ese campo y no cambia nada.
+- **Cuando** la caducidad es anterior a la fecha, al subirlo o al corregirlo
+- **Entonces** responde 422 en `body.expires_on`, o en `body.issued_on` si al corregir solo se envía
+  esa.
+- **Y** al subirlo no queda ningún fichero en el disco.
+
+### AC-221 — Aislamiento de los avisos
+- **Dado** dos talleres con documentos que caducan, de la misma categoría y con coches
+- **Cuando** uno pide su lista, también con el `vehicle_id` de un coche del otro, y el aviso de un
+  documento privado del otro
+- **Entonces** solo ve lo suyo: con el coche del otro la colección va vacía, y el aviso responde 404.
+- **Y** un documento del otro taller no tapa los suyos, aunque lo comparta, sea de la misma categoría,
+  caduque más tarde y esté vinculado a su coche.
+- **Y** tampoco alcanza nada del otro el `admin` desde el suyo.
+
 ## Degradación
 
 ### AC-218 — La cuenta no revela lo ajeno
@@ -359,9 +444,9 @@ prueba en [`taxonomy_acceptance_tests.md`](taxonomy_acceptance_tests.md) y
 
 | Criterios | Dónde |
 |---|---|
-| Validaciones, estados y permisos sobre un documento | `backend/tests/unit/`, sin base de datos (`TEST-R003`) |
+| Validaciones, estados, permisos y avisos de un documento | `backend/tests/unit/`, sin base de datos (`TEST-R003`) |
 | AC-001 a AC-302, salvo AC-117 | `backend/tests/integration/`, con SQLite y disco reales |
-| AC-202, AC-203 y AC-205 | Además, prueba de aislamiento de los repositorios con dos talleres (`TEST-R010`) |
+| AC-202, AC-203, AC-205 y AC-221 | Además, prueba de aislamiento de los repositorios con dos talleres (`TEST-R010`) |
 | AC-117 | `scripts/`, con la aplicación completa en Docker |
 
 ## Trazabilidad
@@ -384,8 +469,11 @@ prueba en [`taxonomy_acceptance_tests.md`](taxonomy_acceptance_tests.md) y
 | `DOC-R014` | AC-003, AC-111, AC-112, AC-206 |
 | `DOC-R015` | AC-012 a AC-014, AC-212, AC-213 |
 | `DOC-R016` | AC-113 |
-| `WKS-R001` a `WKS-R006` | AC-008, AC-009, AC-103, AC-119, AC-202 a AC-205, AC-218 |
-| `API-R003` y `API-R004` | AC-107 a AC-109, AC-119, AC-207 |
+| `DOC-R017` | AC-019, AC-127, AC-220 |
+| `DOC-R018` | AC-020, AC-022, AC-123, AC-125, AC-126, AC-221 |
+| `DOC-R019` | AC-021, AC-122, AC-123, AC-124, AC-221 |
+| `WKS-R001` a `WKS-R006` | AC-008, AC-009, AC-103, AC-119, AC-126, AC-202 a AC-205, AC-218, AC-221 |
+| `API-R003` y `API-R004` | AC-020, AC-107 a AC-109, AC-119, AC-207, AC-220 |
 | `API-R005` y `SEC-R009` | AC-111, AC-206, AC-208 |
 | `SEC-R005` | AC-209 |
 | `SEC-R008` | AC-114 |

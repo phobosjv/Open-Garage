@@ -89,6 +89,9 @@ la colección va vacía.
 | `matches[].fragments` | Un trozo del texto, de unos 200 caracteres, partido para poder resaltar las palabras. Texto sin formato: nunca lleva HTML |
 | `inside_total` | Cuántos documentos saldrían con `in_text`. Solo si se buscan palabras sin `in_text` y no hay ninguno. Si no, `null` |
 
+Con `vehicle_id` y sin `text`, dentro de cada `fit` van por `issued_on` o, sin ella, por `created_at`,
+del más reciente al más antiguo (`SEA-R011`). El orden de lo demás no cambia.
+
 | Código | `error.code` | Cuándo | `details` |
 |---|---|---|---|
 | 422 | `validation_error` | Un dato no es válido | `fields`: el campo |

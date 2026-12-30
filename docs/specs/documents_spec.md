@@ -1,7 +1,7 @@
 # Spec — `documents`
 
 - **Contexto:** `documents`
-- **Épica:** `E5`
+- **Épicas:** `E5`, y `E19` para las fechas
 - **Estado:** aprobada
 - **ADRs relacionados:** 0003, 0010, 0012, 0014, 0018
 
@@ -18,6 +18,7 @@ Cada taller decide qué documentos comparte con los demás.
 - Compartirlo con los demás talleres y dejar de compartirlo.
 - Enviarlo a la papelera, recuperarlo y eliminarlo para siempre.
 - Escribir anotaciones sobre él.
+- Ponerle su fecha y la de cuando caduca, y avisar de lo que caduca (E19).
 - Ajustar el tamaño máximo de un documento, solo el `admin`.
 - Lo que quedó pendiente en otros módulos: qué pasa con los documentos al borrar una categoría
   o un modelo, y al eliminar un coche.
@@ -35,6 +36,10 @@ Cada taller decide qué documentos comparte con los demás.
 - Guardarse una copia propia de lo que comparte otro taller.
 - Vaciar la papelera de una vez, y un límite de espacio por taller.
 - Lo que la aplicación descargue de internet (`DOC-R007`): es de `sources`.
+- Leer las fechas del propio documento: se escriben a mano.
+- Avisar de lo que caduca fuera de la aplicación: por correo o en el móvil.
+- Filtrar por fechas, y ordenar por ellas fuera de la ficha de un coche (`SEA-R011`).
+- Las revisiones que tocan por kilómetros. Serán del libro de mantenimiento.
 
 ## Entidades y ciclo de vida
 
@@ -61,6 +66,7 @@ Todo documento empieza siendo privado. Lo que sale de la papelera también es pr
 | Enviar a la papelera los de su taller, y recuperarlos | Sí | Sí | Sí |
 | Vincular a los coches de su taller un documento propio o compartido | Sí | Sí | Sí |
 | Escribir anotaciones, y modificar y borrar las suyas | Sí | Sí | Sí |
+| Ver los avisos de lo que caduca en su taller | Sí | Sí | Sí |
 | Borrar las anotaciones de otra persona de su taller | No | Sí | Sí |
 | Compartir un documento de su taller, y dejar de compartirlo | No | Sí | Sí |
 | Eliminar para siempre un documento de su papelera | No | Sí | Sí |
@@ -93,6 +99,9 @@ Las nueve primeras ya existían. Las demás se deciden aquí.
 | `DOC-R014` | Se admiten PDF, fotos (JPG, PNG y WebP), texto (TXT), Word (`.docx`) y Excel (`.xlsx`), sin macros. |
 | `DOC-R015` | Una anotación es un texto con página opcional. La modifica quien la escribió. La borran esa persona y el responsable del taller. |
 | `DOC-R016` | Una foto compartida llega a los demás talleres sin la ubicación ni los demás datos que le añade el móvil. |
+| `DOC-R017` | Un documento puede llevar dos fechas, las dos opcionales: la suya («Fecha») y la de cuando caduca o toca la siguiente («Caduca»). La segunda no es anterior a la primera. |
+| `DOC-R018` | Se avisa de lo que caduca en los próximos 30 días y de lo que ya ha caducado. Solo a su taller y dentro de la aplicación: en el inicio, en la ficha del coche y en la del documento. |
+| `DOC-R019` | Un aviso termina al quitar «Caduca», al enviar el documento a la papelera, o cuando cada uno de sus coches tiene otro documento del taller, de la misma categoría, que caduca más tarde. |
 
 Aclaraciones:
 
@@ -121,8 +130,25 @@ Aclaraciones:
 - **`DOC-R016`.** Un móvil guarda en cada foto el lugar exacto donde se hizo, que suele ser el
   taller o la casa de alguien. El taller que la subió conserva la original. No se limpian los
   datos internos de los demás formatos, como el autor de un PDF.
+- **`DOC-R017`.** Lo pidió el propietario el 2026-12-26, para las facturas, la ITV y las revisiones.
+  «Fecha» es la del propio documento: cuándo se hizo la factura o se pasó la ITV. «Caduca» es cuándo
+  vence, o cuándo toca la siguiente revisión. Valen en cualquier documento, sin cambiar las
+  categorías, y se escriben a mano.
+- **`DOC-R018`.** «Hoy» es el día en la zona del servidor (`TZ`). Lo que caduca hoy aún vale, y avisa
+  como lo que caduca pronto. Los 30 días no se ajustan. Nada sale de la aplicación: ni correos ni
+  avisos en el móvil, que necesitarían internet. De lo que comparte otro taller no se avisa aunque
+  tenga fechas: no es de quien mira.
+- **`DOC-R019`.** Es lo que pasa al renovar: la ITV nueva tapa la vieja sin hacer nada más. Solo
+  cuentan los documentos del propio taller que no están en la papelera, y la categoría exacta, sin
+  sus subcategorías. Por eso cada papel que caduca va en su propia categoría: si la ITV y las
+  revisiones compartieran una, la revisión nueva taparía la ITV. El `admin` crea las que hagan falta,
+  como «ITV» dentro de «Mantenimiento y revisiones» (`TAX-R003`). La aplicación no las trae.
+- **`DOC-R018` y `DOC-R019`, los coches.** Solo cuentan los activos. Un documento cuyos coches están
+  todos archivados no avisa, y vuelve a avisar si se recupera alguno. Uno sin coches no se tapa nunca:
+  avisa hasta que se le quita «Caduca».
 
-El propietario decidió `DOC-R010` a `DOC-R016` el 2026-12-23.
+El propietario decidió `DOC-R010` a `DOC-R016` el 2026-12-23, y `DOC-R017` a `DOC-R019` el
+2026-12-30.
 
 ## Borrar una categoría o un modelo con documentos
 
@@ -167,6 +193,7 @@ El propietario decidió `DOC-R010` a `DOC-R016` el 2026-12-23.
   compartidos con el mismo.
 - Un documento solo se vincula a coches del taller que lo vincula.
 - Un documento general no tiene marcas ni modelos.
+- «Caduca» nunca es anterior a «Fecha».
 
 ## Validaciones
 
@@ -187,6 +214,8 @@ diga otra cosa.
 | Marcas | No | Hasta 20, y todas tienen algún modelo. Ninguna si es general |
 | Modelos | No | Hasta 50, y todos existen. Ninguno si es general |
 | Coches | No | Hasta 50 por taller. Todos existen y son del taller |
+| Fecha | No | Un día, sin hora, entre 1900 y 2100 |
+| Caduca | No | Igual, y no anterior a la fecha |
 
 El **tipo** dice qué es el documento y la **categoría**, de qué trata: una factura de frenos es de
 tipo «Factura» y va en «Frenos».
@@ -230,6 +259,8 @@ Cambiarlo no afecta a lo que ya está guardado.
 | `validation_error` | Al subirlo, no se dice para qué coches sirve | «Elige para qué coches sirve: todos, unas marcas, unos modelos o unos coches» |
 | `validation_error` | Uno general lleva marcas o modelos | «Un documento general ya sirve para todos los coches. Quita las marcas y los modelos» |
 | `validation_error` | Un coche elegido al subirlo no existe o es de otro taller | «El coche elegido no existe» |
+| `validation_error` | Una fecha que no existe, o fuera de 1900 a 2100 | «Escribe una fecha entre 1900 y 2100» |
+| `validation_error` | Caduca antes de su fecha | «Caduca antes de la fecha del documento. Revisa las dos» |
 
 ## Espacio en disco
 
@@ -242,8 +273,8 @@ menos de 2 GB libres. Llenar el disco pararía también lo demás.
   registros, en `audit_log` ni en los mensajes de error (`DATA-R002`).
 - En el disco, el nombre del fichero no contiene nada de lo que escribió la persona.
 - De un documento compartido, los demás talleres ven el título, la descripción, el tipo, la
-  categoría, si es general, las marcas y los modelos. **No** ven qué taller lo comparte, el nombre
-  original del fichero ni a qué coches está vinculado.
+  categoría, las fechas, si es general, las marcas y los modelos. **No** ven qué taller lo
+  comparte, el nombre original del fichero ni a qué coches está vinculado.
 - Un documento compartido no debe contener datos de clientes (`DATA-R013`). La aplicación no puede
   comprobarlo: por eso lo comparte solo el responsable y se puede retirar.
 - Las copias de seguridad anteriores conservan lo que se elimine después, hasta que se renuevan.
@@ -257,6 +288,8 @@ menos de 2 GB libres. Llenar el disco pararía también lo demás.
   [`jobs`](jobs_spec.md).
 - Lo que ocurre al borrar un modelo, una categoría o un coche no va por eventos: quien borra
   necesita saber si hay documentos, y un evento no responde.
+- Los avisos (E19) necesitan de E4 qué coches del taller están activos y su alias, y el día de hoy
+  en la zona de `TZ`, que ya lee `config.py`.
 
 ## Pendiente para otros módulos
 

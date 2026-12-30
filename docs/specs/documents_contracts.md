@@ -24,6 +24,7 @@ Se suman a los de `cimientos_contracts.md`.
 | `GET /api/v1/documents` | Cualquier sesión |
 | `POST /api/v1/documents` | Cualquier sesión |
 | `GET /api/v1/documents/{document_id}` | Cualquier sesión, si lo ve |
+| `GET /api/v1/documents/{document_id}/expiry-notice` | Cualquier sesión, si lo ve |
 | `PATCH /api/v1/documents/{document_id}` | Su taller. Si está compartido, también el `admin` |
 | `DELETE /api/v1/documents/{document_id}` | `owner` y `admin` de su taller |
 | `GET /api/v1/documents/{document_id}/file` | Cualquier sesión, si lo ve |
@@ -39,6 +40,7 @@ Se suman a los de `cimientos_contracts.md`.
 | `DELETE /api/v1/documents/{document_id}/annotations/{annotation_id}` | Quien la escribió, y `owner` y `admin` de su taller |
 | `POST /api/v1/documents/{document_id}/searches` | Cualquier sesión, si lo ve. En [`search`](search_contracts.md) |
 | `GET /api/v1/category-document-counts` | Cualquier sesión |
+| `GET /api/v1/expiring-documents` | Cualquier sesión, solo su taller |
 | `GET /api/v1/document-settings` | Cualquier sesión |
 | `PATCH /api/v1/document-settings` | `admin` |
 
@@ -57,6 +59,8 @@ Se suman a los de `cimientos_contracts.md`.
   "kind": "manual",
   "category_id": "c1f6d0b2-7a54-4f1e-9a37-5b8e2d90c413",
   "description": null,
+  "issued_on": null,
+  "expires_on": null,
   "is_general": false,
   "brands": [],
   "model_ids": ["7e2f4a90-1c3b-4d58-9e06-b2a7c5d81f34"],
@@ -76,6 +80,8 @@ Se suman a los de `cimientos_contracts.md`.
 |---|---|
 | `kind` | `manual`, `diagram` (esquema), `parts` (despiece), `guide` (guía), `datasheet` (ficha técnica), `bulletin` (boletín), `invoice` (factura), `photo` (foto) u `other` (otro). Al buscar cuenta el nombre en español |
 | `is_general` | Si sale en todos los coches (`DOC-R002`) |
+| `issued_on` | La fecha del documento, `AAAA-MM-DD`, o `null` (`DOC-R017`) |
+| `expires_on` | Cuándo caduca o toca la siguiente, `AAAA-MM-DD`, o `null` |
 | `brands` | Las marcas, como salen en `GET /api/v1/vehicle-brands`, por orden alfabético |
 | `vehicle_ids` | Solo los coches de quien pregunta, también si el documento es de otro taller |
 | `file.format` | `pdf`, `jpg`, `png`, `webp`, `txt`, `docx` o `xlsx` |
@@ -110,6 +116,7 @@ Subir un documento. No recibe JSON, sino `multipart/form-data`.
 | `file` | Sí | Uno solo |
 | `title`, `kind`, `category_id` | Sí | |
 | `description` | No | |
+| `issued_on`, `expires_on` | No | `AAAA-MM-DD`, sin hora (`DOC-R017`) |
 | `is_general` | No | `true` o `false`. Si no se envía, `false` |
 | `brands`, `model_ids`, `vehicle_ids` | No | Se repite el campo para enviar varios. Una marca vale escrita de cualquier forma que se compare igual (`VEH-R006`) |
 
@@ -127,6 +134,7 @@ Hay que enviar `is_general=true`, o alguna marca, modelo o coche (`DOC-R002`).
 | 422 | `validation_error` | El formato no se admite, lleva macros o está vacío | `fields`: `body.file` |
 | 422 | `validation_error` | La categoría, una marca, un modelo o un coche no existe | `fields`: el campo |
 | 422 | `validation_error` | No dice para qué coches sirve, o es general y lleva marcas o modelos | `fields`: `body.is_general` |
+| 422 | `validation_error` | `expires_on` es anterior a `issued_on` | `fields`: `body.expires_on` |
 | 507 | `storage_full` | No queda espacio | |
 
 - **Orden de las comprobaciones.** La sesión, el tamaño anunciado y el espacio se comprueban
@@ -144,16 +152,30 @@ Hay que enviar `is_general=true`, o alguna marca, modelo o coche (`DOC-R002`).
 
 **200**: el documento. **404** `not_found` si no lo ve.
 
+### `GET /api/v1/documents/{document_id}/expiry-notice`
+
+Si el documento avisa de que caduca (`DOC-R018`, `DOC-R019`). **200**:
+
+```json
+{ "notice": "expired" }
+```
+
+`notice` es `expired` si ya ha caducado, `soon` si caduca en los próximos 30 días, o `null`. También
+es `null` en uno de otro taller, en la papelera, tapado por otro o con todos sus coches archivados.
+**404** `not_found` si no lo ve.
+
 ### `PATCH /api/v1/documents/{document_id}`
 
 ```json
 { "title": "Frenos: manual de taller", "description": null, "model_ids": [] }
 ```
 
-Admite `title`, `kind`, `category_id`, `description`, `is_general`, `brands`, `model_ids` e
-`is_trashed`. Uno omitido no cambia. `brands` y `model_ids` sustituyen a la lista entera. `null` solo
-vacía `description`. Puede quedarse sin nada: lo impide la web, no la API (ver
-[`documents_spec.md`](documents_spec.md#para-qué-coches-sirve)).
+Admite `title`, `kind`, `category_id`, `description`, `issued_on`, `expires_on`, `is_general`,
+`brands`, `model_ids` e `is_trashed`. Uno omitido no cambia. `brands` y `model_ids` sustituyen a la
+lista entera. `null` vacía `description`, `issued_on` y `expires_on`, y nada más. Puede quedarse sin
+decir para qué coches sirve: lo impide la web, no la API (ver
+[`documents_spec.md`](documents_spec.md#para-qué-coches-sirve)). Si llega solo una de las dos
+fechas, se compara con la otra que ya tenía.
 
 Con `"is_trashed": true` va a la papelera, y con `false` se recupera.
 
@@ -167,6 +189,7 @@ Con `"is_trashed": true` va a la papelera, y con `false` se recupera.
 | 422 | `validation_error` | No se indica ningún cambio | `fields`: `body` |
 | 422 | `validation_error` | Un dato no es válido, o la categoría, una marca o un modelo no existe | `fields`: el campo |
 | 422 | `validation_error` | Queda general y con marcas o modelos | `fields`: `body.is_general` |
+| 422 | `validation_error` | `expires_on` queda anterior a `issued_on` | `fields`: `body.expires_on`, o `body.issued_on` si solo se envía esa |
 
 ### `DELETE /api/v1/documents/{document_id}`
 
@@ -278,6 +301,35 @@ identificador de categoría:
 - Aplica el filtro de `WKS-R006`: los documentos privados de otro taller no suman, ni se nota que
   existen.
 
+### `GET /api/v1/expiring-documents`
+
+Lo que avisa en el taller de quien pregunta (`DOC-R018`): del que caduca antes al que caduca después,
+y el mismo día, del que se subió antes al que se subió después. **200**, colección de avisos:
+
+```json
+{
+  "document": { "id": "0d9c2b1e-5f3a-4b77-8c21-6a4e9f10d352", "...": "..." },
+  "notice": "expired",
+  "vehicles": [{ "id": "e47a90b3-52cd-4e18-9f06-1d7b83c5a2f4", "alias": "Ibiza de Luis" }]
+}
+```
+
+| Campo | Contenido |
+|---|---|
+| `document` | El documento |
+| `notice` | `expired` si ya ha caducado, o `soon` si caduca en los próximos 30 días |
+| `vehicles` | Sus coches activos, por alias. Vacío si no tiene ninguno |
+
+| Parámetro | Efecto |
+|---|---|
+| `vehicle_id` | Solo los vinculados a ese coche del taller |
+
+- Solo documentos del taller. Tampoco los que comparte otro, aunque el taller los haya vinculado a sus
+  coches.
+- Sin los de la papelera, los tapados por otro ni los que solo tienen coches archivados (`DOC-R019`).
+- Con un coche que no existe, es de otro taller o está archivado, la colección va vacía.
+- «Hoy» es el día del reloj de la aplicación en la zona de `TZ`.
+
 ### `GET` y `PATCH /api/v1/document-settings`
 
 ```json
@@ -306,6 +358,13 @@ class DocumentRepository(Protocol):
     def delete(self, workshop_id: str, document_id: str) -> StoredFile | None: ...
     def link_vehicle(self, workshop_id: str, document_id: str, vehicle_id: str) -> None: ...
     def unlink_vehicle(self, workshop_id: str, document_id: str, vehicle_id: str) -> None: ...
+    def list_expiring(
+        self, workshop_id: str, until: date, active_cars: Collection[str], page: Page,
+        vehicle_id: str | None = None,
+    ) -> PagedResult[Document]: ...  # E19
+    def is_covered(
+        self, workshop_id: str, document: Document, active_cars: Collection[str]
+    ) -> bool: ...  # E19
 
 
 class AnnotationRepository(Protocol):
@@ -355,6 +414,12 @@ class VehicleBrands(Protocol):
     def find(self, names: Collection[str]) -> Mapping[str, tuple[str, str]]: ...
 
 
+class ActiveCars(Protocol):
+    """Los coches de un taller que no estan archivados, vistos desde fuera de `vehicles` (E19)."""
+
+    def aliases(self, workshop_id: str) -> Mapping[str, str]: ...  # Por identificador
+
+
 class DocumentsStore(Protocol):
     """Todo dentro de una misma transaccion (DATA-R009)."""
 
@@ -365,6 +430,7 @@ class DocumentsStore(Protocol):
     category_names: CategoryNames
     vehicle_names: VehicleNames
     brands: VehicleBrands
+    cars: ActiveCars  # E19
     branch: CategoryBranch
     authors: AuthorNames
     audit: AuditLog
@@ -384,15 +450,18 @@ DocumentsTransaction = Callable[[], AbstractContextManager[DocumentsStore]]
 | `add` y `update` | `ConflictError` si el fichero está repetido. Lo decide un índice único, aunque se haya comprobado antes |
 | `add`, `update` y `link_vehicle` | Un error propio si la categoría, el modelo o el coche no existe. Lo decide la clave ajena |
 | `DocumentRepository.delete` | Devuelve el fichero solo si ya no lo usa ningún documento |
+| `list_expiring` | Los del taller, fuera de la papelera, con `expires_on` hasta `until`, sin tapar, y sin coches o con alguno de `active_cars` (`DOC-R019`). En el orden de la ruta |
+| `is_covered` | Si otro documento del taller lo tapa, o si tiene coches y ninguno está en `active_cars` |
 | `DocumentsTransaction` | Hay dos: una para escribir y otra solo para leer |
 | `identify` | Mira el contenido, y el nombre solo en un `.txt`. `ValidationError` si el formato no se admite, lleva macros o está vacío |
 | `save` | Al volver, el fichero está escrito en el disco aunque se vaya la luz. Si falla, no deja nada a medias. En un texto anota su codificación: Unicode (UTF-8 o UTF-16) o la antigua de Windows |
 | `without_metadata` | Solo para fotos. Copia lo que hace falta para verla igual (imagen, giro y color) sin volver a comprimirla, y deja fuera todo lo demás, también lo que el móvil pega detrás, como un vídeo. Con una foto dañada no falla |
 | `DocumentFiles.delete` | No falla si el fichero ya no estaba |
+| `ActiveCars.aliases` | Los coches del taller que no están archivados, con su alias. Devuelve textos, no un `VehicleUnit` (`ARCH-R002`) |
 | `VehicleBrands.find` | De cada nombre que exista, la marca como sale en la lista y su forma de compararla (`VEH-R006`). Los que no existen no salen. Devuelve textos, no un `Brand`, porque el adaptador es de `vehicles` (`ARCH-R002`) |
 
 `CategoryBranch` lo cumple un adaptador de `taxonomy`; `AuthorNames`, uno de `identity`, y
-`VehicleBrands`, uno de `vehicles`.
+`VehicleBrands` y `ActiveCars`, dos de `vehicles`.
 `container.py` los une (`ARCH-R002`, `ARCH-R005`). `EventPublisher` es de `shared/events.py`: quien
 atiende un evento escribe en esa misma transacción (`ARCH-R010`).
 
@@ -428,6 +497,8 @@ Dos documentos con el mismo contenido acaban usando un solo fichero (`DOC-R008`)
 | | `kind` | TEXT | No | |
 | | `category_id` | TEXT | No | Clave ajena a `category`. Índice |
 | | `description` | TEXT | Sí | |
+| | `issued_on` | DATE | Sí | `DOC-R017` |
+| | `expires_on` | DATE | Sí | No anterior a `issued_on`: lo comprueba la base de datos. Índice junto con `workshop_id` |
 | | `is_shared`, `is_trashed` | BOOLEAN | No | No pueden ser ciertos los dos |
 | | `is_general` | BOOLEAN | No | Sale en todos los coches (`DOC-R002`) |
 | | `created_at` | DATETIME | No | UTC |
@@ -453,6 +524,7 @@ Dos documentos con el mismo contenido acaban usando un solo fichero (`DOC-R008`)
   queda sin modelos, sus filas siguen.
 - La migración que añade `is_general` lo pone cierto en los documentos sin modelo ni coche de su
   taller.
+- La migración que añade `issued_on` y `expires_on` los deja vacíos en todos los documentos.
 - Sin fila en `document_settings`, el máximo es `MAX_UPLOAD_MB`.
 - Se reparte por `sha256` y no por fecha, como decía ADR-0003: basta para que ninguna carpeta
   acumule miles de ficheros.

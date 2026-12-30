@@ -1,7 +1,7 @@
 # Spec — `web`
 
 - **Contexto:** ninguno. Es la parte del navegador, `frontend/`, y usa la API de todos.
-- **Épicas:** `E8` y `E9`
+- **Épicas:** `E8` y `E9`, y `E19` para las fechas
 - **Estado:** aprobada, con sus dos entregas
 - **ADRs relacionados:** 0009, 0012, 0014, 0015, 0021, 0022, 0023
 
@@ -31,6 +31,12 @@ Son tres entregas. Lo decidió el propietario el 2026-12-24.
 - Enviar a la papelera, recuperar y eliminar para siempre.
 - Los clientes: verlos, añadirlos, corregirlos, borrarlos y decir de quién es cada coche.
 - Eliminar para siempre un coche archivado.
+
+**Las fechas (E19).** Lo pidió el propietario el 2026-12-26, y lo decidió el 2026-12-30:
+
+- Ponerle a un documento su fecha y cuándo caduca, al subirlo y al corregirlo.
+- Ver la fecha en cada fila, y los documentos de un coche ordenados por ella.
+- Avisar de lo que caduca: en el inicio, en la ficha del coche y en la del documento.
 
 ## Fuera de alcance
 
@@ -95,6 +101,10 @@ que la pantalla de inicio y los colores.
 - **Tus coches**, con su foto, su alias y su modelo. Salen los 11 primeros por alias, y a continuación
   «Añadir coche». «Todos» lleva a la lista completa.
 - Un coche sin foto muestra «Poner foto» en su lugar, que lleva directamente a ponerla.
+- **Caduca pronto**, entre «Explorar por categorías» y «Tus coches», solo si hay algo: lo que ya ha
+  caducado y lo que caduca en los próximos 30 días (`DOC-R018`), del que caduca antes al que caduca
+  después. De cada uno, su título, sus coches y «Caducó el 3 de marzo de 2027» o «Caduca el 3 de
+  marzo de 2027». Salen 5, con «Ver más». Un toque lleva a su ficha.
 - Abajo, siempre a mano, «Subir documento».
 - En el menú: tus coches, tus clientes, explorar, la papelera, el manual de uso, cambiar la contraseña y
   salir, con el nombre de la cuenta. Quien lleva el taller o la instalación ve además lo suyo
@@ -114,9 +124,9 @@ que la pantalla de inicio y los colores.
   lo dice. En un ordenador, los coches y los clientes van a la izquierda de los documentos.
 - **Con un coche elegido** solo salen documentos, con los títulos de `SEA-R008`: «De este coche», «De
   su modelo», «Mismo modelo, otro motor» y «General».
-- Cada documento muestra su título, su tipo y su categoría. Si las palabras están dentro, también
-  hasta tres trozos del texto, con el número de página al lado y las palabras resaltadas. Si vienen de
-  una anotación, lo dice.
+- Cada documento muestra su título, su tipo, su categoría y su fecha, si la tiene. Si las palabras
+  están dentro, también hasta tres trozos del texto, con el número de página al lado y las palabras
+  resaltadas. Si vienen de una anotación, lo dice.
 - Un toque en el documento lleva a su ficha. En un trozo con página, lo abre por ella en el visor.
 - De un cliente salen su nombre y su teléfono, con un botón para llamar. Un toque en el nombre lleva a su
   ficha.
@@ -133,8 +143,11 @@ que la pantalla de inicio y los colores.
 
 - La lista completa, por alias, con «Ver más» al final. Los archivados, aparte.
 - **La ficha** muestra la foto, el alias, el modelo, los datos que tenga, una caja para buscar para ese
-  coche y los documentos que le sirven, con los mismos títulos que la búsqueda. Salen los 10 primeros, y
-  si hay más, un botón que los enseña todos en la búsqueda.
+  coche y los documentos que le sirven, con los mismos títulos que la búsqueda. Dentro de cada uno van
+  del más nuevo al más antiguo, por su fecha (`SEA-R011`). Salen los 10 primeros, y si hay más, un
+  botón que los enseña todos en la búsqueda.
+- **Lo que caduca.** Si alguno de sus documentos ha caducado o caduca pronto, la ficha lo dice encima
+  de ellos, como el inicio (`DOC-R018`).
 - Desde ella se corrige, se cambia o se quita la foto, se archiva y se sube un documento, que ya trae
   el coche elegido.
 - Quitar la foto se pregunta antes, porque se borra para siempre (`WEB-R009`).
@@ -176,6 +189,9 @@ Es lo que se acordó en [`vehicles`](vehicles_spec.md):
   marcar «Todos los coches» se quitan las marcas y los modelos. Desde la ficha de un coche, ese ya
   viene elegido.
 - La descripción se escribe después, al corregir: así, subir uno es rápido.
+- **«Fecha del documento»** y **«Caduca el»** son opcionales y van al final, con el calendario del
+  dispositivo. Bajo la segunda: «Cuándo vence, o cuándo toca la siguiente: la próxima ITV, la próxima
+  revisión» (`DOC-R017`).
 - Avisa antes de enviar si el fichero es demasiado grande o de un tipo que no se admite.
 - Se puede elegir otro fichero sin perder lo demás. Lo que se propuso para el anterior cambia, y lo que
   haya escrito la persona, no.
@@ -186,13 +202,16 @@ Es lo que se acordó en [`vehicles`](vehicles_spec.md):
 
 ### La ficha de un documento
 
-- Título, tipo, categoría, descripción, para qué sirve, tamaño, fecha y quién lo ve.
+- Título, tipo, categoría, descripción, para qué sirve, su fecha y cuándo caduca si las tiene, tamaño,
+  cuándo se subió y quién lo ve.
+- Si ha caducado o caduca pronto, lo dice arriba: «Caducó el 3 de marzo de 2027» o «Caduca el 3 de
+  marzo de 2027» (`DOC-R018`). Si otro lo tapa, o es de otro taller, solo enseña la fecha (`DOC-R019`).
 - **Abrir** lleva al visor. **Descargar** baja el original. Word y Excel se abren en su versión en PDF, y
   mientras no exista solo se pueden descargar. Un TXT lo muestra el navegador, en otra pestaña.
 - Dice cómo va la preparación, y se actualiza sola hasta que termina. Los textos están más abajo.
-- Se corrigen el título, el tipo, la categoría, la descripción y para qué coches sirve, que al
-  cambiarlo no se puede dejar sin nada. En uno compartido por otro taller, solo los coches propios, y
-  el botón se llama «Elegir mis coches».
+- Se corrigen el título, el tipo, la categoría, la descripción, las dos fechas y para qué coches sirve,
+  que al cambiarlo no se puede dejar sin nada. En uno compartido por otro taller, solo los coches
+  propios, y el botón se llama «Elegir mis coches».
 - Al corregir uno compartido se recuerda que lo ven todos los talleres (`DATA-R013`).
 - En «Más opciones» están compartirlo y enviarlo a la papelera, si es del taller.
 - Si está en la papelera, lo dice, y se puede hacer lo mismo que desde ella.
@@ -240,9 +259,9 @@ Muestra los PDF, los Word y Excel en su versión en PDF, y las fotos (ADR-0023).
 Solo le sale al responsable, en «Más opciones» de la ficha de un documento de su taller.
 
 - **Compartir** pregunta antes. Enseña qué verán los demás talleres: el título, la descripción, el tipo,
-  la categoría y para qué coches sirve, sin los coches del taller: si es para todos, sus marcas y sus
-  modelos. Y recuerda que no debe llevar datos de clientes ni matrículas (`DATA-R013`). Si eso no llega a
-  cargarse, no deja compartirlo a ciegas.
+  la categoría, las fechas y para qué coches sirve, sin los coches del taller: si es para todos, sus
+  marcas y sus modelos. Y recuerda que no debe llevar datos de clientes ni matrículas (`DATA-R013`). Si
+  eso no llega a cargarse, no deja compartirlo a ciegas.
 - Si es una foto, dice que se comparte sin la ubicación. En los demás formatos avisa de que se conservan
   los datos internos, como el autor de un PDF (`DOC-R016`).
 - **Dejar de compartir** también pregunta. Los demás dejarán de verlo, pero lo que alguien ya haya
@@ -345,6 +364,7 @@ enviar lo que ahorra una espera:
 | Los obligatorios | No están vacíos |
 | Fichero | Su tamaño y su extensión. El contenido lo mira el servidor |
 | Contraseña nueva | 12 caracteres o más |
+| Fechas | «Caduca el» no es anterior a «Fecha del documento» |
 
 ## Errores esperados
 
@@ -393,6 +413,8 @@ se perdería lo que se esté escribiendo (`WEB-R006`).
   [`search`](search_contracts.md), y contar los de cada categoría, en
   [`documents`](documents_contracts.md).
 - La segunda añade una librería, pdf.js (ADR-0023).
+- Las fechas (E19) añaden dos rutas en [`documents`](documents_contracts.md), lo que caduca y el aviso
+  de un documento, y cambian el orden de la ficha de un coche en [`search`](search_spec.md).
 - Cambia `nginx.conf`: qué puede cargar la página y cuánto se guarda cada fichero. Está en
   [`web_contracts.md`](web_contracts.md).
 - Hace falta Node 24 para construirla (ADR-0021). No cambia nada en el servidor: Node no llega a la
@@ -414,6 +436,11 @@ La segunda entrega:
 4. Compartir y la papelera.
 5. Explorar, con su ruta en la API.
 6. Clientes, el cliente de un coche y eliminar un coche.
+
+Las fechas:
+
+1. Ponerlas al subir y al corregir, verlas en las filas, y los avisos en el documento y en el coche.
+2. «Caduca pronto» en el inicio, y el manual de uso.
 
 ## Pendiente para otros módulos
 

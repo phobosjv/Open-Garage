@@ -27,7 +27,8 @@ bloque de respuesta obligatorio previo. Ver `CLAUDE.md`, sección 10.
 | E8 | [search](search_spec.md) (búsqueda) y [web](web_spec.md) (primeras pantallas) | implementado |
 | E9 | [web](web_spec.md) (visor, exploración y las demás pantallas del taller) | implementado |
 | E10 | obd | pendiente |
-| E11 | [admin](admin_spec.md) (pantallas de administración) y [ops](ops_spec.md) (copias, estado) | en curso: hechas las partes 1 y 2; especificadas las copias de seguridad (ADR-0024 y ADR-0025) |
+| E11 | [admin](admin_spec.md) (pantallas de administración) y [ops](ops_spec.md) (copias, estado) | en curso: hechas las partes 1 y 2, y las copias de seguridad (ADR-0024 y ADR-0025). Faltan la parte 3 y el estado del sistema |
+| E19 | [documents](documents_spec.md), [search](search_spec.md) y [web](web_spec.md) (fechas en los documentos y avisos de lo que caduca) | especificada |
 | E12 | pwa | pendiente |
 
 El orden de la tabla es el de construcción. Los identificadores no se renumeran: E13 a E17

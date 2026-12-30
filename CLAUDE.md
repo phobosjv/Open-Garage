@@ -219,6 +219,9 @@ tabla de cola.
 | `DOC-R014` | Se admiten PDF, fotos (JPG, PNG y WebP), texto (TXT), Word (`.docx`) y Excel (`.xlsx`), sin macros. |
 | `DOC-R015` | Una anotación es un texto con página opcional. La modifica quien la escribió. La borran esa persona y el responsable del taller. |
 | `DOC-R016` | Una foto compartida llega a los demás talleres sin la ubicación ni los demás datos que le añade el móvil. |
+| `DOC-R017` | Un documento puede llevar dos fechas, las dos opcionales: la suya («Fecha») y la de cuando caduca o toca la siguiente («Caduca»). La segunda no es anterior a la primera. |
+| `DOC-R018` | Se avisa de lo que caduca en los próximos 30 días y de lo que ya ha caducado. Solo a su taller y dentro de la aplicación: en el inicio, en la ficha del coche y en la del documento. |
+| `DOC-R019` | Un aviso termina al quitar «Caduca», al enviar el documento a la papelera, o cuando cada uno de sus coches tiene otro documento del taller, de la misma categoría, que caduca más tarde. |
 | `TAX-R001` | Las categorías del sistema (`is_system`) no se borran; se pueden renombrar y se les pueden colgar hijas. |
 | `TAX-R002` | Borrar una categoría con documentos exige reasignarlos primero. |
 | `TAX-R003` | El árbol de categorías es común a todos los talleres. Lo consulta cualquier cuenta y solo lo modifica el `admin`. |
