@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Dialog } from '../../components/Dialog'
 import { DoneNotice } from '../../components/DoneNotice'
 import { ErrorNotice } from '../../components/ErrorNotice'
+import { ExpiringDocuments } from '../../components/ExpiringDocuments'
 import { Loaded } from '../../components/Loaded'
 import { OptionButton, OptionLink, Options } from '../../components/Options'
 import { Page } from '../../components/Page'
@@ -68,6 +69,7 @@ function VehicleSheet({ vehicle, onChange }: VehicleSheetProps) {
       />
       <VehicleData vehicle={vehicle} />
       {customer_id !== null && <VehicleCustomer id={customer_id} />}
+      <ExpiringDocuments vehicleId={id} />
       <VehicleDocuments id={id} alias={vehicle.alias} />
     </Page>
   )

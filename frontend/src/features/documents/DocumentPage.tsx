@@ -27,6 +27,7 @@ import { DocumentAnnotations } from './DocumentAnnotations'
 import { DocumentLinks } from './DocumentLinks'
 import { DocumentMenu } from './DocumentMenu'
 import styles from './documents.module.css'
+import { ExpiryNotice } from './ExpiryNotice'
 import { PreparationNotice } from './PreparationNotice'
 import { RecoverButton, TrashActions } from './TrashActions'
 
@@ -54,6 +55,7 @@ function DocumentSheet({ document, onChange }: DocumentSheetProps) {
   const canChange = canCorrect(document, useRole())
   const { done, onShared, onTrash, onRecovered } = useWhatIsDone({ document, onChange })
   const known = categories.status === 'ready' ? categories.data : []
+  const hasMenu = document.is_own && !document.is_trashed
   const editPath = `/documentos/${document.id}/editar`
   return (
     <Page
@@ -63,9 +65,7 @@ function DocumentSheet({ document, onChange }: DocumentSheetProps) {
       actions={
         <div className={styles.actions}>
           {canChange && <IconLink icon="edit" label="Corregir datos" to={editPath} />}
-          {document.is_own && !document.is_trashed && (
-            <DocumentMenu {...{ document, onShared, onTrash }} />
-          )}
+          {hasMenu && <DocumentMenu {...{ document, onShared, onTrash }} />}
         </div>
       }
       hero={(heading) => (
@@ -76,6 +76,7 @@ function DocumentSheet({ document, onChange }: DocumentSheetProps) {
       )}
     >
       <FileLinks document={document} />
+      <ExpiryNotice document={document} />
       <StateNotice {...{ document, done, onRecovered }} />
       <PreparationNotice
         document={document}

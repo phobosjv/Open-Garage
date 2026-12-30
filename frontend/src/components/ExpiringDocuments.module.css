@@ -1,0 +1,21 @@
+/* minmax: sin él, un título largo ensancha la columna más allá de la pantalla. */
+.expiring {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
+.expired,
+.soon {
+  font-size: 0.9375rem;
+}
+
+/* Ya ha caducado: el rojo de los pilotos del salpicadero, el mismo de los fallos. */
+.expired {
+  color: var(--piloto);
+  font-weight: 600;
+}
+
+.soon {
+  color: var(--gris);
+}

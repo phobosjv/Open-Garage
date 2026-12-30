@@ -25,6 +25,8 @@ export interface SentRequest {
 export const HOME_VEHICLES = 'GET /vehicles?limit=11'
 /** Lo que le sirve a un coche, en su ficha. */
 export const SHEET_DOCUMENTS = 'POST /document-searches?limit=10&offset=0'
+/** Lo que caduca de `aVehicle`, en su ficha. */
+export const SHEET_EXPIRING = 'GET /expiring-documents?vehicle_id=coche-1&limit=5&offset=0'
 export const CATEGORIES = 'GET /categories?limit=100&offset=0'
 /** Las anotaciones de `aDocument`, en su ficha y en el visor. */
 export const ANNOTATIONS = 'GET /documents/documento-1/annotations?limit=100&offset=0'
@@ -39,6 +41,7 @@ export function fakeApi(replies: Record<string, Reply>) {
   const answers = new Map<string, Reply>([
     [HOME_VEHICLES, aPage([])],
     [SHEET_DOCUMENTS, aPage([])],
+    [SHEET_EXPIRING, aPage([])],
     [CATEGORIES, aPage([])],
     [ANNOTATIONS, aPage([])],
     ...Object.entries(replies),

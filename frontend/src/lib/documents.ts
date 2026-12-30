@@ -10,11 +10,15 @@ import type {
   DocumentChangeRequest,
   DocumentKind,
   DocumentResponse,
+  ExpiringDocumentResponse,
+  ExpiryNotice,
+  ExpiryNoticeResponse,
   FileFormat,
   Fit,
   SettingsResponse,
 } from './api-types'
 import type { Category } from './categories'
+import { plainDayOf } from './dates'
 import type { Page } from './use-pages'
 
 export interface NewDocument {
@@ -30,6 +34,11 @@ export interface NewDocument {
   /** AAAA-MM-DD, o `null` si no se sabe (DOC-R017). */
   issuedOn: string | null
   expiresOn: string | null
+}
+
+/** Con el identificador también fuera, que es donde lo espera `usePages`. */
+export interface ExpiringDocument extends ExpiringDocumentResponse {
+  id: string
 }
 
 export const documentsApi = {
@@ -57,6 +66,18 @@ export const documentsApi = {
   /** Lo que se ve de él, entero o por partes. */
   read: (document: Openable, options: DownloadOptions) =>
     download(`${documentPath(document.id)}/${shownFile(document) ?? 'file'}`, options),
+  /** Lo del taller que ha caducado o caduca pronto, del que caduca antes al que caduca después. */
+  expiring: async (query: Query, signal?: AbortSignal): Promise<Page<ExpiringDocument>> => {
+    const path = '/expiring-documents'
+    const { items, total } = await request<Page<ExpiringDocumentResponse>>('GET', path, {
+      query,
+      signal,
+    })
+    return { items: items.map((one) => ({ ...one, id: one.document.id })), total }
+  },
+  /** Si avisa de que caduca. No, si otro lo tapa (DOC-R019). */
+  expiryNotice: (id: string, signal?: AbortSignal) =>
+    request<ExpiryNoticeResponse>('GET', `${documentPath(id)}/expiry-notice`, { signal }),
 }
 
 /** El identificador puede venir de la dirección de la página: no se usa sin codificar. */
@@ -166,6 +187,11 @@ export const FIT_NAMES: Record<Fit, string> = {
   model: 'De su modelo',
   other_engine: 'Mismo modelo, otro motor',
   general: 'General',
+}
+
+/** «Caducó el 3 de marzo de 2027», o «Caduca el…» si aún no ha llegado (DOC-R018). */
+export function expiryText(notice: ExpiryNotice, expiresOn: string): string {
+  return `${notice === 'expired' ? 'Caducó' : 'Caduca'} el ${plainDayOf(expiresOn)}`
 }
 
 /** «Manual, en Motor». Si no se sabe cómo se llama la categoría, solo el tipo. */
