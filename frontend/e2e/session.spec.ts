@@ -215,6 +215,10 @@ test('AC-104: con textos largos en un móvil pequeño y la letra al doble', asyn
   await page.route('**/api/v1/vehicles?*', (route) =>
     route.fulfill({ json: { items: [], total: 0 } }),
   )
+  // Los avisos de lo que caduca, que también pide el inicio.
+  await page.route('**/api/v1/expiring-documents?*', (route) =>
+    route.fulfill({ json: { items: [], total: 0 } }),
+  )
   await page.setViewportSize({ width: 320, height: 640 })
   const enlarge = () => page.evaluate(() => (document.documentElement.style.fontSize = '200%'))
 
