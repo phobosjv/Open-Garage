@@ -194,6 +194,14 @@ Salvo que se diga otra cosa:
 - **Cuando** rota tras la copia del día 15
 - **Entonces** ninguna de las copias que quedan tiene sus datos (`DATA-R014`).
 
+### AC-114 — Basta una de las claves del servidor SFTP
+- **Dado** un servidor SFTP con claves de varios tipos, como ED25519 y ECDSA
+- **Cuando** el `admin` lo conecta pegando solo una de ellas
+- **Entonces** se conecta: rclone le pide que se identifique con una de las pegadas, y no con otra
+  suya que daría por cambiada.
+- **Y** si ninguna de las pegadas es de un tipo que el servidor tiene, no se le envía nada, tampoco la
+  contraseña, y el encargo falla con `remote_host_changed`.
+
 ## Casos de error
 
 ### AC-201 — No cabe
@@ -405,7 +413,7 @@ Salvo que se diga otra cosa:
 | `OPS-R004` | AC-201, AC-210, AC-216, AC-406 |
 | `OPS-R005` | AC-007, AC-208, AC-209, AC-304, AC-405, AC-406 |
 | `OPS-R006` | AC-010, AC-011, AC-013, AC-015, AC-111, AC-112, AC-408 |
-| `OPS-R007` | AC-009, AC-211, AC-215, AC-302, AC-407, AC-408 |
+| `OPS-R007` | AC-009, AC-114, AC-211, AC-215, AC-302, AC-407, AC-408 |
 | `OPS-R008` | AC-004, AC-203, AC-402 |
 | `OPS-R009` | AC-004, AC-005, AC-108, AC-205, AC-206, AC-207, AC-306 |
 | `OPS-R010` | AC-109, AC-204, AC-408 |

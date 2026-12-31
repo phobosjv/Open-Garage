@@ -108,8 +108,9 @@ Aclaraciones:
   (ADR-0025).
 - **`OPS-R007`.** La aplicación prepara la configuración de rclone con una lista cerrada de datos:
   nunca se pega una, porque con algunas opciones rclone ejecuta programas en el servidor. Sin la huella,
-  otro servidor podría hacerse pasar por el de SFTP y quedarse con la contraseña. Para cambiar un dato,
-  se escriben todos otra vez: la web no los recibe de vuelta.
+  otro servidor podría hacerse pasar por el de SFTP y quedarse con la contraseña. Basta una de las
+  claves del servidor: se le pide que se identifique con una de las pegadas. Para cambiar un dato, se
+  escriben todos otra vez: la web no los recibe de vuelta.
 - **`OPS-R008`.** La fecha se escribe a mano: es la que se ve en la lista, y obliga a mirar cuál se ha
   elegido. Los intentos con una contraseña equivocada cuentan como los de entrar (`SEC-R004`).
 - **`OPS-R009`.** Restaurar sustituye los datos de todos los talleres. Las sesiones guardadas en la copia

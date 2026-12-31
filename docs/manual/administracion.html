@@ -920,8 +920,16 @@ export RCLONE_SFTP_HOST=u123456.your-storagebox.de
 export RCLONE_SFTP_PORT=23
 export RCLONE_SFTP_USER=u123456
 export RCLONE_SFTP_KNOWN_HOSTS_FILE=huella.txt
+export RCLONE_SFTP_HOST_KEY_ALGORITHMS=ssh-ed25519
 read -rsp 'Contraseña: ' pw; echo
 export RCLONE_SFTP_PASS=$(echo "$pw" | rclone obscure -)</pre>
+      <p>
+        La sexta línea le pide al servidor su clave ED25519, la de
+        <code>huella.txt</code>. Sin ella, rclone puede pedirle otra y decir
+        <code>key mismatch</code>, como si fuera otro servidor. Necesita rclone
+        1.63 o posterior: lo dice <code>rclone version</code>. Si el de tu Linux
+        es anterior, bájalo de rclone.org.
+      </p>
       <p>Para Backblaze B2:</p>
       <pre>
 export RCLONE_CONFIG_DESTINO_TYPE=s3

@@ -35,6 +35,7 @@ from app.contexts.ops.adapters.rclone import (
     PROGRAM,
     QUIET,
     environment,
+    host_key_algorithms,
     obscured,
     remote_variables,
 )
@@ -86,7 +87,8 @@ _UPLOAD_STEPS: Sequence[Sequence[str]] = (
 )
 # Lo que dice el destino, en minusculas, y su motivo. Manda el primero que aparezca.
 _SIGNS: Sequence[tuple[FailureReason, Sequence[str]]] = (
-    (FailureReason.REMOTE_HOST_CHANGED, ("knownhosts:",)),
+    # El servidor no tiene ninguna clave del tipo de las de la huella: tampoco es el guardado.
+    (FailureReason.REMOTE_HOST_CHANGED, ("knownhosts:", "no common algorithm for host key")),
     (
         FailureReason.REMOTE_UNAUTHORIZED,
         (
@@ -163,6 +165,7 @@ class _Rclone:
             "pass": obscured(self._program, settings.password, home),
             "shell_type": "none",
             "known_hosts_file": str(known_hosts),
+            "host_key_algorithms": host_key_algorithms(settings.host_key),
         }
 
     def _run(

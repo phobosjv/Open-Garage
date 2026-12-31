@@ -443,6 +443,10 @@ la última lista que se vio del destino, o si la clave ha cambiado desde entonce
 - SFTP: `type = sftp`, `host`, `port`, `user`, `pass`, `shell_type = none`, para que rclone no ejecute
   órdenes en el servidor, y `known_hosts_file`, con la huella, que `copias` escribe en `secretos/`. Si la
   huella no coincide, rclone se para antes de enviar la contraseña.
+- Y `host_key_algorithms`: los tipos de las claves de la huella, en su orden; de una `ssh-rsa`,
+  `rsa-sha2-512` y `rsa-sha2-256`. Si puede elegir, rclone prefiere una ECDSA a una ED25519, y si el
+  servidor tiene las dos y solo se pegó la ED25519, la daría por cambiada. Si el servidor no tiene
+  ninguna clave de esos tipos, rclone dice `no common algorithm for host key`: `remote_host_changed`.
 - rclone trabaja en `secretos/rclone/`: su casa y la huella. Se vacía antes y después de cada vez.
 - Se rinde pronto si no llega: `--contimeout 15s`, `--timeout 60s` y `--low-level-retries 2`.
 - Encima, un remoto `crypt` con `filename_encryption = standard`, `directory_name_encryption = true`,

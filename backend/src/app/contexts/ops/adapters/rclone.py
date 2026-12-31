@@ -15,6 +15,8 @@ PROGRAM = "rclone"
 QUIET = ("--log-level", "ERROR")
 # Su configuracion: un fichero que no existe. Windows no admite `nul`.
 _NO_CONFIG = "sin-configuracion.conf"
+# De una clave RSA se piden sus firmas con SHA-2, como hacen rclone y OpenSSH.
+_SIGNATURES = {"ssh-rsa": ("rsa-sha2-512", "rsa-sha2-256")}
 
 
 def environment(home: Path, extra: Mapping[str, str]) -> dict[str, str]:
@@ -42,3 +44,13 @@ def obscured(program: str, secret: str, home: Path) -> str:
     if result.returncode != 0:
         raise RuntimeError(f"rclone no ha preparado el secreto: codigo {result.returncode}")
     return result.stdout.decode().strip()
+
+
+def host_key_algorithms(known_hosts: str) -> str:
+    """Las claves que se piden al servidor SFTP: solo las de la huella, en su orden. Si puede
+    elegir, rclone prefiere otras, y una que no esta en la huella la da por cambiada."""
+    algorithms: dict[str, None] = {}
+    for line in known_hosts.splitlines():
+        key_type = line.split()[1]
+        algorithms.update(dict.fromkeys(_SIGNATURES.get(key_type, (key_type,))))
+    return " ".join(algorithms)

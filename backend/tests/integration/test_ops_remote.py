@@ -1,6 +1,6 @@
 """El destino con rclone de verdad, que aqui hace tambien de servidor S3 y SFTP (TEST-R005).
 
-AC-009, AC-211, AC-215, AC-302 y OPS-R012. Los dos tipos pasan las mismas pruebas.
+AC-009, AC-114, AC-211, AC-215, AC-302 y OPS-R012. Los dos tipos pasan las mismas pruebas.
 """
 
 from __future__ import annotations
@@ -184,6 +184,54 @@ def test_another_host_key_stops_before_going_in(
     assert not place.exists()
 
 
+@needs_ssh_keygen
+@pytest.mark.parametrize("kinds", [("ed25519", "ecdsa"), ("rsa", "ecdsa")], ids=["ed25519", "rsa"])
+def test_one_of_the_server_keys_is_enough(
+    kinds: tuple[str, ...], mirror: RcloneRemoteMirror, tmp_path: Path
+) -> None:
+    """AC-114: el servidor tiene tambien una ECDSA, que rclone prefiere, y solo se pega la otra."""
+    with serving_sftp(tmp_path, kinds) as (settings, _place):
+        mirror.try_out(settings, FOLDER)
+
+
+@needs_ssh_keygen
+def test_a_key_of_a_type_the_server_does_not_have_stops_before_going_in(
+    sftp: Destination, mirror: RcloneRemoteMirror, tmp_path: Path
+) -> None:
+    """AC-114 y AC-215: el servidor no puede identificarse con la pegada, y no se entra."""
+    settings, place = sftp
+    assert isinstance(settings, SftpSettings)
+    _key, other = host_key(tmp_path, "otra", "ecdsa")
+    changed = replace(settings, host_key=f"[{LOCAL}]:{settings.port} {other}")
+
+    assert _failed(mirror, changed) is FailureReason.REMOTE_HOST_CHANGED
+    assert not place.exists()
+
+
+@needs_ssh_keygen
+def test_rclone_asks_only_for_the_pasted_key_types(
+    sftp: Destination, mirror: RcloneRemoteMirror, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """AC-114: en el orden en que se pegan, y de una RSA, sus firmas con SHA-2. Una que el
+    servidor no tiene no estorba."""
+    settings, _place = sftp
+    assert isinstance(settings, SftpSettings)
+    _key, other = host_key(tmp_path, "otra", "rsa")
+    both = replace(settings, host_key=f"[{LOCAL}]:{settings.port} {other}\n{settings.host_key}")
+    variables: list[dict[str, str]] = []
+    real = subprocess.run
+
+    def run(args: list[str], **options: Any) -> Any:
+        variables.append(options["env"])
+        return real(args, **options)
+
+    monkeypatch.setattr(remote_adapter.subprocess, "run", run)
+    mirror.try_out(both, FOLDER)
+
+    asked = variables[-1]["RCLONE_CONFIG_DESTINO_HOST_KEY_ALGORITHMS"]
+    assert asked == "rsa-sha2-512 rsa-sha2-256 ssh-ed25519"
+
+
 def test_a_server_that_does_not_answer(
     destination: Destination, mirror: RcloneRemoteMirror
 ) -> None:
@@ -215,6 +263,10 @@ def test_without_the_key_nothing_is_tried(secrets: Path) -> None:
     [
         (b"handshake failed: knownhosts: key mismatch", FailureReason.REMOTE_HOST_CHANGED),
         (b"handshake failed: knownhosts: key is unknown", FailureReason.REMOTE_HOST_CHANGED),
+        (
+            b"ssh: no common algorithm for host key; we offered: [ssh-ed25519]",
+            FailureReason.REMOTE_HOST_CHANGED,
+        ),
         (b"ssh: unable to authenticate, attempted methods", FailureReason.REMOTE_UNAUTHORIZED),
         (b"StatusCode: 403, api error InvalidAccessKeyId", FailureReason.REMOTE_UNAUTHORIZED),
         (b"api error SignatureDoesNotMatch: The request", FailureReason.REMOTE_UNAUTHORIZED),

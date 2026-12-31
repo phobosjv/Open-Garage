@@ -11,7 +11,7 @@ import shutil
 import socket
 import subprocess
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -79,11 +79,11 @@ def _serving(arguments: list[str], port: int, folder: Path) -> Iterator[None]:
             server.wait(timeout=10)
 
 
-def host_key(folder: Path, name: str) -> tuple[Path, str]:
+def host_key(folder: Path, name: str, kind: str = "ed25519") -> tuple[Path, str]:
     """Una clave de servidor nueva: su fichero, y su tipo y su clave, como los da ssh-keyscan."""
     path = folder / name
     subprocess.run(
-        ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "prueba", "-f", str(path)],
+        ["ssh-keygen", "-q", "-t", kind, "-N", "", "-C", "prueba", "-f", str(path)],
         check=True,
     )
     key_type, blob = path.with_name(f"{name}.pub").read_text(encoding="utf-8").split()[:2]
@@ -108,12 +108,16 @@ def serving_s3(tmp_path: Path) -> Iterator[Destination]:
 
 
 @contextmanager
-def serving_sftp(tmp_path: Path) -> Iterator[Destination]:
+def serving_sftp(tmp_path: Path, kinds: Sequence[str] = ("ed25519",)) -> Iterator[Destination]:
+    """Con una clave de cada tipo de `kinds`. Lo que se pega es solo la primera."""
     root = tmp_path / "sftp"
     root.mkdir()
-    key, public = host_key(tmp_path, "llave")
+    keys = [host_key(tmp_path, f"llave-{kind}", kind) for kind in kinds]
+    public = keys[0][1]
     port = free_port()
-    arguments = ["sftp", str(root), "--user", USER, "--pass", PASSWORD, "--key", str(key)]
+    arguments = ["sftp", str(root), "--user", USER, "--pass", PASSWORD]
+    for key, _public in keys:
+        arguments += ["--key", str(key)]
     with _serving(arguments, port, tmp_path):
         settings = SftpSettings(
             host=LOCAL,
