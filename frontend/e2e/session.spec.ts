@@ -39,13 +39,19 @@ test('AC-302: la web no guarda nada en el dispositivo', async ({ page, account }
     )
     const databases = await indexedDB.databases()
     return {
-      storage: localStorage.length + sessionStorage.length,
+      // Solo el nombre y el logo de la aplicación, que no son de nadie (ADM-R006).
+      storage: { ...localStorage, ...sessionStorage } as Record<string, string>,
       // Solo el control de versiones de la propia copia de la aplicación.
       databases: databases.map(({ name }) => name).filter((name) => !name?.startsWith('workbox')),
       cached: lists.flat().map((url) => new URL(url).pathname),
     }
   })
-  expect(kept.storage).toBe(0)
+  expect(Object.keys(kept.storage)).toEqual(['instalacion'])
+  expect(Object.keys(JSON.parse(kept.storage.instalacion!)).sort()).toEqual([
+    'iconUrl',
+    'logoUrl',
+    'name',
+  ])
   expect(kept.databases).toEqual([])
   expect(
     kept.cached.filter((path) => !/^\/(assets\/|favicon\.svg|index\.html)/.test(path)),

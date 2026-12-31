@@ -233,6 +233,8 @@ test('AC-302: el administrador no ve lo que guarda un taller', async ({
   await expect(page.getByText(/Ibiza|Clienta/)).toHaveCount(0)
   await page.waitForLoadState('networkidle')
   expect(asked).toEqual([
+    // El nombre y el logo, que la web pide al abrirse: son de toda la instalación (IDN-R018).
+    '/api/v1/installation',
     '/api/v1/sessions/current',
     '/api/v1/workshops/:id',
     '/api/v1/workshops/:id/owners',

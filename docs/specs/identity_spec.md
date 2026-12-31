@@ -2,7 +2,7 @@
 
 - **Contexto:** `identity`
 - **Épica:** `E2`. El nombre y el logo de la aplicación, `E11` (parte 3)
-- **Estado:** aprobada e implementada. El nombre y el logo, en el servidor; falta la web
+- **Estado:** aprobada e implementada. El nombre y el logo, en el servidor y en la web; falta cambiarlos desde la web
 - **ADRs relacionados:** 0009, 0012, 0015, 0016, 0026
 
 ## Propósito

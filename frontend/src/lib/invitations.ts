@@ -1,7 +1,7 @@
 import { ApiError, toApiError } from './api'
 import type { TemporaryPasswordResponse } from './api-types'
-import { APP_NAME } from './app-name'
 import { dayAndTimeOf } from './dates'
+import { installation } from './installation'
 
 /** Lo que necesita alguien para entrar por primera vez. No se guarda en ningún sitio (ADM-R001). */
 export interface Invitation {
@@ -23,7 +23,7 @@ export function invitationFor(username: string, password: TemporaryPasswordRespo
 export function invitationText(invitation: Invitation, address: string | null): string {
   const { username, temporaryPassword, expiresAt } = invitation
   const lines = [
-    APP_NAME,
+    installation.read().name,
     address,
     `Usuario: ${username}`,
     `Contraseña temporal: ${temporaryPassword}`,

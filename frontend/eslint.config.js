@@ -71,6 +71,17 @@ export default tseslint.config(
     rules: { 'no-restricted-globals': ['error', ...storage] },
   },
   {
+    // Recuerda el nombre y el logo de la aplicación, para verlos nada más abrir (ADM-R006).
+    files: ['src/lib/installation.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...storage.filter(({ name }) => name !== 'localStorage'),
+        ...network,
+      ],
+    },
+  },
+  {
     files: ['src/features/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}'],
     rules: onlyFrom(

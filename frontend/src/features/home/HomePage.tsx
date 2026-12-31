@@ -7,7 +7,7 @@ import { Page } from '../../components/Page'
 import { StartSearch } from '../../components/SearchBox'
 import { UploadLink } from '../../components/UploadLink'
 import { AddVehicle, VehicleGrid } from '../../components/VehicleCard'
-import { APP_NAME } from '../../lib/app-name'
+import { useInstallation } from '../../lib/installation'
 import { useSession } from '../../lib/session'
 import { useLoad } from '../../lib/use-load'
 import { vehiclesApi } from '../../lib/vehicles'
@@ -20,10 +20,11 @@ const loadFirst = (signal: AbortSignal) => vehiclesApi.list({ limit: SHOWN }, si
 export function HomePage({ menu }: { menu: ReactNode }) {
   const { state } = useSession()
   const { loaded } = useLoad(loadFirst)
+  const { name } = useInstallation()
   const workshop = 'session' in state ? state.session.workshop.name : ''
   const hasVehicles = loaded.status === 'ready' && loaded.data.total > 0
   return (
-    <Page title={workshop} tabTitle={APP_NAME} actions={menu} footer={<UploadLink />}>
+    <Page title={workshop} tabTitle={name} actions={menu} footer={<UploadLink />}>
       <div className={styles.search}>
         <StartSearch label="Buscar documentos o coches" />
         <ButtonLink look="shortcut" to="/explorar">

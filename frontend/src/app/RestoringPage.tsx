@@ -1,8 +1,7 @@
 import { useEffect } from 'react'
 
-import { KeyTag } from '../components/KeyTag'
+import { AppTitle } from '../components/AppBrand'
 import { toApiError } from '../lib/api'
-import { APP_NAME } from '../lib/app-name'
 import { sessionApi } from '../lib/session'
 import { reloadAt } from './SessionProvider'
 import styles from './StartPage.module.css'
@@ -21,7 +20,7 @@ export function RestoringPage() {
   }, [])
   return (
     <main className={styles.start}>
-      <KeyTag size="big">{APP_NAME}</KeyTag>
+      <AppTitle />
       <h1>Se está restaurando una copia</h1>
       <p>Vuelve a intentarlo en unos minutos. Cuando termine, esta página cambiará sola.</p>
     </main>

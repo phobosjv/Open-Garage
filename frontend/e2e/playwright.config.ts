@@ -10,6 +10,18 @@ const everyBrowser = [
   { name: 'iphone', use: devices['iPhone 15'] },
 ]
 
+/**
+ * Cambian el nombre y el logo de toda la instalación, que los demás esperan ver como al instalarla.
+ * Van después de todos, en su propio proyecto. Para pasar solo estos:
+ * `--project=instalacion --no-deps`.
+ */
+const BRANDING = /installation\.spec\.ts/
+const usual = [
+  { name: 'movil', use: { ...devices['Pixel 7'], channel } },
+  { name: 'ordenador', use: { ...devices['Desktop Chrome'], channel } },
+  ...(process.env.E2E_BROWSERS === 'all' ? everyBrowser : []),
+].map((project) => ({ ...project, testIgnore: BRANDING }))
+
 export default defineConfig({
   testDir: '.',
   outputDir: '../test-results',
@@ -23,8 +35,12 @@ export default defineConfig({
   // Nunca guarda la pantalla ni lo que se envía: llevan contraseñas, aunque sean inventadas.
   use: { baseURL, locale: 'es-ES', trace: 'off', screenshot: 'off', video: 'off' },
   projects: [
-    { name: 'movil', use: { ...devices['Pixel 7'], channel } },
-    { name: 'ordenador', use: { ...devices['Desktop Chrome'], channel } },
-    ...(process.env.E2E_BROWSERS === 'all' ? everyBrowser : []),
+    ...usual,
+    {
+      name: 'instalacion',
+      testMatch: BRANDING,
+      dependencies: usual.map(({ name }) => name),
+      use: { ...devices['Pixel 7'], channel },
+    },
   ],
 })

@@ -498,7 +498,8 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Dado** una sesión que ha visto coches, clientes y resultados
 - **Cuando** se sale y se pulsa el botón de volver
 - **Entonces** se ve la pantalla de entrar.
-- **Y** en el dispositivo no queda ninguna respuesta de la API guardada por la web.
+- **Y** en el dispositivo no queda ninguna respuesta de la API guardada por la web, salvo el nombre y el
+  logo de la aplicación, que no son de nadie (`ADM-R006`).
 
 ### AC-303 — Nada de fuera
 - **Dado** un recorrido por todas las pantallas

@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 
-import { tabTitleOf } from '../lib/app-name'
+import { useTabTitle } from '../lib/app-name'
 import { useGoBack } from '../lib/navigation'
+import { AppLogo } from './AppBrand'
 import { IconButton } from './Button'
 import { KeyTag } from './KeyTag'
 import styles from './Page.module.css'
@@ -37,6 +38,7 @@ export function Page(props: PageProps) {
     <div className={styles.page}>
       <header className={styles.bar}>
         {parent !== undefined && <BackButton parent={parent} />}
+        <AppLogo />
         {hero ? <span className={styles.title} /> : heading}
         {actions}
       </header>
@@ -90,9 +92,7 @@ function useHeading(tabTitle: string) {
   // Solo cuenta al llegar: lo que se apunte después en el historial no es otra pantalla.
   const [isFirstPage] = useState(key === 'default')
 
-  useEffect(() => {
-    document.title = tabTitleOf(tabTitle)
-  }, [tabTitle])
+  useTabTitle(tabTitle)
 
   // Antes de que se vea: un momento después, quitaría el teclado a quien ya estuviera escribiendo.
   useLayoutEffect(() => {

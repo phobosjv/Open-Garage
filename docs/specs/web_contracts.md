@@ -208,8 +208,9 @@ export type SessionState =
 | Cookie `session` | La sesión | La API |
 | Copia de la aplicación (*service worker*) | La página, los ficheros de la web y su letra. Ninguna respuesta de la API | La web |
 | Copia del navegador | Las fotos de portada ya mostradas | El navegador, porque lo indica la API |
+| `localStorage`, en `instalacion` | El nombre de la aplicación y las direcciones de su logo y su icono, que no son de nadie (`ADM-R006`). Solo lo usa `lib/installation.ts` | La web |
 
-Nada más: no se usa `localStorage`, `sessionStorage` ni `IndexedDB`.
+Nada más: no se usa `sessionStorage` ni `IndexedDB`, y `localStorage` solo para eso.
 
 Las búsquedas viven en la memoria de la página mientras la sesión sigue abierta: lo que se buscó, lo que
 llegó y la altura a la que se estaba. En la entrada del historial solo va un número, para saber cuál es

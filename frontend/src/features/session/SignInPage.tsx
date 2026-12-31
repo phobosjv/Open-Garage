@@ -1,8 +1,7 @@
-import { useEffect } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 
-import { KeyTag } from '../../components/KeyTag'
-import { APP_NAME, tabTitleOf } from '../../lib/app-name'
+import { AppTitle } from '../../components/AppBrand'
+import { useTabTitle } from '../../lib/app-name'
 import { AS_FIRST_PAGE } from '../../lib/navigation'
 import { useSession } from '../../lib/session'
 import { SignInForm } from './SignInForm'
@@ -12,9 +11,7 @@ export function SignInPage() {
   const { state } = useSession()
   const from = usePageBefore()
 
-  useEffect(() => {
-    document.title = tabTitleOf('Entrar')
-  }, [])
+  useTabTitle('Entrar')
 
   if (state.status === 'open') return <Navigate to={from} replace state={AS_FIRST_PAGE} />
   if (state.status === 'temporary_password') {
@@ -23,7 +20,7 @@ export function SignInPage() {
   return (
     <main className={styles.page}>
       <h1>
-        <KeyTag size="big">{APP_NAME}</KeyTag>
+        <AppTitle />
       </h1>
       <SignInForm />
       <p className={styles.help}>

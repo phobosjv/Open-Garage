@@ -1,0 +1,27 @@
+/* El logo conserva su forma: se encoge hasta caber, nunca se estira ni se corta. */
+
+.title {
+  display: grid;
+  gap: 1rem;
+  justify-items: start;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.big {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 8rem;
+}
+
+/* En píxeles: con la letra más grande, el título necesita el sitio. */
+.small {
+  display: block;
+  flex: none;
+  width: auto;
+  max-width: 96px;
+  height: auto;
+  max-height: 32px;
+}
