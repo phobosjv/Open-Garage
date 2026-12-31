@@ -38,7 +38,7 @@ class TemporaryPassword:
 
 
 @contextmanager
-def _on_behalf_of(actor: Principal, write: IdentityTransaction) -> Iterator[IdentityStore]:
+def on_behalf_of(actor: Principal, write: IdentityTransaction) -> Iterator[IdentityStore]:
     """Escribe solo si `actor` sigue activo: lo estaba al llegar su peticion, pero quiza ya no.
 
     Sin esto, dos responsables que se desactivan a la vez dejarian el taller sin ninguno.
@@ -82,14 +82,14 @@ class Accounts:
         password_hash = self._hasher.hash(password)
         now = self._clock()
         account = Account.created_by(actor, username, role, password_hash, now)
-        with _on_behalf_of(actor, self._write) as store:
+        with on_behalf_of(actor, self._write) as store:
             store.accounts.add(account)
             store.audit.record(_entry("account.created", account, actor, now))
         return TemporaryPassword(account, password)
 
     def set_active(self, actor: Principal, account_id: str, is_active: bool) -> Account:
         now = self._clock()
-        with _on_behalf_of(actor, self._write) as store:
+        with on_behalf_of(actor, self._write) as store:
             account = store.accounts.get(actor.workshop_id, account_id)
             if account is None:
                 raise AccountNotFoundError
@@ -107,7 +107,7 @@ class Accounts:
         password = generate_temporary_password()
         password_hash = self._hasher.hash(password)
         now = self._clock()
-        with _on_behalf_of(actor, self._write) as store:
+        with on_behalf_of(actor, self._write) as store:
             account = store.accounts.get(actor.workshop_id, account_id)
             if account is None and actor.role is Role.ADMIN:
                 account = store.accounts.find_owner(account_id)
@@ -162,7 +162,7 @@ class Workshops:
         now = self._clock()
         workshop = Workshop.create(name, now)
         owner = Account.first_owner(workshop.id, owner_username, password_hash, now)
-        with _on_behalf_of(actor, self._write) as store:
+        with on_behalf_of(actor, self._write) as store:
             store.workshops.add(workshop)
             store.accounts.add(owner)
             created = AuditEntry(
@@ -178,7 +178,7 @@ class Workshops:
         """Con `None`, ese dato se queda como esta."""
         actor.require_role(Role.ADMIN)
         now = self._clock()
-        with _on_behalf_of(actor, self._write) as store:
+        with on_behalf_of(actor, self._write) as store:
             before = _find_workshop(store, workshop_id)
             after = before if name is None else before.renamed_by(actor, name)
             if is_active is not None:

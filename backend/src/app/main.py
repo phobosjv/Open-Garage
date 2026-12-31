@@ -35,6 +35,10 @@ from app.contexts.identity.adapters.access_routes import (
     create_access_router,
     protected_router,
 )
+from app.contexts.identity.adapters.installation_routes import (
+    create_installation_admin_router,
+    create_installation_router,
+)
 from app.contexts.identity.adapters.management_routes import (
     create_accounts_router,
     create_workshops_router,
@@ -93,6 +97,8 @@ def create_app(settings: Settings | None = None, container: Container | None = N
         )
     )
     app.include_router(create_access_router(container.access))
+    # El nombre y el logo se ven antes de entrar (IDN-R018).
+    app.include_router(create_installation_router(container.branding))
     app.include_router(_protected_routes(container))
     return app
 
@@ -102,6 +108,7 @@ def _protected_routes(container: Container) -> APIRouter:
     router = protected_router(container.access)
     router.include_router(create_accounts_router(container.accounts))
     router.include_router(create_workshops_router(container.workshops))
+    router.include_router(create_installation_admin_router(container.branding))
     router.include_router(create_categories_router(container.categories))
     router.include_router(create_brands_router(container.vehicle_models))
     router.include_router(create_models_router(container.vehicle_models))

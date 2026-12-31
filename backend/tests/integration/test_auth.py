@@ -25,7 +25,15 @@ from app.platform.auth import current_principal
 from app.shared.errors import NotFoundError
 from app.shared.principal import Principal
 
-PUBLIC = {("POST", "/api/v1/sessions"), ("GET", "/health"), ("GET", "/health/ready")}
+PUBLIC = {
+    ("POST", "/api/v1/sessions"),
+    ("GET", "/health"),
+    ("GET", "/health/ready"),
+    # El nombre y el logo se ven antes de entrar (ADR-0026).
+    ("GET", "/api/v1/installation"),
+    ("GET", "/api/v1/installation/logo"),
+    ("GET", "/api/v1/installation/icon"),
+}
 CREDENTIALS = {"username": "paco", "password": PASSWORD}
 
 

@@ -9,6 +9,7 @@ from datetime import datetime
 from typing import Protocol
 
 from app.contexts.identity.domain.account import Account
+from app.contexts.identity.domain.installation import Installation
 from app.contexts.identity.domain.login_attempts import LoginAttempts
 from app.contexts.identity.domain.session import Session
 from app.contexts.identity.domain.workshop import Workshop
@@ -78,6 +79,13 @@ class LoginAttemptsRepository(Protocol):
     def delete_older_than(self, limit: datetime) -> None: ...
 
 
+class InstallationRepository(Protocol):
+    def get(self) -> Installation:
+        """Siempre hay una: la migracion la crea con el nombre de partida y sin logo."""
+
+    def update(self, installation: Installation) -> None: ...
+
+
 class IdentityStore(Protocol):
     """Los repositorios del modulo dentro de una misma transaccion (IDN-R013)."""
 
@@ -85,6 +93,7 @@ class IdentityStore(Protocol):
     accounts: AccountRepository
     sessions: SessionRepository
     login_attempts: LoginAttemptsRepository
+    installation: InstallationRepository
     audit: AuditLog
 
 

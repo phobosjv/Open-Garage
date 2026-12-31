@@ -17,11 +17,13 @@ from sqlalchemy.orm import Session as DbSession
 
 from app.contexts.identity.adapters.tables import (
     AccountRow,
+    InstallationRow,
     LoginAttemptRow,
     SessionRow,
     WorkshopRow,
 )
 from app.contexts.identity.domain.account import Account, AccountNotFoundError
+from app.contexts.identity.domain.installation import Installation
 from app.contexts.identity.domain.login_attempts import LoginAttempts
 from app.contexts.identity.domain.session import Session
 from app.contexts.identity.domain.workshop import Workshop
@@ -29,6 +31,7 @@ from app.contexts.identity.ports.repositories import (
     AccountRepository,
     ActiveSession,
     IdentityTransaction,
+    InstallationRepository,
     LoginAttemptsRepository,
     SessionRepository,
     WorkshopRepository,
@@ -218,6 +221,28 @@ class SqlLoginAttemptsRepository:
         self._db.execute(sa.delete(LoginAttemptRow).where(LoginAttemptRow.last_attempt_at < limit))
 
 
+class SqlInstallationRepository:
+    _ONLY_ROW = 1
+
+    def __init__(self, db: DbSession) -> None:
+        self._db = db
+
+    def get(self) -> Installation:
+        row = self._db.scalars(
+            sa.select(InstallationRow).where(InstallationRow.id == self._ONLY_ROW)
+        ).one()
+        return Installation(
+            name=row.name,
+            updated_at=row.updated_at,
+            logo_path=row.logo_path,
+            icon_path=row.icon_path,
+        )
+
+    def update(self, installation: Installation) -> None:
+        query = sa.update(InstallationRow).where(InstallationRow.id == self._ONLY_ROW)
+        self._db.execute(query.values(**asdict(installation)))
+
+
 class SqlAuthorNames:
     """Cumple el puerto `AuthorNames` de `documents`. Los une `container.py` (ARCH-R002)."""
 
@@ -235,6 +260,7 @@ class SqlIdentityStore:
         self.accounts: AccountRepository = SqlAccountRepository(db)
         self.sessions: SessionRepository = SqlSessionRepository(db)
         self.login_attempts: LoginAttemptsRepository = SqlLoginAttemptsRepository(db)
+        self.installation: InstallationRepository = SqlInstallationRepository(db)
         self.audit: AuditLog = SqlAuditLog(db)
 
 
