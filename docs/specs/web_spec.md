@@ -445,10 +445,11 @@ Las fechas:
 ## Pendiente para otros módulos
 
 - **E11.** Que el `admin` cambie el nombre de la aplicación y le ponga un logo. Lo pidió el propietario
-  el 2026-12-24. Son de toda la instalación, no de cada taller, porque se ven antes de entrar. Mientras
-  tanto, el nombre está en `frontend/src/lib/app-name.ts`.
+  el 2026-12-24. Son de toda la instalación, no de cada taller, porque se ven antes de entrar. Está
+  especificado en [`admin_spec.md`](admin_spec.md), parte 3 (ADR-0026). Hasta que llegue su código, el
+  nombre está en `frontend/src/lib/app-name.ts`.
 - **E12.** Que se pueda instalar y avise de que hay una versión nueva. Al instalarla, su icono y su
-  nombre serán los que haya puesto el `admin`.
+  nombre serán los que haya puesto el `admin`: el icono, el cuadrado que saca el servidor del logo.
 - **Rellenar un coche con fotos.** Lo pidió el propietario el 2026-12-25. Falta su especificación, y
   decidir cuándo se hace:
   - El VIN y la matrícula se pueden leer de una foto hecha con el móvil. Si no se leen bien, se piden a

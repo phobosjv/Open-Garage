@@ -3,7 +3,7 @@
 - **Contexto:** ninguno. Son pantallas de `frontend/`, y usan la API de los demás módulos.
 - **Épica:** `E11`
 - **Estado:** aprobada
-- **ADRs relacionados:** 0012, 0016, 0017, 0021, 0022
+- **ADRs relacionados:** 0012, 0016, 0017, 0021, 0022, 0026
 
 ## Propósito
 
@@ -12,13 +12,14 @@ servidor. Y que cada responsable lleve las cuentas de su taller sin pedírselas 
 
 ## Alcance
 
-Se entrega por partes. Aquí se detalla la primera; cada una de las demás se detalla antes de su código.
+Se entrega por partes. Aquí se detallan la primera y la tercera. Las copias de la cuarta, en
+[`ops_spec.md`](ops_spec.md).
 
 | Parte | Qué lleva | API |
 |---|---|---|
-| 1 | Talleres, sus responsables y las cuentas de cada taller. El manual de administración | Está hecha, salvo una ruta |
+| 1 | Talleres, sus responsables y las cuentas de cada taller. El manual de administración | Está hecha |
 | 2 | Lo común a todos los talleres: categorías, modelos y tamaño máximo de un documento | Está hecha |
-| 3 | El nombre de la aplicación y su logo | Falta |
+| 3 | El nombre de la aplicación y su logo (ADR-0026) | Especificada. Falta el código |
 | 4 | Las copias de seguridad, en [`ops_spec.md`](ops_spec.md). Después, el estado del sistema | Hechas las copias: se ven, se hacen, se restauran, se exportan, se importan y se guardan fuera del servidor (ADR-0025). Falta el estado del sistema |
 
 ## Fuera de alcance
@@ -37,6 +38,9 @@ Se entrega por partes. Aquí se detalla la primera; cada una de las demás se de
 | Las cuentas de tu taller | No | Sí | Sí, las del suyo |
 | Administración, con los talleres | No | No | Sí |
 | Manual de administración | No | No | Sí |
+| Nombre y logo, para cambiarlos | No | No | Sí |
+
+El nombre y el logo los ve todo el mundo, también antes de entrar (ADR-0026).
 
 A quien no le toca, el menú no se lo ofrece. Si escribe la dirección, la respuesta es la de una página
 que no existe.
@@ -49,6 +53,8 @@ que no existe.
 | `ADM-R002` | La web prepara la invitación, pero no la envía. Quién la recibe, y por dónde, lo elige la persona. |
 | `ADM-R003` | La pantalla de un taller enseña su nombre, su estado y sus responsables. Nunca cuántos coches, documentos o clientes tiene, ni quiénes son sus demás cuentas (`WKS-R005`). |
 | `ADM-R004` | Antes de desactivar algo o de restablecer una contraseña se pregunta, y la pregunta dice a quién echa en ese momento. |
+| `ADM-R005` | La web dice el nombre que haya puesto el `admin` donde antes decía «Open Garage»: en la pestaña, en la pantalla de entrada y en la invitación. Los manuales siguen diciendo «Open Garage», porque cuentan cómo funciona el programa. |
+| `ADM-R006` | La web pide el nombre y el logo al abrirse, también antes de entrar, y los recuerda en ese dispositivo. Mientras llegan, usa los que recuerda. Si nunca los ha visto y no llegan, dice «Open Garage», sin logo. |
 
 ## Pantallas
 
@@ -86,7 +92,8 @@ que no existe.
 
 ### La invitación
 
-- Lleva la dirección de la web, el usuario, la contraseña temporal y hasta cuándo vale:
+- Lleva el nombre de la aplicación (`ADM-R005`), la dirección de la web, el usuario, la contraseña
+  temporal y hasta cuándo vale:
 
   ```
   Open Garage
@@ -115,13 +122,42 @@ que no existe.
   equipo, cómo copiar a mano la carpeta de los datos. Lo previsto va en el último capítulo.
 - Abrir la web a la red local es una orden, `scripts/abrir-red-local.sh`. Qué hace está en
   [`cimientos_acceptance_tests.md`](cimientos_acceptance_tests.md), AC-403.
+- Con la parte 3, cuenta también cómo cambiar el nombre y el logo, y que se ven sin entrar.
+
+### Nombre y logo
+
+Es la parte 3. Se llega desde «Administración», en «Nombre y logo».
+
+- Arriba avisa: lo que se pone aquí lo ve cualquiera que abra la dirección, también sin entrar.
+- **El nombre.** Un campo con el actual y «Guardar». Dice dónde sale: en la pestaña, en la pantalla de
+  entrada y en las invitaciones.
+- **El logo.** Si hay, se ve como queda en la pantalla de entrada y como icono, con «Cambiar logo» y
+  «Quitar logo». Si no, «Poner logo».
+- Poner o cambiar el logo abre el selector de ficheros: PNG, JPG o WebP. También vale una foto del móvil.
+  La web lo reduce, como mucho a 512 px de lado y sin agrandarlo, y lo envía en PNG, con su
+  transparencia (`IDN-R019`).
+- Quitar el logo pregunta antes, y dice que vuelve el icono de siempre.
+- Al guardar, la pestaña, la cabecera y el icono cambian en el acto. Quien ya tenga la web abierta lo
+  verá al volver a abrirla.
+
+### Dónde se ven el nombre y el logo
+
+- **La pantalla de entrada:** el logo, grande, encima del nombre.
+- **La cabecera** de cada pantalla: el logo, pequeño, junto al nombre del taller.
+- **La pestaña:** el nombre en su título, y el icono en lugar del de Open Garage.
+- **La invitación:** su primera línea es el nombre.
+- Sin logo, todo queda como hasta ahora: sin imagen en la entrada ni en la cabecera, y el icono de
+  siempre en la pestaña.
+- Un lector de pantalla no anuncia el logo: lo que dice ya está escrito, en el título o al lado.
+- `index.html` no escribe ningún nombre: la web lo pone en cuanto lo sabe. El manifiesto sigue diciendo
+  «Open Garage» hasta la E12, que lo cambiará por estos.
 
 El manual de uso gana un capítulo, «Las cuentas de tu taller», para quien es responsable (`DOCS-R003`).
 
 ## Validaciones
 
 Las de [`identity`](identity_spec.md). La web solo comprueba antes de enviar que lo obligatorio no está
-vacío.
+vacío, y que el logo elegido se puede abrir como imagen.
 
 ## Errores esperados
 
@@ -132,12 +168,16 @@ El mensaje del servidor, junto a su campo (`WEB-R005`). Los que pone la web:
 | Se corta la conexión justo al crear un taller o una cuenta | «No se sabe si ha llegado a crearse. Míralo en la lista antes de repetirlo; si está, restablece su contraseña», con un enlace a la lista |
 | No se ha podido copiar | «No se ha podido copiar. Selecciona el texto y cópialo tú» |
 | No se ha podido enviar | «No se ha podido enviar. Copia el texto y pásaselo tú» |
+| El navegador no puede abrir la imagen elegida, o es un SVG | «No se ha podido abrir la imagen. Prueba con un PNG, un JPG o un WebP» |
+| nginx rechaza el logo por pasar de 1 MB, sin el formato de la API | «El logo ocupa demasiado. Prueba con una imagen más sencilla» |
 
 ## Dependencias
 
 - Usa la API de `identity`. Le añade una ruta: consultar un taller, para que su pantalla se pueda abrir
   directamente. Está en [`identity_contracts.md`](identity_contracts.md).
-- No necesita ninguna librería, ninguna tabla ni ningún trabajo en cola.
+- La parte 3 usa las rutas del nombre y el logo, también de `identity` (ADR-0026).
+- No necesita ninguna librería ni ningún trabajo en cola. La parte 3 reduce el logo en el navegador,
+  como la foto de portada, y su tabla es de `identity`.
 
 ## Orden de construcción
 
@@ -147,12 +187,19 @@ De la parte 1:
 2. Las cuentas de tu taller, y su capítulo en el manual de uso. **Hecho.**
 3. El manual de administración, y la orden que abre la web a la red local. **Hecho.**
 
+De la parte 3:
+
+1. La especificación y ADR-0026. **Hecho.**
+2. El servidor: la tabla, las rutas y el logo.
+3. La web: el nombre y el logo en todas las pantallas, y «Nombre y logo».
+4. Su apartado en el manual de administración.
+
 ## Pendiente para las demás partes
 
 - **Parte 2.** Borrar una categoría o un modelo pide elegir a cuál pasa lo que tenía (`TAX-R002`,
   `VEH-R007`). El `admin` no ve de quién es.
-- **Parte 3.** El nombre y el logo se ven antes de entrar. Habrá que decidir qué formatos se admiten y qué
-  icono sale al instalar la aplicación en un móvil (E12).
+- **Parte 3.** El icono para instalar la aplicación en un móvil saldrá del icono cuadrado del logo, en la
+  E12.
 - **Parte 4.** Las copias están en [`ops_spec.md`](ops_spec.md) (ADR-0024). Restaurar una copia lo hace
   siempre una persona, nunca la aplicación por su cuenta. Falta el estado del sistema: el espacio, la cola
   y los servicios en marcha.

@@ -1,9 +1,9 @@
 # Spec — `identity`
 
 - **Contexto:** `identity`
-- **Épica:** `E2`
-- **Estado:** aprobada e implementada
-- **ADRs relacionados:** 0009, 0012, 0015, 0016
+- **Épica:** `E2`. El nombre y el logo de la aplicación, `E11` (parte 3)
+- **Estado:** aprobada e implementada. El nombre y el logo, aprobados y sin implementar
+- **ADRs relacionados:** 0009, 0012, 0015, 0016, 0026
 
 ## Propósito
 
@@ -21,6 +21,7 @@ dependen de ese dato.
 - Espera creciente tras varios accesos fallidos.
 - Registro de las acciones de administración en `audit_log`, común a todos los módulos.
 - Sesión obligatoria en toda la API, también en las rutas de módulos futuros.
+- El nombre de la aplicación y su logo, que se ven antes de entrar (E11, ADR-0026).
 
 ## Fuera de alcance
 
@@ -40,6 +41,7 @@ dependen de ese dato.
 | `Session` | Un navegador con la sesión abierta | vigente, caducada |
 | `LoginAttempts` | Accesos fallidos seguidos con un mismo nombre | libre, en espera |
 | `AuditEntry` | Quién hizo qué y cuándo | no cambia nunca |
+| `Installation` | La instalación: el nombre de la aplicación y su logo | una sola, con logo o sin él |
 
 ## Quién puede hacer qué
 
@@ -49,6 +51,9 @@ dependen de ese dato.
 | Ver y gestionar las cuentas `user` y `owner` de su taller | No | Sí | Sí |
 | Crear, renombrar, desactivar y reactivar talleres | No | No | Sí |
 | Ver los responsables de otros talleres y restablecer su contraseña | No | No | Sí |
+| Cambiar el nombre de la aplicación, y poner o quitar su logo | No | No | Sí |
+
+Ver el nombre y el logo no exige sesión (`IDN-R018`).
 
 En su propio taller, el `admin` hace también de responsable. Nadie puede desactivar su
 propia cuenta ni restablecerse la contraseña: para eso está cambiarla, que pide la actual.
@@ -73,8 +78,11 @@ propia cuenta ni restablecerse la contraseña: para eso está cambiarla, que pid
 | `IDN-R014` | La sesión se prolonga con el uso y caduca si deja de usarse. |
 | `IDN-R015` | De una contraseña se exige longitud, no símbolos. No puede ser la actual ni el nombre de usuario. |
 | `IDN-R016` | La API comprueba o guarda dos contraseñas a la vez como mucho. Las demás esperan su turno: no se rechaza a nadie. |
+| `IDN-R017` | La aplicación tiene un nombre y, si se quiere, un logo. Son de toda la instalación, no de un taller. Solo los cambia el `admin`, y queda anotado en `audit_log`. |
+| `IDN-R018` | El nombre y el logo se ven sin sesión (ADR-0026). Lo que dan esas rutas no dice nada de ningún taller ni de ninguna cuenta. |
+| `IDN-R019` | El logo se guarda en PNG, de como mucho 512 px de lado, sin nada más que la imagen. De él sale un icono cuadrado con el logo entero en el centro. No se conserva lo que se envió. |
 
-Cinco motivos que no son evidentes:
+Seis motivos que no son evidentes:
 
 - **`IDN-R003`.** `SEC-R003` dice que el `admin` crea a los responsables, sin aclarar si solo
   al principio. Si pudiera añadirlos a un taller en marcha, podría crearse una cuenta en él
@@ -90,6 +98,9 @@ Cinco motivos que no son evidentes:
 - **`IDN-R016`.** Cada contraseña ocupa 64 MiB mientras se comprueba, también la de un nombre que no
   existe. Sin un tope, cuatro accesos a la vez dejaban sin memoria a una API limitada a 320 MB, y para
   provocarlo no hacía falta tener cuenta. Medido el 2026-12-25.
+- **`IDN-R019`.** Un PNG puede decir que mide mucho más de lo que pesa, y abrirlo gasta según lo que
+  dice: uno de 160 KB ocupó más de 400 MB (`vehicles_spec.md`). Por eso lo reduce el navegador, y el
+  servidor lee el tamaño antes de abrirlo. El PNG conserva la transparencia, que en un logo es lo normal.
 
 ## Excepciones a reglas existentes
 
@@ -116,6 +127,8 @@ las sesiones del responsable y queda anotado en `audit_log`.
 | Nombre de usuario | De 3 a 32 caracteres: letras de la `a` a la `z`, números, punto, guion y guion bajo. Se pasa a minúsculas y se quitan los espacios de los extremos, que el teclado del móvil añade solo | `validation_error` |
 | Contraseña | De 12 a 128 caracteres, sin exigir símbolos ni mayúsculas. Distinta de la actual y del nombre de usuario | `validation_error` |
 | Nombre del taller | De 1 a 80 caracteres. No se repite | `validation_error`, `conflict` |
+| Nombre de la aplicación | De 1 a 40 caracteres, sin saltos de línea. Se quitan los espacios de los extremos | `validation_error` |
+| Logo | Un PNG de una sola imagen, que se pueda abrir, sin que ningún lado pase de 512 px. Hasta 1 MB | `validation_error`, `file_too_large` |
 
 La contraseña se normaliza (Unicode NFC) antes de calcular su hash, para que una «ñ» valga lo
 mismo desde cualquier teclado.
@@ -131,6 +144,10 @@ mismo desde cualquier teclado.
 | `permission_denied` | Su rol no lo permite | «No tienes permiso para esta operación» |
 | `not_found` | Cuenta inexistente o de otro taller | «No se encontró la cuenta» |
 | `conflict` | Nombre ocupado | «Ese nombre de usuario no está disponible» |
+| `validation_error` | Nombre de la aplicación vacío, demasiado largo o con saltos de línea | «Escribe un nombre de 1 a 40 caracteres, en una sola línea» |
+| `validation_error` | El logo no es un PNG que se pueda abrir, o es demasiado grande | «El logo tiene que ser un PNG de como mucho 512 px de lado» |
+| `file_too_large` | El logo pasa de 1 MB | «El logo ocupa demasiado. Prueba con una imagen más sencilla» |
+| `not_found` | Se pide el logo y no hay | «No hay logo» |
 
 ## Valores acordados
 
@@ -141,6 +158,9 @@ mismo desde cualquier teclado.
 | Validez de la contraseña temporal | 7 días | Da tiempo a entregarla sin dejar una puerta abierta |
 | Espera tras el quinto fallo seguido y los siguientes | 1, 2, 4, 8 y 15 minutos. La cuenta se olvida a las 24 horas | Frena a quien prueba contraseñas y apenas molesta a quien se equivoca |
 | Argon2id | 64 MiB, 3 pasadas y 4 hilos, los valores de la librería | Es la opción del RFC 9106 para equipos con poca memoria |
+| Nombre de la aplicación al instalarla | «Open Garage» | Es el nombre del programa |
+| Lado mayor del logo | 512 px | Se ve bien en la pantalla de entrada de un móvil, y es el icono más grande que pide un móvil al instalar una web |
+| Peso del logo | 1 MB como mucho | Es el límite de nginx para todo lo que no son documentos |
 
 ## Riesgo aceptado
 

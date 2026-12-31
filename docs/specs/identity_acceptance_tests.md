@@ -64,6 +64,21 @@
   «Taller Sur».
 - **Y** `audit_log` guarda sobre qué cuenta y cuándo, sin autor.
 
+### AC-011 — Cambiar el nombre de la aplicación
+- **Dado** un `admin`
+- **Cuando** le pone «Talleres Ruiz»
+- **Entonces** `GET /api/v1/installation` lo devuelve, también sin sesión.
+- **Y** `audit_log` guarda quién lo cambió y cuándo, sin taller.
+
+### AC-012 — Poner y quitar el logo
+- **Dado** un `admin` y un PNG transparente de 400 × 100 px
+- **Cuando** lo pone como logo
+- **Entonces** sin sesión se descargan el logo, de 400 × 100 px, y el icono, de 400 × 400 px, con el logo
+  entero en el centro y transparente alrededor.
+- **Y** al quitarlo, `logo_url` e `icon_url` valen `null`, las dos imágenes responden 404 y sus ficheros
+  ya no están en el almacén.
+- **Y** `audit_log` guarda las dos acciones.
+
 ## Casos límite
 
 ### AC-101 — Caducidad por falta de uso
@@ -140,6 +155,26 @@
 - **Entonces** las contraseñas se comprueban de dos en dos y todas reciben su respuesta.
 - **Y** la API no se queda sin memoria.
 
+### AC-114 — Un logo sin datos ocultos
+- **Dado** un PNG con texto, una fecha y un perfil de color en sus bloques
+- **Cuando** se pone como logo
+- **Entonces** lo que se descarga es la misma imagen, sin ninguno de esos bloques.
+
+### AC-115 — Cambiar de logo
+- **Dado** un logo puesto
+- **Cuando** se pone otro
+- **Entonces** cambian `logo_url` e `icon_url`, y los ficheros del anterior ya no están en el almacén.
+
+### AC-116 — Espacios alrededor del nombre
+- **Dado** el nombre « Talleres Ruiz »
+- **Cuando** el `admin` lo guarda
+- **Entonces** queda «Talleres Ruiz».
+
+### AC-117 — Una instalación nueva
+- **Dado** una base de datos recién creada
+- **Cuando** se pide `GET /api/v1/installation`
+- **Entonces** se llama «Open Garage» y no tiene logo.
+
 ## Casos de error
 
 ### AC-201 — Un acceso fallido no da pistas
@@ -151,7 +186,7 @@
 ### AC-202 — Ninguna ruta abierta por descuido
 - **Dado** la aplicación con `APP_ENV=production`
 - **Cuando** se recorren todas las rutas registradas, sin sesión
-- **Entonces** todas responden 401, salvo las tres de la lista pública.
+- **Entonces** todas responden 401, salvo las seis de la lista pública.
 
 ### AC-203 — Rol insuficiente
 - **Dado** una cuenta `user` y otra `owner`
@@ -234,6 +269,28 @@
 - **Cuando** termina
 - **Entonces** explica el motivo, sale con código 1 y no ha cambiado nada.
 
+### AC-218 — Solo el administrador cambia el nombre y el logo
+- **Dado** un `owner`, un `user` y alguien sin sesión
+- **Cuando** intentan cambiar el nombre, poner el logo o quitarlo
+- **Entonces** los dos primeros reciben 403 y el tercero 401, y nada ha cambiado.
+- **Y** la imagen enviada no se ha llegado a abrir.
+
+### AC-219 — Un logo que no vale
+- **Dado** un JPG, un PNG de 513 px de lado, un PNG animado y un fichero dañado
+- **Cuando** el `admin` intenta poner cada uno
+- **Entonces** responde 422 y sigue el logo que había, sin ficheros nuevos en el almacén.
+- **Y** con más de 1 MB responde 413.
+
+### AC-220 — Un PNG preparado para gastar memoria
+- **Dado** un PNG de pocos KB que dice medir 30.000 × 30.000 px
+- **Cuando** el `admin` intenta ponerlo como logo
+- **Entonces** responde 422 sin haberlo abierto entero: la memoria apenas sube.
+
+### AC-221 — Un nombre que no vale
+- **Dado** un nombre vacío, uno de 41 caracteres y otro con un salto de línea
+- **Cuando** el `admin` intenta guardar cada uno
+- **Entonces** responde 422 en `body.name`, y sigue el nombre que había.
+
 ## Degradación
 
 ### AC-301 — Sin IA y sin internet
@@ -278,11 +335,14 @@
 | `IDN-R014` | AC-101 |
 | `IDN-R015` | AC-207 |
 | `IDN-R016` | AC-113 |
+| `IDN-R017` | AC-011, AC-012, AC-116, AC-117, AC-218, AC-221 |
+| `IDN-R018` | AC-011, AC-012, AC-202 |
+| `IDN-R019` | AC-012, AC-114, AC-115, AC-219, AC-220 |
 | `SEC-R001` | AC-210, AC-214 |
 | `SEC-R002` | AC-002, AC-003 |
 | `SEC-R003` | AC-004, AC-006 |
 | `SEC-R004` | AC-103, AC-110 |
-| `SEC-R005` | AC-202, AC-203 |
+| `SEC-R005` | AC-202, AC-203, AC-218 |
 | `WKS-R002` | AC-205 |
 | `WKS-R003`, `WKS-R004`, `TEST-R010` | AC-204 |
 | `WKS-R005` | AC-209 |

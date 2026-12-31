@@ -3,7 +3,7 @@
 > Estos criterios son la fuente de verdad de los tests (`TEST-R002`). Se escriben
 > **antes** del código. Los tests no se modifican para que pasen (`TEST-R001`).
 
-Son los de la parte 1. Los de las demás se añaden al detallar cada una.
+Son los de las partes 1 y 3. Los de las demás se añaden al detallar cada una.
 
 ## Camino feliz
 
@@ -63,6 +63,23 @@ Son los de la parte 1. Los de las demás se añaden al detallar cada una.
 - **Cuando** lo elige en «Administración»
 - **Entonces** se abre en otra pestaña.
 
+### AC-010 — Cambiar el nombre de la aplicación
+- **Dado** un `admin` en «Nombre y logo»
+- **Cuando** escribe «Talleres Ruiz» y guarda
+- **Entonces** la pestaña lo dice en el acto, y la siguiente invitación empieza por él.
+- **Y** quien abre la dirección sin haber entrado lo ve en la pantalla de entrada y en la pestaña.
+
+### AC-011 — Poner un logo
+- **Dado** un `admin` con una foto del móvil de 4000 × 3000 px
+- **Cuando** la elige como logo
+- **Entonces** la web envía un PNG de 512 × 384 px.
+- **Y** el logo sale en la pantalla de entrada, en la cabecera y en el icono de la pestaña.
+
+### AC-012 — Quitar el logo
+- **Dado** un logo puesto
+- **Cuando** el `admin` lo quita y lo confirma
+- **Entonces** la entrada y la cabecera quedan sin imagen, y la pestaña vuelve al icono de siempre.
+
 ## Casos límite
 
 ### AC-101 — Listas largas
@@ -97,6 +114,28 @@ Son los de la parte 1. Los de las demás se añaden al detallar cada una.
 - **Cuando** se ven en un móvil pequeño con la letra al doble
 - **Entonces** no se corta nada ni hay que desplazarse de lado.
 
+### AC-107 — Sin que asome «Open Garage»
+- **Dado** un dispositivo que ya ha abierto la web
+- **Cuando** la vuelve a abrir
+- **Entonces** el nombre y el logo salen desde el primer momento.
+
+### AC-108 — El servidor no da el nombre
+- **Dado** que `GET /installation` falla
+- **Cuando** se abre la web
+- **Entonces** usa el nombre y el logo que recuerda. Si nunca los ha visto, dice «Open Garage», sin
+  logo.
+
+### AC-109 — Un logo alargado y transparente
+- **Dado** un PNG transparente de 1200 × 300 px
+- **Cuando** se pone como logo
+- **Entonces** la web lo envía de 512 × 128 px, con su transparencia.
+- **Y** en la entrada y en la cabecera no se deforma ni se corta.
+
+### AC-110 — Nombre largo en una pantalla pequeña
+- **Dado** un nombre de 40 letras y un logo alargado
+- **Cuando** se ven la pantalla de entrada y la cabecera en un móvil pequeño con la letra al doble
+- **Entonces** no se corta nada ni hay que desplazarse de lado.
+
 ## Casos de error
 
 ### AC-201 — Nombre ocupado
@@ -119,6 +158,16 @@ Son los de la parte 1. Los de las demás se añaden al detallar cada una.
 - **Cuando** se pulsa «Copiar»
 - **Entonces** se dice, y el texto se puede seleccionar.
 
+### AC-205 — Una imagen que no se abre
+- **Dado** un fichero que no es una imagen, o un SVG
+- **Cuando** se elige como logo
+- **Entonces** se dice qué se admite, y no se envía nada.
+
+### AC-206 — Un logo que ocupa demasiado
+- **Dado** que nginx rechaza el logo por pasar de 1 MB
+- **Cuando** la web recibe la respuesta
+- **Entonces** pide una imagen más sencilla, y sigue el logo que había.
+
 ## Privacidad y seguridad
 
 ### AC-301 — Quien no debe no llega
@@ -137,6 +186,14 @@ Son los de la parte 1. Los de las demás se añaden al detallar cada una.
 - **Cuando** se miran los registros del servidor y `audit_log`
 - **Entonces** consta quién los creó y cuándo, y no aparece ninguna contraseña.
 
+### AC-304 — Antes de entrar, solo el nombre y el logo
+- **Dado** alguien sin sesión en la pantalla de entrada
+- **Cuando** se mira lo que ha pedido la web
+- **Entonces** solo ha pedido el nombre y las imágenes del logo, y nada de eso dice de qué taller ni de
+  qué cuenta es.
+- **Y** «Nombre y logo» solo se le ofrece al `admin`. A los demás, la dirección dice que esa página no
+  existe.
+
 ## Accesibilidad
 
 ### AC-401 — Revisión automática
@@ -148,6 +205,11 @@ Son los de la parte 1. Los de las demás se añaden al detallar cada una.
 - **Dado** el formulario de crear un taller
 - **Cuando** se completa sin ratón
 - **Entonces** al terminar, el teclado pasa a la invitación y se anuncia que el taller está creado.
+
+### AC-403 — El logo no estorba
+- **Dado** un logo puesto
+- **Cuando** se recorren la pantalla de entrada y la cabecera con un lector de pantalla
+- **Entonces** el logo no se anuncia, y el nombre se lee una sola vez.
 
 ## Degradación
 
@@ -164,14 +226,19 @@ Son los de la parte 1. Los de las demás se añaden al detallar cada una.
 | `ADM-R002` | AC-002, AC-103, AC-204 |
 | `ADM-R003` | AC-302 |
 | `ADM-R004` | AC-004, AC-005, AC-008 |
+| `ADM-R005` | AC-010 |
+| `ADM-R006` | AC-107, AC-108 |
 | `IDN-R002` | AC-201 |
 | `IDN-R003` | AC-001, AC-006, AC-007 |
 | `IDN-R005` a `IDN-R008` | AC-001, AC-004, AC-005, AC-006, AC-008 |
 | `IDN-R013` | AC-303 |
-| `WEB-R001` | AC-104, AC-301 |
-| `WEB-R005` y `WEB-R006` | AC-201, AC-202, AC-203, AC-204 |
-| `WEB-R008` | AC-106, AC-401, AC-402 |
+| `IDN-R017` | AC-010, AC-011, AC-012, AC-304 |
+| `IDN-R018` | AC-010, AC-304 |
+| `IDN-R019` | AC-011, AC-109, AC-205, AC-206 |
+| `WEB-R001` | AC-104, AC-301, AC-304 |
+| `WEB-R005` y `WEB-R006` | AC-201, AC-202, AC-203, AC-204, AC-205, AC-206 |
+| `WEB-R008` | AC-106, AC-110, AC-401, AC-402, AC-403 |
 | `WEB-R009` | AC-004, AC-005, AC-008 |
 | `WKS-R005` | AC-302 |
 
-AC-003, AC-009, AC-101, AC-105 y AC-501 comprueban las pantallas de la especificación.
+AC-003, AC-009, AC-012, AC-101, AC-105 y AC-501 comprueban las pantallas de la especificación.

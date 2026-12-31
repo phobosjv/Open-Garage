@@ -14,6 +14,7 @@ la sesión, en [`web_contracts.md`](web_contracts.md).
 | `/administracion/talleres/nuevo` | Crear un taller | `admin` |
 | `/administracion/talleres/:id` | Un taller | `admin` |
 | `/administracion/copias` | Copias de seguridad, en [`ops_contracts.md`](ops_contracts.md#web) | `admin` |
+| `/administracion/nombre-y-logo` | El nombre de la aplicación y su logo (parte 3) | `admin` |
 | `/cuentas` | Las cuentas de tu taller | `owner`, `admin` |
 | `/cuentas/nueva` | Añadir una cuenta | `owner`, `admin` |
 | `/manual-de-administracion.pdf` | El manual, tal cual. No es una pantalla | Lo enlaza `/administracion` |
@@ -35,11 +36,42 @@ Todas bajo `/api/v1`.
 | Un taller | `GET` y `PATCH /workshops/{id}`, `GET /workshops/{id}/owners`, `POST /accounts/{id}/password-resets` |
 | Las cuentas de tu taller | `GET /accounts`, `PATCH /accounts/{id}`, `POST /accounts/{id}/password-resets` |
 | Añadir una cuenta | `POST /accounts` |
+| Nombre y logo | `GET` y `PATCH /installation`, `PUT` y `DELETE /installation/logo` |
+| Todas, también antes de entrar | `GET /installation`, y las imágenes de `logo_url` e `icon_url` |
 
 ## Ruta nueva
 
 `GET /workshops/{id}`, que se añade para la pantalla de un taller. Es de `identity`, y está en
 [`identity_contracts.md`](identity_contracts.md).
+
+## Rutas de la parte 3
+
+Las del nombre y el logo, de `identity`, en [`identity_contracts.md`](identity_contracts.md). Las de
+leerlos no exigen sesión (ADR-0026).
+
+## El nombre y el logo en la web
+
+```ts
+export interface Installation {
+  name: string
+  logoUrl: string | null
+  iconUrl: string | null
+}
+
+/** El que ha llegado; si aún no, el que recuerda el dispositivo; si tampoco, «Open Garage» (ADM-R006). */
+export function useInstallation(): Installation
+
+/** El logo elegido, reducido a 512 px de lado como mucho y en PNG. Falla si no se puede abrir. */
+export function logoPngOf(file: File): Promise<Blob>
+```
+
+- Se pide una vez al abrir la web y otra al cambiarlo desde «Nombre y logo». No hace falta sesión.
+- Lo recuerda en `localStorage`: el nombre y las dos direcciones, que no son de nadie.
+- El icono de la pestaña es el `<link rel="icon">` de la página. Con logo, apunta a `iconUrl`; sin él,
+  a `/favicon.svg`.
+- `tabTitleOf` y la invitación toman el nombre de aquí. `invitationText` no cambia de forma.
+- `logoPngOf` admite PNG, JPG y WebP. Abre la imagen con el navegador, la dibuja en un `canvas` y la
+  saca en PNG, con su transparencia. No la agranda.
 
 ## La invitación
 
@@ -75,11 +107,13 @@ export function invitationText(invitation: Invitation, address: string | null): 
 ```
 frontend/src/
 ├── features/
-│   ├── admin/              # administración y talleres
+│   ├── admin/              # administración, talleres, y nombre y logo
 │   └── accounts/           # las cuentas de tu taller
 ├── components/             # la invitación y el campo de usuario, que usan los dos
-└── lib/                    # invitationText y las llamadas a la API
+└── lib/                    # invitationText, la instalación, logoPngOf y las llamadas a la API
 ```
+
+`lib/app-name.ts` deja de tener el nombre escrito: lo toma de la instalación.
 
 ## Eventos
 

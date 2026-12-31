@@ -6,7 +6,7 @@
 | `SEC-R002` | Sesión en cookie `HttpOnly`, `SameSite=Lax`, y `Secure` cuando se sirva por HTTPS. |
 | `SEC-R003` | El `admin` crea los talleres y a sus responsables (`owner`); cada responsable crea las cuentas de su taller. Sin auto-registro abierto. |
 | `SEC-R004` | Rate limiting en el login. Retardo creciente tras varios fallos. |
-| `SEC-R005` | Toda ruta salvo login y salud exige sesión válida. Las de administración exigen rol `admin`, verificado en el servidor, nunca solo en la interfaz. |
+| `SEC-R005` | Toda ruta salvo login, salud, y el nombre y el logo de la aplicación (ADR-0026) exige sesión válida. Las de administración exigen rol `admin`, verificado en el servidor, nunca solo en la interfaz. |
 | `SEC-R006` | Sin secretos en el repositorio. Solo `.env.example` con nombres y valores neutros. |
 | `SEC-R007` | Desde fuera se entra solo por la red privada de Tailscale (ADR-0015). Nunca con `tailscale funnel` ni con otro túnel público. `SESSION_COOKIE_SECURE=true`. |
 | `SEC-R008` | Toda ruta de fichero se resuelve y se valida contra `STORAGE_ROOT`. Ningún parámetro de usuario construye una ruta directamente. |

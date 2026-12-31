@@ -9,6 +9,9 @@ Este es el primer módulo con rutas propias, así que fija lo que seguirán los 
 - **Sesión.** La exigen todas las rutas salvo `POST /api/v1/sessions`, `GET /health` y
   `GET /health/ready`. En desarrollo, también están abiertas `/api/docs` y
   `/api/openapi.json`.
+- **El nombre y el logo** también se leen sin sesión (ADR-0026): `GET /api/v1/installation`,
+  `GET /api/v1/installation/logo` y `GET /api/v1/installation/icon`. Con ellas, en producción hay
+  seis rutas abiertas.
 - **Cuerpos.** Un campo que no esté en el contrato se rechaza con 422. Así nadie puede colar
   un `workshop_id` (`WKS-R002`). Un campo opcional se puede omitir, pero no enviar como
   `null`, salvo que su ruta diga otra cosa. Un cuerpo que no es JSON se rechaza aunque no
@@ -52,12 +55,19 @@ Se suman a los de `cimientos_contracts.md`.
 | `GET /api/v1/workshops/{workshop_id}` | `admin` |
 | `PATCH /api/v1/workshops/{workshop_id}` | `admin` |
 | `GET /api/v1/workshops/{workshop_id}/owners` | `admin` |
+| `GET /api/v1/installation` | Cualquiera |
+| `GET /api/v1/installation/logo` | Cualquiera |
+| `GET /api/v1/installation/icon` | Cualquiera |
+| `PATCH /api/v1/installation` | `admin` |
+| `PUT /api/v1/installation/logo` | `admin` |
+| `DELETE /api/v1/installation/logo` | `admin` |
 
 \* También con la contraseña temporal sin cambiar.
 
 - Con un rol que no figura en la tabla se responde 403 `permission_denied`.
 - Todas las respuestas llevan `Cache-Control: no-store`: algunas contienen una contraseña
   temporal.
+- Las imágenes del logo son la excepción: el navegador las guarda (ver su ruta).
 - En las rutas de talleres, `{workshop_id}` indica qué taller se administra. Nunca da acceso
   a sus datos privados: solo a su nombre, su estado y sus responsables.
 
@@ -94,6 +104,17 @@ que se confunden (`0` y `o`; `1`, `i` y `l`), porque se copiará de un mensaje o
 {
   "temporary_password": "k7mf-q2xr-9hdt-w4pb",
   "temporary_password_expires_at": "2026-12-29T10:00:00Z"
+}
+```
+
+**Instalación.** El nombre de la aplicación y, si tiene logo, dónde están el logo y su icono. Sin
+logo, `logo_url` e `icon_url` valen `null`.
+
+```json
+{
+  "name": "Open Garage",
+  "logo_url": "/api/v1/installation/logo?v=9c1f0a7e",
+  "icon_url": "/api/v1/installation/icon?v=9c1f0a7e"
 }
 ```
 
@@ -252,6 +273,66 @@ Renombrar, desactivar o reactivar. Admite uno de los dos campos o ambos.
 
 Responsables de un taller, para poder restablecer su contraseña. **200**, colección de
 cuentas `owner`. No incluye las `user`. Si el taller no existe, 404 `not_found`.
+
+### `GET /api/v1/installation`
+
+El nombre de la aplicación y su logo. **200**: la instalación. No exige sesión (`IDN-R018`): la web
+lo pide al abrirse, antes de entrar.
+
+### `PATCH /api/v1/installation`
+
+Cambiar el nombre de la aplicación.
+
+```json
+{ "name": "Talleres Ruiz" }
+```
+
+**200**: la instalación, también si ya se llamaba así. Si cambia, queda anotado en `audit_log` como
+`installation.renamed`.
+
+| Código | `error.code` | Cuándo |
+|---|---|---|
+| 422 | `validation_error` | Falta el nombre o no es válido. `details.fields`: `body.name` |
+
+### `GET /api/v1/installation/logo` y `GET /api/v1/installation/icon`
+
+**200** con la imagen. **404** `not_found` si no hay logo. No exigen sesión (`IDN-R018`).
+
+| Cabecera | Valor |
+|---|---|
+| `Content-Type` | `image/png`, siempre |
+| `Content-Disposition` | `inline`, sin nombre |
+| `Content-Security-Policy` | `default-src 'none'` (`SEC-R010`) |
+| `Cache-Control` | `public, max-age=31536000, immutable`. El navegador no la vuelve a pedir |
+
+- El logo conserva su forma. El icono es un cuadrado del lado mayor del logo, con el logo entero en el
+  centro y transparente alrededor.
+- Se piden con las direcciones de `logo_url` e `icon_url`. `v` no lo comprueba nadie: cambia con cada
+  logo nuevo, para que el navegador no enseñe el anterior.
+
+### `PUT /api/v1/installation/logo`
+
+Pone el logo, o sustituye al que hay. El cuerpo es la propia imagen, con `Content-Type: image/png`. No
+es un formulario ni JSON.
+
+**200**: la instalación, con sus direcciones nuevas. Queda anotado en `audit_log` como
+`installation.logo_set`.
+
+| Código | `error.code` | Cuándo | `details` |
+|---|---|---|---|
+| 413 | `file_too_large` | Pasa de 1 MB | `max_upload_mb`: 1 |
+| 422 | `validation_error` | No es un PNG que se pueda abrir, lleva más de una imagen o algún lado pasa de 512 px | `fields`: `body` |
+| 507 | `storage_full` | No queda espacio | |
+
+- La sesión y el rol se comprueban antes de leer la imagen.
+- El tamaño se lee en la cabecera del PNG, antes de abrirlo entero (`IDN-R019`).
+- nginx responde 413 sin este formato si se pasa de 1 MB, como en las demás rutas.
+- Si falla, sigue el logo que había. Si sale bien, los ficheros del anterior se borran.
+
+### `DELETE /api/v1/installation/logo`
+
+Quita el logo y lo borra para siempre, con su icono. Sin cuerpo. **204**, también si no había. Si
+había, queda anotado en `audit_log` como `installation.logo_removed`.
 
 ## Lo que usan los demás módulos
 
@@ -414,6 +495,24 @@ class PasswordHasher(Protocol):
     def needs_rehash(self, password_hash: str) -> bool: ...
 
 
+class InstallationRepository(Protocol):
+    def get(self) -> Installation: ...
+    def update(self, installation: Installation) -> None: ...
+
+
+class LogoFiles(Protocol):
+    def save(self, content: bytes) -> SavedLogo: ...
+    def locate(self, relative_path: str) -> Path: ...
+    def delete(self, relative_path: str) -> None: ...
+    def free_bytes(self) -> int: ...
+
+
+@dataclass(frozen=True)
+class SavedLogo:
+    logo_path: str  # relativas a STORAGE_ROOT (DATA-R003)
+    icon_path: str
+
+
 Fingerprint = Callable[[str], str]
 
 
@@ -424,6 +523,7 @@ class IdentityStore(Protocol):
     accounts: AccountRepository
     sessions: SessionRepository
     login_attempts: LoginAttemptsRepository
+    installation: InstallationRepository
     audit: AuditLog
 
 
@@ -441,6 +541,9 @@ IdentityTransaction = Callable[[], AbstractContextManager[IdentityStore]]
 | `PasswordHasher.verify` | `False` solo si la contraseña es otra. Un hash dañado es un error, no un acceso fallido |
 | `PasswordHasher.hash`, `verify` | Dos a la vez como mucho, entre las dos. Las demás esperan (`IDN-R016`) |
 | `PasswordHasher.needs_rehash` | Si se calculó con un coste distinto del actual. En ese caso se actualiza al entrar |
+| `InstallationRepository.get` | Siempre hay una: la migración la crea con «Open Garage» y sin logo |
+| `LogoFiles.save` | Lee el tamaño antes de abrir el PNG, lo vuelve a guardar sin nada más que la imagen y saca el icono (`IDN-R019`). `InvalidLogoError` si no vale, sin dejar nada en el disco. Los nombres de los ficheros son nuevos cada vez y no dicen nada |
+| `LogoFiles.delete` | No falla si el fichero ya no está |
 | `IdentityTransaction` | Hay dos: una para escribir y otra solo para leer, que no espera a quien escribe. La sesión se comprueba en cada petición con la segunda |
 
 La contraseña se comprueba siempre **fuera** de la transacción: Argon2id tarda décimas de
@@ -507,10 +610,18 @@ Si algo no es válido, no se guarda nada y termina con código 1.
 | | `workshop_id` | TEXT | Sí | Taller afectado. Sin valor: acción común |
 | | `action` | TEXT | No | Por ejemplo, `account.password_reset` |
 | | `target_id` | TEXT | No | Lo que se ha modificado |
+| `installation` | `id` | INTEGER | No | Clave primaria. Siempre 1: hay una sola fila |
+| | `name` | TEXT | No | El nombre de la aplicación |
+| | `logo_path` | TEXT | Sí | Ruta relativa a `STORAGE_ROOT` (`DATA-R003`). Sin valor, no hay logo |
+| | `icon_path` | TEXT | Sí | Igual. Tiene valor si y solo si lo tiene `logo_path` |
+| | `updated_at` | DATETIME | No | UTC |
 
 - La huella es HMAC-SHA-256 con `SECRET_KEY`. Cambiar esa clave cierra todas las sesiones.
 - El identificador de sesión son 32 bytes aleatorios.
 - `session` y `login_attempt` no llevan `workshop_id`: son datos de acceso, no del taller.
+- `installation` tampoco: es de toda la instalación. La migración crea su fila: «Open Garage», sin logo.
+- Las anotaciones del nombre y el logo en `audit_log` no llevan taller, y su `target_id` es
+  `installation`.
 
 ## Registro
 
