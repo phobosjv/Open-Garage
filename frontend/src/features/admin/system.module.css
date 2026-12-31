@@ -1,0 +1,52 @@
+/* minmax: sin él, un texto largo ensancha la columna más allá de la pantalla. */
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
+/*
+ * Vacío no deja hueco, pero sigue en la página: un lector de pantalla solo avisa de lo que cambia
+ * dentro de algo que ya estaba (AC-403).
+ */
+.problems:empty {
+  position: absolute;
+}
+
+/* Lo que va mal, con el rojo de los pilotos del salpicadero, el mismo de los fallos. */
+.problems ul,
+.failed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0.875rem 1rem;
+  border: 2px solid var(--piloto);
+  border-radius: 0.75rem;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+
+.problems li,
+.failed p {
+  color: var(--piloto);
+  font-weight: 500;
+}
+
+.failed {
+  gap: 0.75rem;
+  justify-items: start;
+}
+
+.request {
+  overflow-wrap: anywhere;
+}
+
+.failures {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  color: var(--gris);
+  list-style: none;
+}

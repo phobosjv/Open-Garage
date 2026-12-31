@@ -199,7 +199,7 @@ Sobre qué, con el nombre de ahora:
    1. Los latidos, la versión y `GET /api/v1/system-status`. **Hecho.**
    2. `GET /api/v1/admin-actions`. **Hecho.**
 3. La web, en dos piezas:
-   1. La pantalla «Estado del sistema» y el aviso en el inicio.
+   1. La pantalla «Estado del sistema» y el aviso en el inicio. **Hecho.**
    2. La pantalla «Registro de administración».
 4. Su apartado en el manual de administración.
 

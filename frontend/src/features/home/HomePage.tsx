@@ -5,6 +5,7 @@ import { ExpiringDocuments } from '../../components/ExpiringDocuments'
 import { Loaded } from '../../components/Loaded'
 import { Page } from '../../components/Page'
 import { StartSearch } from '../../components/SearchBox'
+import { SystemWarning } from '../../components/SystemWarning'
 import { UploadLink } from '../../components/UploadLink'
 import { AddVehicle, VehicleGrid } from '../../components/VehicleCard'
 import { useInstallation } from '../../lib/installation'
@@ -17,7 +18,13 @@ import styles from './HomePage.module.css'
 const SHOWN = 11
 const loadFirst = (signal: AbortSignal) => vehiclesApi.list({ limit: SHOWN }, signal)
 
-export function HomePage({ menu }: { menu: ReactNode }) {
+interface HomePageProps {
+  menu: ReactNode
+  /** La de esta web: la lleva app/, que es quien la conoce. */
+  webVersion: string
+}
+
+export function HomePage({ menu, webVersion }: HomePageProps) {
   const { state } = useSession()
   const { loaded } = useLoad(loadFirst)
   const { name } = useInstallation()
@@ -25,6 +32,8 @@ export function HomePage({ menu }: { menu: ReactNode }) {
   const hasVehicles = loaded.status === 'ready' && loaded.data.total > 0
   return (
     <Page title={workshop} tabTitle={name} actions={menu} footer={<UploadLink />}>
+      {/* Encima de lo de su taller: es de toda la instalación (system_spec.md). */}
+      <SystemWarning webVersion={webVersion} />
       <div className={styles.search}>
         <StartSearch label="Buscar documentos o coches" />
         <ButtonLink look="shortcut" to="/explorar">

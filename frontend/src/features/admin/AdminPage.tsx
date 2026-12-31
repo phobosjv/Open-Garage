@@ -11,6 +11,11 @@ export function AdminPage() {
           note="Crear un taller con su responsable, y los que ya hay"
         />
         <Row
+          to="/administracion/estado"
+          title="Estado del sistema"
+          note="El espacio libre, los documentos por preparar, los servicios y la versión"
+        />
+        <Row
           to="/administracion/copias"
           title="Copias de seguridad"
           note="Las que hay, hacer una ahora y restaurar una"

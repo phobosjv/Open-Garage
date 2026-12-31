@@ -6,6 +6,7 @@ import { AdminPage } from '../features/admin/AdminPage'
 import { BackupsPage } from '../features/admin/BackupsPage'
 import { InstallationPage } from '../features/admin/InstallationPage'
 import { NewWorkshopPage } from '../features/admin/NewWorkshopPage'
+import { SystemStatusPage } from '../features/admin/SystemStatusPage'
 import { WorkshopPage } from '../features/admin/WorkshopPage'
 import { WorkshopsPage } from '../features/admin/WorkshopsPage'
 import { EditCustomerPage, NewCustomerPage } from '../features/customers/CustomerFormPages'
@@ -30,6 +31,7 @@ import { MainMenu, SignOutButton } from './MainMenu'
 import { NotFoundPage } from './NotFoundPage'
 import { RequireRole } from './RequireRole'
 import { RequireSession, Root } from './Root'
+import { VERSION } from '../version'
 
 export const routes: RouteObject[] = [
   {
@@ -40,7 +42,7 @@ export const routes: RouteObject[] = [
       {
         element: <RequireSession />,
         children: [
-          { path: '/', element: <HomePage menu={<MainMenu />} /> },
+          { path: '/', element: <HomePage menu={<MainMenu />} webVersion={VERSION} /> },
           {
             path: '/cuenta/contrasena',
             element: <ChangePasswordPage signOut={<SignOutButton />} />,
@@ -78,6 +80,7 @@ export const routes: RouteObject[] = [
               { path: 'talleres', element: <WorkshopsPage /> },
               { path: 'talleres/nuevo', element: <NewWorkshopPage /> },
               { path: 'talleres/:id', element: <WorkshopPage /> },
+              { path: 'estado', element: <SystemStatusPage webVersion={VERSION} /> },
               { path: 'copias', element: <BackupsPage /> },
               { path: 'nombre-y-logo', element: <InstallationPage /> },
             ],
