@@ -28,6 +28,7 @@ test('lo que se puede administrar', async ({ page }) => {
   await shoot(page, 'administracion', [
     row('Talleres'),
     row('Copias de seguridad'),
+    row('Nombre y logo'),
     row('Manual de administración'),
   ])
 })
@@ -149,5 +150,17 @@ test('el destino', async ({ page, admin }) => {
     section.locator('dl'),
     button(section, 'Subir ahora'),
     button(section, 'Traer al servidor').first(),
+  ])
+})
+
+/** Sin logo propio: sale el de Open Garage, el que verá quien acaba de instalarla. */
+test('el nombre y el logo', async ({ page }) => {
+  await page.goto('/administracion/nombre-y-logo')
+  await expect(page.getByLabel('Poner otro logo')).toBeAttached()
+  // Los botones quedan donde el manual corta la captura: los cuenta el texto.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await shoot(page, 'nombre-y-logo', [
+    page.getByLabel('Nombre de la aplicación'),
+    page.getByRole('figure', { name: 'Al entrar' }),
   ])
 })

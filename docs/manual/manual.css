@@ -248,15 +248,17 @@ a {
   content: "";
 }
 
+/* Debajo del agujero, el logo de Open Garage: el mismo que lleva la web (ADR-0027). */
 .llave {
   position: absolute;
   top: 45mm;
   left: 34mm;
   width: 80mm;
   margin: 0;
-  padding: 27mm 0 13mm;
+  padding: 68mm 0 13mm;
   border-radius: 7mm;
-  background: #fff;
+  background: #fff url("../../frontend/public/logo-open-garage.png") center
+    25mm / 58mm auto no-repeat;
   color: var(--tinta);
   font: 700 34pt/1 "Barlow Semi Condensed";
   text-align: center;

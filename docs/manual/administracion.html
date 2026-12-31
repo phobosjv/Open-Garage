@@ -49,11 +49,12 @@
       <ul>
         <li>creas talleres y das acceso a su responsable;</li>
         <li>desactivas un taller, o lo vuelves a activar;</li>
-        <li>pones otra contraseña a un responsable que ha olvidado la suya.</li>
+        <li>pones otra contraseña a un responsable que ha olvidado la suya;</li>
+        <li>cambias el nombre de la aplicación y su logo.</li>
       </ul>
       <p>
-        También puedes corregir los datos de cualquier documento compartido,
-        desde su ficha.
+        También corriges los datos de cualquier documento compartido, desde su
+        ficha.
       </p>
 
       <h2>Qué no puedes ver, y qué sí</h2>
@@ -277,7 +278,7 @@ tailscale serve status</pre>
     </section>
 
     <section class="capitulo c4" id="talleres">
-      <h1>Los talleres</h1>
+      <h1>Los talleres, el nombre y el logo</h1>
       <div class="tarea">
         <div>
           <p class="entrada">
@@ -292,6 +293,10 @@ tailscale serve status</pre>
             <li>
               <b>Copias de seguridad.</b> Lo cuenta
               <a href="#copias">su capítulo</a>.
+            </li>
+            <li>
+              <b>Nombre y logo.</b> Lo cuenta
+              <a href="#nombre-y-logo">su apartado</a>.
             </li>
             <li><b>Este manual,</b> en otra pestaña.</li>
           </ol>
@@ -385,7 +390,51 @@ tailscale serve status</pre>
         />
       </div>
 
-      <h2>Las cuentas de administración</h2>
+      <div class="tarea">
+        <div>
+          <h2 id="nombre-y-logo">El nombre y el logo</h2>
+          <p>
+            Puedes llamar a la aplicación como quieras y ponerle tu logo.
+            Mientras no lo hagas, se llama Open Garage y lleva el suyo. En
+            <i>Administración</i>, elige <i>Nombre y logo</i>.
+          </p>
+          <ol class="pasos">
+            <li>
+              <b>El nombre,</b> de 40 letras como mucho. Sale en la pestaña del
+              navegador, en la pantalla de entrar y en las invitaciones. Pulsa
+              <i>Guardar</i>.
+            </li>
+            <li>
+              <b>El logo,</b> como queda al entrar y en la pestaña. Sale también
+              pequeño arriba en cada pantalla.
+            </li>
+          </ol>
+          <p>
+            Debajo está <i>Poner otro logo</i>. Vale un PNG, un JPG, un WebP o
+            una foto del móvil, y la web lo reduce sola. Con el tuyo puesto
+            salen <i>Cambiar logo</i> y <i>Volver al de Open Garage</i>, que
+            pregunta antes y borra el tuyo.
+          </p>
+          <p>
+            Se ven en el acto. Quien ya tenga la web abierta los verá al volver
+            a abrirla. Si dice que el logo ocupa demasiado, prueba con una
+            imagen más sencilla, con menos colores.
+          </p>
+        </div>
+        <img
+          class="alta-7"
+          src="generado/administracion/nombre-y-logo.png"
+          alt="La pantalla del nombre y el logo"
+        />
+      </div>
+      <div class="ojo">
+        <p>
+          <b>Los ve cualquiera que abra la dirección,</b> también sin entrar. No
+          pongas datos de nadie que no quiera que se vean.
+        </p>
+      </div>
+
+      <h2 class="en-otra-hoja">Las cuentas de administración</h2>
       <p>
         Se crean solo desde el servidor, con la orden del último paso de
         <a href="#instalar">Instalarla</a>. Cada una lleva su propio taller. Si
@@ -1192,7 +1241,6 @@ docker compose exec api python -m app.cli rebuild-search-index</pre>
           corregir modelos de coche y decidir el tamaño máximo de un documento,
           que ahora es de 200 MB.
         </li>
-        <li><b>El nombre de la aplicación y su logo.</b></li>
       </ul>
       <p>
         El fichero <code>.env</code> trae también variables para un asistente

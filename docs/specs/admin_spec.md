@@ -19,7 +19,7 @@ Se entrega por partes. Aquí se detallan la primera y la tercera. Las copias de 
 |---|---|---|
 | 1 | Talleres, sus responsables y las cuentas de cada taller. El manual de administración | Está hecha |
 | 2 | Lo común a todos los talleres: categorías, modelos y tamaño máximo de un documento | Está hecha |
-| 3 | El nombre de la aplicación y su logo (ADR-0026). Sin el suyo, el de Open Garage (ADR-0027) | Hechos el servidor y la web, también el logo de Open Garage cuando no hay otro. Falta el manual de administración |
+| 3 | El nombre de la aplicación y su logo (ADR-0026). Sin el suyo, el de Open Garage (ADR-0027) | Está hecha. Falta instalarla |
 | 4 | Las copias de seguridad, en [`ops_spec.md`](ops_spec.md). Después, el estado del sistema | Hechas las copias: se ven, se hacen, se restauran, se exportan, se importan y se guardan fuera del servidor (ADR-0025). Falta el estado del sistema |
 
 ## Fuera de alcance
@@ -203,7 +203,7 @@ De la parte 3:
    3. El logo de Open Garage cuando no hay otro, sus iconos y «Volver al de Open Garage» (ADR-0027).
       **Hecho.**
 4. Su apartado en el manual de administración, y el logo de Open Garage en la portada de los dos
-   manuales.
+   manuales. **Hecho.**
 
 ## Pendiente para las demás partes
 
