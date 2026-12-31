@@ -1,6 +1,8 @@
+import { randomUUID } from 'node:crypto'
+
 import type { Page } from '@playwright/test'
 
-import { expect, expectAccessible, signIn, test, type Account } from './support'
+import { expect, expectAccessible, signIn, succeed, test, type Account } from './support'
 
 /** Quien administra la instalación de prueba. Que no lo sea nadie lo comprueba `support.ts`. */
 const ADMIN: Account = {
@@ -77,4 +79,34 @@ test('AC-402 y AC-404: el aviso del inicio lleva al estado, solo con el teclado'
   await page.keyboard.press('Enter')
   await expect(again).toBeFocused()
   await expect(fact(page, 'Preparar documentos')).toContainText('Parado desde el')
+})
+
+test('AC-405 y AC-404: el registro, con nombres largos, cabe en un móvil de 390 px', async ({
+  page,
+  admin,
+}) => {
+  const mark = randomUUID().slice(0, 8)
+  // Sin espacios: es lo peor para que quepa, porque no se puede partir por ningún sitio.
+  const workshop = `Tallerdereparacióndevehículosclásicos${mark}`.padEnd(60, 'o')
+  const owner_username = `prueba-${mark}`
+  await succeed(admin.post('/api/v1/workshops', { data: { name: workshop, owner_username } }))
+  const model = {
+    kind: 'car',
+    brand: 'SEAT',
+    name: `Ibizacupraconcarroceríadetrespuertas${mark}`.padEnd(60, 'x'),
+    year_from: 1999,
+    fuel: 'diesel',
+    engine_code: `E2E${mark}`,
+  }
+  const created = await (
+    await succeed(admin.post('/api/v1/vehicle-models', { data: model }))
+  ).json()
+  await succeed(admin.patch(`/api/v1/vehicle-models/${created.id}`, { data: { year_to: 2002 } }))
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/administracion/registro')
+  await signIn(page, ADMIN)
+  await expect(page.getByText(`Creó el taller «${workshop}»`)).toBeVisible()
+  await expect(page.getByText(`Corrigió el modelo «SEAT ${model.name}, 1999 a 2002»`)).toBeVisible()
+  await expectAccessible(page)
 })

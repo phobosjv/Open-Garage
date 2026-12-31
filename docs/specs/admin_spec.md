@@ -22,7 +22,7 @@ Se entrega por partes. Aquí se detallan la primera y la tercera. Las copias de 
 | 2 | Lo común a todos los talleres: categorías, modelos y tamaño máximo de un documento | Está hecha |
 | 3 | El nombre de la aplicación y su logo (ADR-0026). Sin el suyo, el de Open Garage (ADR-0027) | Está hecha |
 | 4 | Las copias de seguridad, en [`ops_spec.md`](ops_spec.md) | Está hecha: se ven, se hacen, se restauran, se exportan, se importan y se guardan fuera del servidor (ADR-0025) |
-| 5 | El estado del sistema y el registro de administración, en [`system_spec.md`](system_spec.md) (ADR-0028) | Especificada. Hechos en el servidor el estado del sistema y el registro, y en la web la pantalla del estado y el aviso del inicio. Falta la pantalla del registro y el manual |
+| 5 | El estado del sistema y el registro de administración, en [`system_spec.md`](system_spec.md) (ADR-0028) | Especificada. Hechos el estado del sistema, el aviso del inicio y el registro, en el servidor y en la web. Falta el manual |
 
 ## Fuera de alcance
 

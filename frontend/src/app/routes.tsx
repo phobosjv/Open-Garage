@@ -2,6 +2,7 @@ import type { RouteObject } from 'react-router-dom'
 
 import { AccountsPage } from '../features/accounts/AccountsPage'
 import { NewAccountPage } from '../features/accounts/NewAccountPage'
+import { AdminLogPage } from '../features/admin/AdminLogPage'
 import { AdminPage } from '../features/admin/AdminPage'
 import { BackupsPage } from '../features/admin/BackupsPage'
 import { InstallationPage } from '../features/admin/InstallationPage'
@@ -83,6 +84,7 @@ export const routes: RouteObject[] = [
               { path: 'estado', element: <SystemStatusPage webVersion={VERSION} /> },
               { path: 'copias', element: <BackupsPage /> },
               { path: 'nombre-y-logo', element: <InstallationPage /> },
+              { path: 'registro', element: <AdminLogPage /> },
             ],
           },
           { path: '*', element: <NotFoundPage /> },

@@ -26,6 +26,11 @@ export function AdminPage() {
           note="El de la aplicación y su logo, que ve cualquiera que abra la dirección"
         />
         <Row
+          to="/administracion/registro"
+          title="Registro de administración"
+          note="Lo que se ha hecho en la administración: qué, sobre qué, quién y cuándo"
+        />
+        <Row
           file="/manual-de-administracion.pdf"
           title="Manual de administración"
           note="En PDF. Instalar el servidor, abrirlo a otros equipos, hacer copias y actualizarlo"
