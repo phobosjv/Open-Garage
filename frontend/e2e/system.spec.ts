@@ -73,10 +73,13 @@ test('AC-402 y AC-404: el aviso del inicio lleva al estado, solo con el teclado'
   await expect(page.getByRole('alert').first()).toContainText(STOPPED)
   await expectAccessible(page)
 
-  // Al volver a mirar, lo que se ve se queda, y el teclado sigue en el botón.
+  // Al volver a mirar, lo que se ve se queda, y el teclado sigue en el botón. Se espera a que llegue
+  // la respuesta: lo de antes ya está en pantalla, y la prueba acabaría con la petición a medias.
   const again = page.getByRole('button', { name: 'Volver a mirar' })
   await again.focus()
+  const looked = page.waitForResponse((response) => response.url().endsWith(STATUS))
   await page.keyboard.press('Enter')
+  await looked
   await expect(again).toBeFocused()
   await expect(fact(page, 'Preparar documentos')).toContainText('Parado desde el')
 })
@@ -90,10 +93,11 @@ test('AC-405 y AC-404: el registro, con nombres largos, cabe en un móvil de 390
   const workshop = `Tallerdereparacióndevehículosclásicos${mark}`.padEnd(60, 'o')
   const owner_username = `prueba-${mark}`
   await succeed(admin.post('/api/v1/workshops', { data: { name: workshop, owner_username } }))
+  // Los modelos son de todos: con una marca que no busca ninguna otra prueba, a nadie más le sale.
   const model = {
     kind: 'car',
-    brand: 'SEAT',
-    name: `Ibizacupraconcarroceríadetrespuertas${mark}`.padEnd(60, 'x'),
+    brand: 'Pegaso',
+    name: `Z102berlinetaconcarroceríadealuminio${mark}`.padEnd(60, 'x'),
     year_from: 1999,
     fuel: 'diesel',
     engine_code: `E2E${mark}`,
@@ -107,6 +111,8 @@ test('AC-405 y AC-404: el registro, con nombres largos, cabe en un móvil de 390
   await page.goto('/administracion/registro')
   await signIn(page, ADMIN)
   await expect(page.getByText(`Creó el taller «${workshop}»`)).toBeVisible()
-  await expect(page.getByText(`Corrigió el modelo «SEAT ${model.name}, 1999 a 2002»`)).toBeVisible()
+  await expect(
+    page.getByText(`Corrigió el modelo «Pegaso ${model.name}, 1999 a 2002»`),
+  ).toBeVisible()
   await expectAccessible(page)
 })
