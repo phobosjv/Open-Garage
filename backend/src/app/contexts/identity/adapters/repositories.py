@@ -226,7 +226,7 @@ class SqlAuthorNames:
 
     def of(self, account_ids: Collection[str]) -> Mapping[str, str]:
         query = sa.select(AccountRow.id, AccountRow.username).where(AccountRow.id.in_(account_ids))
-        return dict(self._db.execute(query).tuples().all())
+        return dict(self._db.execute(query).all())
 
 
 class SqlIdentityStore:
