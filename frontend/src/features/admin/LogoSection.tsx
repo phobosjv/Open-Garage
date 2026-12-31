@@ -9,6 +9,7 @@ import {
   installation,
   installationApi,
   installationOf,
+  OPEN_GARAGE_ICON,
   useInstallation,
 } from '../../lib/installation'
 import { logoPngOf } from '../../lib/logo-png'
@@ -20,7 +21,10 @@ export type LogoDone = 'logo_set' | 'logo_removed'
 /** Lo que ofrece el dispositivo, también las fotos del móvil. Lo demás se rechaza al abrirlo. */
 const LOGO_FILES = 'image/png,image/jpeg,image/webp'
 
-/** Cómo queda el logo, y ponerlo, cambiarlo o quitarlo. Se ve en el acto en todas partes. */
+/**
+ * Cómo queda el logo, y poner otro o volver al de Open Garage (ADR-0027). Se ve en el acto en todas
+ * partes.
+ */
 export function LogoSection({ onDone }: { onDone: (what: LogoDone) => void }) {
   const { logoUrl, iconUrl } = useInstallation()
   const { isSending, error, send } = useSending()
@@ -34,18 +38,20 @@ export function LogoSection({ onDone }: { onDone: (what: LogoDone) => void }) {
     <section className={styles.section} aria-labelledby="logo">
       <h2 id="logo">Logo</h2>
       {error && <ErrorNotice error={error} />}
-      {logoUrl && iconUrl ? (
-        <Preview iconUrl={iconUrl} />
-      ) : (
-        <p>Sin logo. Vale un PNG, un JPG, un WebP o una foto del móvil.</p>
+      {!logoUrl && (
+        <p>
+          Es el de Open Garage. Puedes poner otro: vale un PNG, un JPG, un WebP o una foto del
+          móvil.
+        </p>
       )}
+      <Preview iconUrl={iconUrl ?? OPEN_GARAGE_ICON} />
       <div className={styles.actions}>
         <FileButton accept={LOGO_FILES} onPick={(file) => void send(() => put(file))}>
-          {logoUrl ? 'Cambiar logo' : 'Poner logo'}
+          {logoUrl ? 'Cambiar logo' : 'Poner otro logo'}
         </FileButton>
         {logoUrl && (
           <Button look="second" onClick={() => setRemoving(true)}>
-            Quitar logo
+            Volver al de Open Garage
           </Button>
         )}
       </div>
@@ -71,13 +77,13 @@ function RemoveLogo({ onClose, onRemoved }: RemoveLogoProps) {
   }
   return (
     <ConfirmDialog
-      title="¿Quitar el logo?"
+      title="¿Volver al logo de Open Garage?"
       keep="Dejarlo"
-      action="Quitar logo"
+      action="Volver al de Open Garage"
       onConfirm={remove}
       onClose={onClose}
     >
-      <p>La pantalla de entrada se queda sin imagen, y la pestaña vuelve al icono de siempre.</p>
+      <p>La entrada, la cabecera y la pestaña vuelven al logo de Open Garage.</p>
     </ConfirmDialog>
   )
 }

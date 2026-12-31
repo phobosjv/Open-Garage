@@ -14,10 +14,13 @@ export interface Installation {
 export const PROGRAM_NAME = 'Open Garage'
 export const AS_INSTALLED: Installation = { name: PROGRAM_NAME, logoUrl: null, iconUrl: null }
 
+/** El logo de Open Garage y su icono, que lleva la web: salen cuando no hay logo propio (ADR-0027). */
+export const OPEN_GARAGE_LOGO = '/logo-open-garage.png'
+export const OPEN_GARAGE_ICON = '/icons/icon-192.png'
+
 const MEMORY = 'instalacion'
 /** Las imágenes solo vienen de aquí. Lo que diga otra cosa no lo ha guardado esta web. */
 const IMAGES = '/api/v1/installation/'
-const USUAL_ICON = { href: '/favicon.svg', type: 'image/svg+xml' }
 const TOO_HEAVY = 'El logo ocupa demasiado. Prueba con una imagen más sencilla'
 
 export function installationOf(response: InstallationResponse): Installation {
@@ -99,12 +102,12 @@ export function startInstallation(store = installation): Promise<void> {
   return store.load()
 }
 
-/** Con logo, su icono. Sin él, el de siempre. */
+/** Con logo propio, su icono. Sin él, el de Open Garage. */
 function showIcon({ iconUrl }: Installation) {
   const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]')
   if (!link) return
-  link.type = iconUrl ? 'image/png' : USUAL_ICON.type
-  link.href = iconUrl ?? USUAL_ICON.href
+  link.type = 'image/png'
+  link.href = iconUrl ?? OPEN_GARAGE_ICON
 }
 
 /** Nada si no lo ha visto nunca, o si lo guardado no tiene sentido. */

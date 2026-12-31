@@ -54,7 +54,10 @@ test('AC-302: la web no guarda nada en el dispositivo', async ({ page, account }
   ])
   expect(kept.databases).toEqual([])
   expect(
-    kept.cached.filter((path) => !/^\/(assets\/|favicon\.svg|index\.html)/.test(path)),
+    // La web, con el logo de Open Garage y su icono (ADR-0027).
+    kept.cached.filter(
+      (path) => !/^\/(assets\/|index\.html|logo-open-garage\.png|icons\/icon-192\.png)/.test(path),
+    ),
   ).toEqual([])
 })
 

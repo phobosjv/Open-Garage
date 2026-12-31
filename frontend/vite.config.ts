@@ -78,7 +78,14 @@ export default defineConfig({
       registerType: 'autoUpdate',
       manifest: false,
       workbox: {
-        globPatterns: ['index.html', 'assets/*.{js,css,woff2}', 'favicon.svg'],
+        // El logo de Open Garage y su icono, que salen mientras no haya otro (ADR-0027). Los iconos
+        // grandes los pide el móvil al instalarla.
+        globPatterns: [
+          'index.html',
+          'assets/*.{js,css,woff2}',
+          'logo-open-garage.png',
+          'icons/icon-192.png',
+        ],
         // El visor se descarga al abrir el primer documento, no al entrar (AC-603).
         globIgnores: ['assets/pdf*'],
         // Sin esto, «/» saldría siempre de la copia guardada, sin preguntar al servidor.

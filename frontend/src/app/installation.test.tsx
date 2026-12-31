@@ -13,8 +13,12 @@ const RUIZ: Installation = {
   iconUrl: '/api/v1/installation/icon?v=9c1f0a7e',
 }
 
+/** El de Open Garage, que lleva la web (ADR-0027). */
+const OPEN_GARAGE_LOGO = '/logo-open-garage.png'
+
 /** Las imágenes que hay en esa parte. El logo no tiene nombre, así que no se busca por su papel. */
 const imagesIn = (part: Element | null) => [...(part?.querySelectorAll('img') ?? [])]
+const sourcesIn = (part: Element | null) => imagesIn(part).map((image) => image.getAttribute('src'))
 
 afterEach(() => {
   installation.note(AS_INSTALLED)
@@ -35,14 +39,15 @@ test('AC-403: la entrada lleva el logo encima del nombre, y el nombre se lee una
   expect(document.title).toBe('Entrar - Talleres Ruiz')
 })
 
-test('sin logo, la entrada queda como siempre', async () => {
+test('AC-013: sin logo propio, la entrada lleva el de Open Garage', async () => {
   fakeApi({ [CURRENT]: failure(401, 'unauthenticated') })
   renderApp('/entrar')
 
   const heading = await screen.findByRole('heading', { level: 1 })
 
   expect(heading.textContent).toBe('Open Garage')
-  expect(imagesIn(document.body)).toEqual([])
+  expect(sourcesIn(document.body)).toEqual([OPEN_GARAGE_LOGO])
+  expect(imagesIn(heading)[0]?.getAttribute('alt')).toBe('')
   expect(document.title).toBe('Entrar - Open Garage')
 })
 
@@ -100,7 +105,7 @@ test('si cambian, la pestaña y la cabecera cambian en el acto', async () => {
   act(() => installation.note({ name: 'Motos Sol', logoUrl: null, iconUrl: null }))
 
   await waitFor(() => expect(document.title).toBe('Motos Sol'))
-  expect(imagesIn(screen.getByRole('banner'))).toEqual([])
+  expect(sourcesIn(screen.getByRole('banner'))).toEqual([OPEN_GARAGE_LOGO])
 })
 
 test('la invitación empieza por el nombre de la aplicación', () => {

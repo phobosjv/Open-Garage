@@ -31,6 +31,11 @@ const SHORT_NAME = 'Talleres Ruiz'
 const LONG_NAME = 'Talleres Mecánicos Hermanos Ruiz Sánchez'
 /** Alargado, como tantos logos: cuatro veces más ancho que alto. */
 const LOGO = { width: 512, height: 128 }
+/** Los de Open Garage, que lleva la web: el logo mide 512 × 327 (ADR-0027). */
+const OPEN_GARAGE_LOGO = '/logo-open-garage.png'
+const OPEN_GARAGE_SHAPE = 512 / 327
+const OPEN_GARAGE_ICON = '/icons/icon-192.png'
+const BACK = 'Volver al de Open Garage'
 
 interface Described {
   name: string
@@ -70,7 +75,7 @@ test('AC-304, AC-403 y AC-401: antes de entrar, solo el nombre y el logo', async
   await expectAccessible(page)
 })
 
-test('AC-108 y AC-107: sin él dice «Open Garage», y después lo recuerda', async ({
+test('AC-108 y AC-107: sin él dice «Open Garage», con su logo, y después lo recuerda', async ({
   page,
   admin,
 }) => {
@@ -80,7 +85,7 @@ test('AC-108 y AC-107: sin él dice «Open Garage», y después lo recuerda', as
 
   await page.goto('/entrar')
   await expect(heading).toHaveText('Open Garage')
-  await expect(heading.locator('img')).toHaveCount(0)
+  await expectShown(heading.locator('img'), OPEN_GARAGE_LOGO, OPEN_GARAGE_SHAPE)
   await expect(page).toHaveTitle('Entrar - Open Garage')
 
   await page.unroute(`**${INSTALLATION}`)
@@ -146,7 +151,7 @@ test('AC-010, AC-011 y AC-401: cambia el nombre y pone una foto del móvil, y se
 
   // Guardada de lado, como las del móvil: se ve de 4000 × 3000.
   const photo = await makePhoto(page, { width: 3000, height: 4000, fromPhone: true })
-  await page.getByLabel('Poner logo').setInputFiles(photo)
+  await page.getByLabel('Poner otro logo').setInputFiles(photo)
   await expect(page.getByText('Logo puesto.')).toBeVisible()
   const { logo_url, icon_url } = await current(admin)
   const logo = page.getByRole('banner').locator('img')
@@ -171,7 +176,7 @@ test('AC-109: un PNG alargado y transparente no se deforma y sigue transparente'
   await asInstalled(admin)
   await openScreen(page)
 
-  await page.getByLabel('Poner logo').setInputFiles(await transparentPng(page, 1200, 300))
+  await page.getByLabel('Poner otro logo').setInputFiles(await transparentPng(page, 1200, 300))
   await expect(page.getByText('Logo puesto.')).toBeVisible()
 
   const { logo_url } = await current(admin)
@@ -212,24 +217,53 @@ test('AC-205 y AC-206: lo que no se abre no se envía, y si nginx lo rechaza sig
   await expectShown(page.getByRole('banner').locator('img'), logo_url!)
 })
 
-test('AC-012 y AC-401: quitar el logo pregunta antes, y vuelve el icono de siempre', async ({
+test('AC-012 y AC-401: volver al de Open Garage pregunta antes, y se ve en el acto', async ({
   page,
   admin,
 }) => {
   await brand(admin, page, SHORT_NAME)
   await openScreen(page)
 
-  await page.getByRole('button', { name: 'Quitar logo' }).click()
+  await page.getByRole('button', { name: BACK }).click()
   const dialog = page.getByRole('dialog')
-  await expect(dialog).toContainText('vuelve al icono de siempre')
+  await expect(dialog).toContainText('vuelven al logo de Open Garage')
   await expectAccessible(page)
-  await dialog.getByRole('button', { name: 'Quitar logo' }).click()
+  await dialog.getByRole('button', { name: BACK }).click()
 
-  await expect(page.getByText('Logo quitado.')).toBeVisible()
-  await expect(page.getByRole('banner').locator('img')).toHaveCount(0)
-  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/favicon.svg')
+  await expect(page.getByText('Ha vuelto el logo de Open Garage.')).toBeVisible()
+  await expectShown(page.getByRole('banner').locator('img'), OPEN_GARAGE_LOGO, OPEN_GARAGE_SHAPE)
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', OPEN_GARAGE_ICON)
   const now = await current(admin)
   expect([now.logo_url, now.icon_url]).toEqual([null, null])
+})
+
+test('AC-013 y AC-401: sin logo propio, el de Open Garage en la entrada, la cabecera y la pestaña', async ({
+  page,
+  admin,
+}) => {
+  await asInstalled(admin)
+
+  await page.goto('/entrar')
+  const heading = page.getByRole('heading', { level: 1 })
+  await expect(heading).toHaveAccessibleName('Open Garage')
+  await expectShown(heading.locator('img'), OPEN_GARAGE_LOGO, OPEN_GARAGE_SHAPE)
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', OPEN_GARAGE_ICON)
+  await expectAccessible(page)
+
+  await openScreen(page)
+  await expectShown(page.getByRole('banner').locator('img'), OPEN_GARAGE_LOGO, OPEN_GARAGE_SHAPE)
+  await expect(page.getByText(/^Es el de Open Garage/)).toBeVisible()
+  await expect(page.getByLabel('Poner otro logo')).toBeAttached()
+  await expect(page.getByRole('button', { name: BACK })).toHaveCount(0)
+
+  // Los iconos del móvil, que nombra el manifiesto, están y son imágenes.
+  const { icons } = (await (await succeed(page.request.get('/manifest.webmanifest'))).json()) as {
+    icons: { src: string }[]
+  }
+  for (const { src } of [...icons, { src: OPEN_GARAGE_ICON }]) {
+    const reply = await succeed(page.request.get(src))
+    expect(reply.headers()['content-type'], src).toBe('image/png')
+  }
 })
 
 test('AC-304: a quien no administra, «Nombre y logo» le dice que no existe', async ({
@@ -250,7 +284,7 @@ async function brand(admin: APIRequestContext, page: Page, name: string): Promis
   return (await succeed(admin.put(`${INSTALLATION}/logo`, { data: buffer, headers }))).json()
 }
 
-/** Como al instalarla: «Open Garage», sin logo. */
+/** Como al instalarla: «Open Garage», sin logo propio. */
 async function asInstalled(admin: APIRequestContext) {
   await succeed(admin.delete(`${INSTALLATION}/logo`))
   await succeed(admin.patch(INSTALLATION, { data: { name: 'Open Garage' } }))

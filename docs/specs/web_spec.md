@@ -447,11 +447,11 @@ Las fechas:
 - **E11.** Que el `admin` cambie el nombre de la aplicación y le ponga un logo. Lo pidió el propietario
   el 2026-12-24. Son de toda la instalación, no de cada taller, porque se ven antes de entrar. Está
   especificado en [`admin_spec.md`](admin_spec.md), parte 3 (ADR-0026). La web ya los dice y los
-  cambia desde «Nombre y logo». Falta que, sin logo propio, enseñe el de Open Garage (ADR-0027), y su
+  cambia desde «Nombre y logo», y sin logo propio enseña el de Open Garage (ADR-0027). Falta su
   apartado en el manual de administración.
 - **E12.** Que se pueda instalar y avise de que hay una versión nueva. Al instalarla, su icono y su
   nombre serán los que haya puesto el `admin`: el icono, el cuadrado que saca el servidor del logo. Sin
-  logo propio, el de Open Garage, que la web llevará desde la E11 (ADR-0027).
+  logo propio, el de Open Garage, que la web ya lleva (ADR-0027).
 - **Rellenar un coche con fotos.** Lo pidió el propietario el 2026-12-25. Falta su especificación, y
   decidir cuándo se hace:
   - El VIN y la matrícula se pueden leer de una foto hecha con el móvil. Si no se leen bien, se piden a

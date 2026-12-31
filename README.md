@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="frontend/public/logo-open-garage.png" alt="Logo de Open Garage" width="256" />
+</p>
+
 # Open Garage
 
 Repositorio local de documentación técnica de automoción para talleres de aficionados.

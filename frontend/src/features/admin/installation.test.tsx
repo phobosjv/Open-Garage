@@ -18,6 +18,10 @@ const ICON_URL = '/api/v1/installation/icon?v=9c1f0a7e'
 const PLAIN = { name: 'Open Garage', logo_url: null, icon_url: null }
 const WITH_LOGO = { ...PLAIN, logo_url: LOGO_URL, icon_url: ICON_URL }
 const TOO_HEAVY = 'El logo ocupa demasiado. Prueba con una imagen más sencilla'
+/** Los de Open Garage, que lleva la web (ADR-0027). */
+const OPEN_GARAGE_LOGO = '/logo-open-garage.png'
+const OPEN_GARAGE_ICON = '/icons/icon-192.png'
+const BACK = 'Volver al de Open Garage'
 
 // jsdom no abre ni dibuja imágenes. Que salga lo que tiene que salir se comprueba con Playwright.
 beforeEach(() => {
@@ -51,6 +55,8 @@ function openPage(replies: Parameters<typeof fakeApi>[0] = {}) {
 const anImage = (name: string, type = 'image/jpeg') => new File(['x'], name, { type })
 const routesSent = (api: ReturnType<typeof fakeApi>) => api.sent.map(({ route }) => route)
 const imageIn = (part: HTMLElement) => part.querySelector('img')?.getAttribute('src')
+/** Cómo queda al entrar y en la pestaña. */
+const previews = () => screen.getAllByRole('figure').map(imageIn)
 
 test('AC-010: el nombre se ve en el acto en la pestaña, y en la siguiente invitación', async () => {
   const { api, user } = openPage({ [PATCH]: ok({ ...PLAIN, name: 'Talleres Ruiz' }) })
@@ -88,23 +94,32 @@ test('un nombre que no vale se dice junto al campo', async () => {
 
 test('AC-011: una foto del móvil se envía en PNG de 512 × 384, y se ve en el acto', async () => {
   const { api, user } = openPage({ [PUT]: ok(WITH_LOGO) })
-  expect(await screen.findByText(/Sin logo/)).toBeTruthy()
+  expect(await screen.findByText(/Es el de Open Garage/)).toBeTruthy()
 
-  await user.upload(screen.getByLabelText('Poner logo'), anImage('4000x3000.jpg'))
+  await user.upload(screen.getByLabelText('Poner otro logo'), anImage('4000x3000.jpg'))
 
   await screen.findByText('Logo puesto.')
   const sent = api.sent.find(({ route }) => route === PUT)?.body as Blob
   expect([sent.type, await sent.text()]).toEqual(['image/png', '512x384'])
   expect(imageIn(screen.getByRole('banner'))).toBe(LOGO_URL)
-  const [entry, icon] = screen.getAllByRole('figure')
-  expect([imageIn(entry!), imageIn(icon!)]).toEqual([LOGO_URL, ICON_URL])
+  expect(previews()).toEqual([LOGO_URL, ICON_URL])
   expect(screen.getByLabelText('Cambiar logo')).toBeTruthy()
-  expect(screen.getByRole('button', { name: 'Quitar logo' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: BACK })).toBeTruthy()
+})
+
+test('AC-013: sin logo propio enseña el de Open Garage, y ofrece poner otro', async () => {
+  openPage()
+
+  expect(await screen.findByText(/Es el de Open Garage. Puedes poner otro/)).toBeTruthy()
+  expect(previews()).toEqual([OPEN_GARAGE_LOGO, OPEN_GARAGE_ICON])
+  expect(imageIn(screen.getByRole('banner'))).toBe(OPEN_GARAGE_LOGO)
+  expect(screen.getByLabelText('Poner otro logo')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: BACK })).toBeNull()
 })
 
 test('AC-205: lo que no es una imagen, o un SVG, se dice y no se envía', async () => {
   const { api } = openPage()
-  const input = await screen.findByLabelText('Poner logo')
+  const input = await screen.findByLabelText('Poner otro logo')
 
   fireEvent.change(input, { target: { files: [anImage('logo.svg', 'image/svg+xml')] } })
   expect(await screen.findByText(UNREADABLE_LOGO)).toBeTruthy()
@@ -129,24 +144,25 @@ test('AC-206: si ocupa demasiado lo dice, y sigue el logo que había', async () 
   expect(screen.queryByText('Logo puesto.')).toBeNull()
 })
 
-test('AC-012: quitarlo pregunta antes, y la pestaña vuelve al icono de siempre', async () => {
+test('AC-012: volver al de Open Garage pregunta antes, y se ve en el acto', async () => {
   const { api, user } = openPage({ [GET]: ok(WITH_LOGO), [DELETE]: noContent() })
-  await user.click(await screen.findByRole('button', { name: 'Quitar logo' }))
+  await user.click(await screen.findByRole('button', { name: BACK }))
   const asked = within(screen.getByRole('dialog'))
-  expect(asked.getByText(/vuelve al icono de siempre/)).toBeTruthy()
+  expect(
+    asked.getByText('La entrada, la cabecera y la pestaña vuelven al logo de Open Garage.'),
+  ).toBeTruthy()
   await user.click(asked.getByRole('button', { name: 'Dejarlo' }))
   expect(routesSent(api)).not.toContain(DELETE)
 
-  await user.click(screen.getByRole('button', { name: 'Quitar logo' }))
-  const dialog = within(screen.getByRole('dialog'))
-  await user.click(dialog.getByRole('button', { name: 'Quitar logo' }))
+  await user.click(screen.getByRole('button', { name: BACK }))
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: BACK }))
 
-  await screen.findByText('Logo quitado.')
+  await screen.findByText('Ha vuelto el logo de Open Garage.')
   expect(routesSent(api)).toContain(DELETE)
   expect(installation.read()).toEqual(AS_INSTALLED)
-  expect(screen.getByRole('banner').querySelector('img')).toBeNull()
-  expect(screen.queryAllByRole('figure')).toEqual([])
-  expect(screen.getByLabelText('Poner logo')).toBeTruthy()
+  expect(imageIn(screen.getByRole('banner'))).toBe(OPEN_GARAGE_LOGO)
+  expect(previews()).toEqual([OPEN_GARAGE_LOGO, OPEN_GARAGE_ICON])
+  expect(screen.getByLabelText('Poner otro logo')).toBeTruthy()
 })
 
 test('enseña lo que tiene el servidor, aunque el dispositivo recuerde otro', async () => {

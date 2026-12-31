@@ -21,13 +21,17 @@ const AS_SENT = {
   icon_url: '/api/v1/installation/icon?v=9c1f0a7e',
 }
 
+/** El de Open Garage, que lleva la web (ADR-0027). */
+const OPEN_GARAGE_ICON = '/icons/icon-192.png'
+
 const remember = (value: unknown) => localStorage.setItem('instalacion', JSON.stringify(value))
 
+/** Como en `index.html`. */
 function addTabIcon(): HTMLLinkElement {
   const link = document.createElement('link')
   link.rel = 'icon'
-  link.type = 'image/svg+xml'
-  link.href = '/favicon.svg'
+  link.type = 'image/png'
+  link.href = OPEN_GARAGE_ICON
   document.head.append(link)
   return link
 }
@@ -39,7 +43,7 @@ afterEach(() => {
   document.title = ''
 })
 
-test('en un dispositivo que nunca la ha abierto, se llama «Open Garage» y no tiene logo', () => {
+test('en un dispositivo que nunca la ha abierto, se llama «Open Garage» y no tiene logo propio', () => {
   expect(new InstallationStore().read()).toEqual({
     name: 'Open Garage',
     logoUrl: null,
@@ -106,7 +110,7 @@ test('al abrir, la pestaña lleva lo recordado antes de que llegue nada', async 
   ])
   answer(ok({ ...AS_SENT, logo_url: null, icon_url: null }))
   await started
-  expect([link.getAttribute('href'), link.type]).toEqual(['/favicon.svg', 'image/svg+xml'])
+  expect([link.getAttribute('href'), link.type]).toEqual([OPEN_GARAGE_ICON, 'image/png'])
 })
 
 test('el icono cambia en el acto con el logo', async () => {
@@ -114,7 +118,7 @@ test('el icono cambia en el acto con el logo', async () => {
   const store = new InstallationStore()
   fakeApi({ [GET]: ok({ ...AS_SENT, logo_url: null, icon_url: null }) })
   await startInstallation(store)
-  expect(link.getAttribute('href')).toBe('/favicon.svg')
+  expect(link.getAttribute('href')).toBe(OPEN_GARAGE_ICON)
 
   store.note(RUIZ)
 

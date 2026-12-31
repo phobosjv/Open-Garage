@@ -28,7 +28,7 @@ type Done = 'renamed' | LogoDone
 const DONE_TEXTS: Record<Done, string> = {
   renamed: 'Nombre guardado.',
   logo_set: 'Logo puesto.',
-  logo_removed: 'Logo quitado.',
+  logo_removed: 'Ha vuelto el logo de Open Garage.',
 }
 
 /** El nombre de la aplicación y su logo, de toda la instalación (ADR-0026). */
