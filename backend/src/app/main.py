@@ -51,6 +51,7 @@ from app.contexts.ops.adapters.destination_routes import (
 )
 from app.contexts.ops.adapters.import_routes import create_imports_router
 from app.contexts.ops.adapters.routes import create_backups_router
+from app.contexts.ops.adapters.system_routes import create_system_status_router
 from app.contexts.taxonomy.adapters.routes import create_categories_router
 from app.contexts.vehicles.adapters.model_routes import create_brands_router, create_models_router
 from app.contexts.vehicles.adapters.photo_routes import create_photos_router
@@ -62,7 +63,10 @@ from app.platform.auth import SessionCookieMiddleware
 from app.platform.health import check_database, check_storage, create_health_router
 from app.platform.http import install_http_conventions
 from app.platform.logging import configure_logging
-from app.shared.version import APP_VERSION
+
+# La de la API, que solo cambia si cambia la API. La de la entrega es la de app.version (ADR-0028):
+# si fuera esa, el contrato congelado cambiaria en cada entrega.
+_API_VERSION = "0.1.0"
 
 
 def create_app(settings: Settings | None = None, container: Container | None = None) -> FastAPI:
@@ -76,7 +80,7 @@ def create_app(settings: Settings | None = None, container: Container | None = N
     app = FastAPI(
         title="Open Garage",
         description="Repositorio local de documentacion tecnica de automocion",
-        version=APP_VERSION,
+        version=_API_VERSION,
         docs_url="/api/docs" if docs else None,
         redoc_url=None,
         openapi_url="/api/openapi.json" if docs else None,
@@ -132,4 +136,5 @@ def _protected_routes(container: Container) -> APIRouter:
     router.include_router(create_imports_router(container.import_backup))
     router.include_router(create_destination_router(container.manage_destination))
     router.include_router(create_remote_backups_router(container.fetch_backup))
+    router.include_router(create_system_status_router(container.system_status))
     return router

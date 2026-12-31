@@ -17,6 +17,9 @@ export const VERSION = '2026.12.31'
 
 - `AAAA.MM.DD`, la fecha de la entrega. La segunda del mismo día, `AAAA.MM.DD.2` (`SYS-R005`).
 - Una prueba de la web lee `backend/src/app/version.py` y comprueba que dice lo mismo.
+- Es también la que lleva cada copia de seguridad en `app_version`
+  ([`ops_contracts.md`](ops_contracts.md)). La descripción de la API sigue en `0.1.0`: cambia solo si
+  cambia la API, y si llevara la fecha, `openapi.json` cambiaría en cada entrega.
 - Se sube en un commit propio, `chore: versión AAAA.MM.DD`, justo antes de instalar.
 
 ## El latido

@@ -2,7 +2,8 @@
 
 Proceso separado de la API (ARCH-R004). Toma trabajos de la tabla de cola con
 concurrencia 1: en un equipo pequeno, dos OCR simultaneos no terminan antes, solo hacen
-que la maquina responda peor a todo lo demas.
+que la maquina responda peor a todo lo demas. Late en la base principal, desde un hilo
+aparte, para que se sepa que esta en marcha (SYS-R003).
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ from types import FrameType
 from app.config import get_settings
 from app.container import Container
 from app.contexts.jobs.ports.handlers import StopRequested
+from app.platform.heartbeat import STOP_TIMEOUT_SECONDS, start_beating
 from app.platform.logging import configure_logging, get_logger
 from app.worker.runner import JobRunner
 
@@ -58,7 +60,6 @@ def stop_or_restoring(stop: threading.Event, is_restoring: Callable[[], bool]) -
 
 def run_worker(container: Container) -> None:
     configure_logging(container.settings.log_level)
-    log = get_logger("worker")
     stop = threading.Event()
 
     def request_stop(_signum: int, _frame: FrameType | None) -> None:
@@ -66,7 +67,12 @@ def run_worker(container: Container) -> None:
 
     signal.signal(signal.SIGTERM, request_stop)
     signal.signal(signal.SIGINT, request_stop)
+    work(container, stop)
 
+
+def work(container: Container, stop: threading.Event) -> None:
+    """Latir y un trabajo tras otro, hasta que se pide parar."""
+    log = get_logger("worker")
     is_restoring = container.maintenance.is_on
     runner = JobRunner(
         container.jobs_transaction,
@@ -74,8 +80,10 @@ def run_worker(container: Container) -> None:
         container.clock,
         stop_or_restoring(stop, is_restoring),
     )
+    beating = start_beating(container.worker_beat, stop, log)
     log.info("worker_started", poll_interval=POLL_INTERVAL_SECONDS)
     keep_working(unless_restoring(runner.run_next, is_restoring), stop)
+    beating.join(STOP_TIMEOUT_SECONDS)
     log.info("worker_stopped")
 
 

@@ -1,4 +1,5 @@
-"""`estado.db`: los encargos y el destino de las copias, junto a ellas (OPS-R011).
+"""`estado.db`: los encargos, el destino de las copias y el latido de `copias`, junto a ellas
+(OPS-R011, SYS-R003).
 
 No pasa por Alembic, que lleva solo la base principal: sus tablas las crea este adaptador al
 abrirla, y `user_version` dice que version del esquema tiene (excepcion de PERS-R004).
@@ -68,6 +69,8 @@ _SCHEMA_STEPS = (
     ("CREATE TABLE IF NOT EXISTS remote_deletion (name TEXT PRIMARY KEY)",),
     # Las copias enteras que hay en el destino, segun la ultima vez que se miro.
     ("CREATE TABLE IF NOT EXISTS remote_backup (id TEXT PRIMARY KEY)",),
+    # El ultimo latido de `copias` (ADR-0028).
+    ("CREATE TABLE IF NOT EXISTS heartbeat (service TEXT PRIMARY KEY, beat_at TEXT NOT NULL)",),
 )
 SCHEMA_VERSION = len(_SCHEMA_STEPS)
 
@@ -117,6 +120,11 @@ ORDER BY finished_at DESC, rowid DESC LIMIT 1
 _REMOVE_FINISHED = (
     "DELETE FROM backup_request WHERE status IN ('done', 'failed') AND finished_at < ?"
 )
+_BEAT = """
+INSERT INTO heartbeat (service, beat_at) VALUES (?, ?)
+ON CONFLICT (service) DO UPDATE SET beat_at = excluded.beat_at
+"""
+_LAST_BEAT = "SELECT beat_at FROM heartbeat WHERE service = ?"
 _UNREACHABLE = {
     sqlite3.SQLITE_CANTOPEN,
     sqlite3.SQLITE_IOERR,
@@ -246,6 +254,23 @@ class SqliteOpsState:
     def forget_remote_deletions(self, names: Collection[str]) -> None:
         with self._connection() as connection, _transaction(connection):
             state_destination.forget_deletions(connection, names)
+
+    def beat(self, service: str, at: datetime) -> None:
+        """El ultimo latido de ese servicio pasa a ser este (SYS-R003)."""
+        with self._connection() as connection:
+            connection.execute(_BEAT, (service, text(at)))
+
+    def last_beat(self, service: str) -> datetime | None:
+        """Sin crear nada: ni la carpeta, que sin el disco de las copias acabaria en otro disco, ni
+        `estado.db`, que sin ella es que `copias` no ha arrancado nunca."""
+        with _state_errors():
+            if not self._path.is_file():
+                if not self._path.parent.is_dir():
+                    raise BackupFailedError(FailureReason.TARGET_UNAVAILABLE)
+                return None
+        with self._connection() as connection:
+            row = connection.execute(_LAST_BEAT, (service,)).fetchone()
+        return None if row is None else moment(str(row[0]))
 
     @contextmanager
     def _connection(self) -> Iterator[sqlite3.Connection]:

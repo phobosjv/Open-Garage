@@ -952,6 +952,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El espacio, los servicios en marcha y la versión */
+        get: operations["get_system_status_api_v1_system_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1223,6 +1240,13 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** DatabaseResponse */
+        DatabaseResponse: {
+            /** Revision */
+            revision: string | null;
+            /** Up To Date */
+            up_to_date: boolean;
+        };
         /**
          * DestinationRequest
          * @description Plano, con `kind`: un dato del otro tipo de destino se rechaza en su campo.
@@ -1275,6 +1299,17 @@ export interface components {
             last_failure_reason: string | null;
             /** Remote Backups */
             remote_backups: string[];
+        };
+        /** DiskResponse */
+        DiskResponse: {
+            /** Holds */
+            holds: string[];
+            /** State */
+            state: string;
+            /** Free Bytes */
+            free_bytes: number | null;
+            /** Total Bytes */
+            total_bytes: number | null;
         };
         /** DocumentChangeRequest */
         DocumentChangeRequest: {
@@ -1757,6 +1792,15 @@ export interface components {
          * @enum {string}
          */
         Role: "admin" | "owner" | "user";
+        /** ServiceResponse */
+        ServiceResponse: {
+            /** Name */
+            name: string;
+            /** State */
+            state: string;
+            /** Last Seen At */
+            last_seen_at: string | null;
+        };
         /** SessionAccount */
         SessionAccount: {
             /** Id */
@@ -1807,6 +1851,16 @@ export interface components {
             /** Requests */
             requests: components["schemas"]["RequestResponse"][];
             last_failure: components["schemas"]["LastFailureResponse"] | null;
+        };
+        /** SystemStatusResponse */
+        SystemStatusResponse: {
+            /** Version */
+            version: string;
+            database: components["schemas"]["DatabaseResponse"];
+            /** Disks */
+            disks: components["schemas"]["DiskResponse"][];
+            /** Services */
+            services: components["schemas"]["ServiceResponse"][];
         };
         /** TemporaryPasswordResponse */
         TemporaryPasswordResponse: {
@@ -1935,8 +1989,10 @@ export type CollectionResponseWorkshopResponse = components['schemas']['Collecti
 export type CustomerChangeRequest = components['schemas']['CustomerChangeRequest'];
 export type CustomerResponse = components['schemas']['CustomerResponse'];
 export type CustomerSearchRequest = components['schemas']['CustomerSearchRequest'];
+export type DatabaseResponse = components['schemas']['DatabaseResponse'];
 export type DestinationRequest = components['schemas']['DestinationRequest'];
 export type DestinationResponse = components['schemas']['DestinationResponse'];
+export type DiskResponse = components['schemas']['DiskResponse'];
 export type DocumentChangeRequest = components['schemas']['DocumentChangeRequest'];
 export type DocumentKind = components['schemas']['DocumentKind'];
 export type DocumentResponse = components['schemas']['DocumentResponse'];
@@ -1982,12 +2038,14 @@ export type QueueResponse = components['schemas']['QueueResponse'];
 export type RequestResponse = components['schemas']['RequestResponse'];
 export type RestorationRequest = components['schemas']['RestorationRequest'];
 export type Role = components['schemas']['Role'];
+export type ServiceResponse = components['schemas']['ServiceResponse'];
 export type SessionAccount = components['schemas']['SessionAccount'];
 export type SessionResponse = components['schemas']['SessionResponse'];
 export type SessionWorkshop = components['schemas']['SessionWorkshop'];
 export type SettingsChangeRequest = components['schemas']['SettingsChangeRequest'];
 export type SettingsResponse = components['schemas']['SettingsResponse'];
 export type StatusResponse = components['schemas']['StatusResponse'];
+export type SystemStatusResponse = components['schemas']['SystemStatusResponse'];
 export type TemporaryPasswordResponse = components['schemas']['TemporaryPasswordResponse'];
 export type VehicleChangeRequest = components['schemas']['VehicleChangeRequest'];
 export type VehicleKind = components['schemas']['VehicleKind'];
@@ -4701,6 +4759,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RequestResponse"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_system_status_api_v1_system_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemStatusResponse"];
                 };
             };
             /** @description Error */

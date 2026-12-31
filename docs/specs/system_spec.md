@@ -194,9 +194,9 @@ Sobre qué, con el nombre de ahora:
 
 ## Orden de construcción
 
-1. La especificación y ADR-0028.
+1. La especificación y ADR-0028. **Hecho.**
 2. El servidor, en dos piezas:
-   1. Los latidos, la versión y `GET /api/v1/system-status`.
+   1. Los latidos, la versión y `GET /api/v1/system-status`. **Hecho.**
    2. `GET /api/v1/admin-actions`.
 3. La web, en dos piezas:
    1. La pantalla «Estado del sistema» y el aviso en el inicio.

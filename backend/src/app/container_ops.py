@@ -1,19 +1,24 @@
-"""Composicion de `ops`, las copias de seguridad (ARCH-R005).
+"""Composicion de `ops`: las copias de seguridad y el estado del sistema (ARCH-R005).
 
 Va aparte porque container.py no cabia en 400 lineas. Container la hereda: sigue habiendo uno solo.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from functools import cached_property, partial
 
+from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
 from app.contexts.identity.application.access import Access
 from app.contexts.ops.adapters.backup_folder import LocalBackupStore
+from app.contexts.ops.adapters.database_revision import AlembicRevision
 from app.contexts.ops.adapters.destination_files import LocalDestinationSettings
+from app.contexts.ops.adapters.disks import LocalDisks
 from app.contexts.ops.adapters.exports import LocalExportFolder, RcloneExportPacker
+from app.contexts.ops.adapters.heartbeats import SqlHeartbeats, StateHeartbeats
 from app.contexts.ops.adapters.imports import LocalImportInbox
 from app.contexts.ops.adapters.live_data import (
     LocalSourceFiles,
@@ -33,18 +38,21 @@ from app.contexts.ops.application.panel import BackupPanel
 from app.contexts.ops.application.requests import ServeRequests
 from app.contexts.ops.application.restoring import RestoreBackup
 from app.contexts.ops.application.rotation import RotateBackups
+from app.contexts.ops.application.system import Beat, SystemStatus
 from app.contexts.ops.application.taking import TakeBackup
 from app.contexts.ops.application.uploading import UploadBackups
 from app.contexts.ops.domain.destination import key_fingerprint
 from app.contexts.ops.domain.schedule import DailySchedule
+from app.contexts.ops.domain.system import Place, Service
 from app.contexts.ops.ports.accounts import InstallLog
 from app.contexts.ops.ports.backups import BackupStore, LiveDatabase
 from app.contexts.ops.ports.destination import DestinationSettings, RemoteBackups, RemoteMirror
 from app.contexts.ops.ports.maintenance import Maintenance
 from app.contexts.ops.ports.state import OpsState
+from app.contexts.ops.ports.system import DatabaseRevision, Disks, Heartbeats
 from app.platform.migrations import migrate
 from app.shared.clock import Clock
-from app.shared.version import APP_VERSION
+from app.version import VERSION
 
 
 class OpsProviders:
@@ -59,6 +67,11 @@ class OpsProviders:
     @property
     def session_factory(self) -> sessionmaker[Session]:
         """Lo da Container: la base principal, para anotar en `audit_log`."""
+        raise NotImplementedError
+
+    @property
+    def engine(self) -> Engine:
+        """Lo da Container: la base principal, para ver en que migracion esta."""
         raise NotImplementedError
 
     @cached_property
@@ -87,7 +100,7 @@ class OpsProviders:
     @cached_property
     def take_backup(self) -> TakeBackup:
         files = LocalSourceFiles(self.settings.storage_root)
-        return TakeBackup(self.backup_store, self.live_database, files, APP_VERSION)
+        return TakeBackup(self.backup_store, self.live_database, files, VERSION)
 
     @cached_property
     def install_log(self) -> InstallLog:
@@ -252,3 +265,41 @@ class OpsProviders:
             clock=self.clock,
             key_fingerprint=self.backup_key_fingerprint,
         )
+
+    @cached_property
+    def heartbeats(self) -> Mapping[Service, Heartbeats]:
+        """El worker late en la base principal, y `copias` en `estado.db` (ADR-0028)."""
+        return {
+            Service.WORKER: SqlHeartbeats(self.session_factory),
+            Service.COPIAS: StateHeartbeats(self.settings.backup_target_path),
+        }
+
+    @cached_property
+    def disks(self) -> Disks:
+        return LocalDisks()
+
+    @cached_property
+    def database_revision(self) -> DatabaseRevision:
+        return AlembicRevision(self.engine)
+
+    @cached_property
+    def system_status(self) -> SystemStatus:
+        settings = self.settings
+        places = {
+            Place.DATABASE: settings.database_path.parent,
+            Place.DOCUMENTS: settings.storage_root,
+            Place.BACKUPS: settings.backup_target_path,
+        }
+        return SystemStatus(
+            self.heartbeats, self.disks, places, self.database_revision, VERSION, self.clock
+        )
+
+    @cached_property
+    def worker_beat(self) -> Beat:
+        """Mientras se restaura no late: la base se esta cambiando (OPS-R009)."""
+        heartbeats = self.heartbeats[Service.WORKER]
+        return Beat(heartbeats, Service.WORKER, self.clock, paused=self.maintenance.is_on)
+
+    @cached_property
+    def copias_beat(self) -> Beat:
+        return Beat(self.heartbeats[Service.COPIAS], Service.COPIAS, self.clock)

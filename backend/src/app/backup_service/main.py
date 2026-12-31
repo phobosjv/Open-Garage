@@ -2,7 +2,8 @@
 
 Proceso propio, como el worker (ARCH-R004): hace la copia diaria a su hora, rota despues, la
 sube al destino y atiende los encargos de la web, de uno en uno (OPS-R010). De un fallo solo
-deja el motivo en el registro (OPS-R012).
+deja el motivo en el registro (OPS-R012). Late en `estado.db`, desde un hilo aparte, para que se
+sepa que esta en marcha (SYS-R003).
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from app.config import MIN_BACKUP_KEY_LENGTH, Settings, get_settings
 from app.container import Container
 from app.contexts.ops.domain.backup import BackupFailedError
 from app.contexts.ops.domain.request import BackupRequest, RequestKind
+from app.platform.heartbeat import STOP_TIMEOUT_SECONDS, start_beating
 from app.platform.logging import configure_logging, get_logger
 
 # Lo mismo que tarda la pantalla en volver a preguntar.
@@ -106,7 +108,6 @@ def run_service(container: Container) -> None:
     settings = container.settings
     check_key(settings)
     configure_logging(settings.log_level)
-    log = get_logger("backups")
     stop = threading.Event()
 
     def request_stop(_signum: int, _frame: FrameType | None) -> None:
@@ -114,13 +115,24 @@ def run_service(container: Container) -> None:
 
     signal.signal(signal.SIGTERM, request_stop)
     signal.signal(signal.SIGINT, request_stop)
+    serve(container, stop)
 
+
+def serve(container: Container, stop: threading.Event) -> None:
+    """Latir y atender, hasta que se pide parar.
+
+    Late antes de recuperar: terminar una restauracion cortada puede llevar un buen rato.
+    """
+    settings = container.settings
+    log = get_logger("backups")
+    beating = start_beating(container.copias_beat, stop, log)
     start(container, log)
     log.info("backups_started", hour=settings.backup_hour, zone=settings.tz)
     while not stop.is_set():
         run_once(container, log)
         # Esperar en el evento, y no con sleep, hace que la parada sea inmediata.
         stop.wait(POLL_INTERVAL_SECONDS)
+    beating.join(STOP_TIMEOUT_SECONDS)
     log.info("backups_stopped")
 
 

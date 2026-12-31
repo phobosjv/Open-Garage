@@ -78,12 +78,15 @@ mantenimiento                   existe solo mientras se restaura
   "id": "20261226T020000Z-diaria",
   "origin": "daily",
   "created_at": "2026-12-26T02:00:00Z",
-  "app_version": "0.9.0",
+  "app_version": "2026.12.26",
   "schema_revision": "0012",
   "files": { "ab/cd/abcd….pdf": "sha256 de su contenido" },
   "bytes": 115343360
 }
 ```
+
+`app_version` es la versión de la entrega que hizo la copia, `AAAA.MM.DD` (`SYS-R005`). Las de antes
+de ADR-0028 dicen `0.1.0`.
 
 `origin` es `daily`, `manual`, `before_restore`, `imported` o `from_drive`, la traída del destino.
 `from_drive` y `drive` vienen de cuando el destino era Drive, y no cambian (ADR-0025). `files` lleva
@@ -97,7 +100,8 @@ Una base SQLite aparte, en modo WAL (`PERS-R001`). No viaja en las copias ni al 
 No pasa por Alembic, que lleva solo la base principal: sus tablas las crea quien la abre primero, la
 API o `copias`, y `PRAGMA user_version` dice la versión de su esquema (excepción de `PERS-R004`). Cada
 tabla llega con la pieza que la usa: `backup_request`, con los encargos, `destination`, con el
-destino, `remote_deletion`, con la subida, y `remote_backup`, con lo que hay en el destino. Una
+destino, `remote_deletion`, con la subida, `remote_backup`, con lo que hay en el destino, y
+`heartbeat`, con el estado del sistema ([`system_contracts.md`](system_contracts.md)). Una
 versión del esquema solo añade a la anterior. Quien abre una `estado.db` de una versión anterior la
 pone al día, en una transacción y mirando otra vez la versión dentro de ella: si la abren
 dos a la vez, lo hace una sola.
@@ -109,6 +113,7 @@ dos a la vez, lo hace una sola.
 | 3 | `destination`, con una sola fila. Sin ella, no hay destino |
 | 4 | `remote_deletion` |
 | 5 | `remote_backup` |
+| 6 | `heartbeat` (ADR-0028) |
 
 | Tabla | Columna | Tipo | Nulo | Notas |
 |---|---|---|---|---|
@@ -129,6 +134,8 @@ dos a la vez, lo hace una sola.
 | | `host`, `path` | TEXT | Sí | Su servidor, y su *bucket* o su carpeta. Nunca los datos de acceso |
 | `remote_backup` | `id` | TEXT | No | Las copias enteras que hay en el destino, según la última vez que se miró. Guardar el destino las borra todas |
 | `remote_deletion` | `name` | TEXT | No | Lo que la rotación quitó y falta quitar en el destino (`OPS-R006`) |
+| `heartbeat` | `service` | TEXT | No | Clave. Hoy solo `copias` |
+| | `beat_at` | TEXT | No | UTC. Su último latido (`SYS-R003`) |
 
 Los encargos `done` y `failed` se borran a los 30 días: no llevan datos de nadie.
 

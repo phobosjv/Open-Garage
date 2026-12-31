@@ -240,7 +240,7 @@ def test_a_first_version_state_is_brought_up_to_date(tmp_path: Path) -> None:
     )
     with closing(sqlite3.connect(tmp_path / STATE_NAME)) as connection:
         assert connection.execute("PRAGMA user_version").fetchone() == (SCHEMA_VERSION,)
-    assert SCHEMA_VERSION == 5
+    assert SCHEMA_VERSION == 6
 
 
 def test_two_processes_bringing_it_up_to_date_at_once_do_it_once(tmp_path: Path) -> None:

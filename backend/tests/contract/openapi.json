@@ -4385,6 +4385,42 @@
           }
         }
       }
+    },
+    "/api/v1/system-status": {
+      "get": {
+        "tags": [
+          "sistema"
+        ],
+        "summary": "El espacio, los servicios en marcha y la versión",
+        "operationId": "get_system_status_api_v1_system_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemStatusResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -5161,6 +5197,31 @@
         ],
         "title": "CustomerSearchRequest"
       },
+      "DatabaseResponse": {
+        "properties": {
+          "revision": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revision"
+          },
+          "up_to_date": {
+            "type": "boolean",
+            "title": "Up To Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision",
+          "up_to_date"
+        ],
+        "title": "DatabaseResponse"
+      },
       "DestinationRequest": {
         "properties": {
           "kind": {
@@ -5404,6 +5465,51 @@
           "remote_backups"
         ],
         "title": "DestinationResponse"
+      },
+      "DiskResponse": {
+        "properties": {
+          "holds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Holds"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "free_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Bytes"
+          },
+          "total_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "holds",
+          "state",
+          "free_bytes",
+          "total_bytes"
+        ],
+        "title": "DiskResponse"
       },
       "DocumentChangeRequest": {
         "properties": {
@@ -6908,6 +7014,37 @@
         ],
         "title": "Role"
       },
+      "ServiceResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "state",
+          "last_seen_at"
+        ],
+        "title": "ServiceResponse"
+      },
       "SessionAccount": {
         "properties": {
           "id": {
@@ -7055,6 +7192,39 @@
           "last_failure"
         ],
         "title": "StatusResponse"
+      },
+      "SystemStatusResponse": {
+        "properties": {
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "database": {
+            "$ref": "#/components/schemas/DatabaseResponse"
+          },
+          "disks": {
+            "items": {
+              "$ref": "#/components/schemas/DiskResponse"
+            },
+            "type": "array",
+            "title": "Disks"
+          },
+          "services": {
+            "items": {
+              "$ref": "#/components/schemas/ServiceResponse"
+            },
+            "type": "array",
+            "title": "Services"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "database",
+          "disks",
+          "services"
+        ],
+        "title": "SystemStatusResponse"
       },
       "TemporaryPasswordResponse": {
         "properties": {
