@@ -448,7 +448,7 @@ Las fechas:
   el 2026-12-24. Son de toda la instalación, no de cada taller, porque se ven antes de entrar. Está
   especificado en [`admin_spec.md`](admin_spec.md), parte 3 (ADR-0026). La web ya los dice y los
   cambia desde «Nombre y logo», sin logo propio enseña el de Open Garage (ADR-0027), y el manual de
-  administración lo cuenta. Falta instalarlo.
+  administración lo cuenta. Está hecho e instalado.
 - **E12.** Que se pueda instalar y avise de que hay una versión nueva. Al instalarla, su icono y su
   nombre serán los que haya puesto el `admin`: el icono, el cuadrado que saca el servidor del logo. Sin
   logo propio, el de Open Garage, que la web ya lleva (ADR-0027).

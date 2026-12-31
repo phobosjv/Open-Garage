@@ -3,7 +3,7 @@
 - **Contexto:** ninguno. Son pantallas de `frontend/`, y usan la API de los demás módulos.
 - **Épica:** `E11`
 - **Estado:** aprobada
-- **ADRs relacionados:** 0012, 0016, 0017, 0021, 0022, 0026, 0027
+- **ADRs relacionados:** 0012, 0016, 0017, 0021, 0022, 0026, 0027, 0028
 
 ## Propósito
 
@@ -13,14 +13,16 @@ servidor. Y que cada responsable lleve las cuentas de su taller sin pedírselas 
 ## Alcance
 
 Se entrega por partes. Aquí se detallan la primera y la tercera. Las copias de la cuarta, en
-[`ops_spec.md`](ops_spec.md).
+[`ops_spec.md`](ops_spec.md). El estado del sistema y el registro de la quinta, en
+[`system_spec.md`](system_spec.md).
 
 | Parte | Qué lleva | API |
 |---|---|---|
 | 1 | Talleres, sus responsables y las cuentas de cada taller. El manual de administración | Está hecha |
 | 2 | Lo común a todos los talleres: categorías, modelos y tamaño máximo de un documento | Está hecha |
-| 3 | El nombre de la aplicación y su logo (ADR-0026). Sin el suyo, el de Open Garage (ADR-0027) | Está hecha. Falta instalarla |
-| 4 | Las copias de seguridad, en [`ops_spec.md`](ops_spec.md). Después, el estado del sistema | Hechas las copias: se ven, se hacen, se restauran, se exportan, se importan y se guardan fuera del servidor (ADR-0025). Falta el estado del sistema |
+| 3 | El nombre de la aplicación y su logo (ADR-0026). Sin el suyo, el de Open Garage (ADR-0027) | Está hecha |
+| 4 | Las copias de seguridad, en [`ops_spec.md`](ops_spec.md) | Está hecha: se ven, se hacen, se restauran, se exportan, se importan y se guardan fuera del servidor (ADR-0025) |
+| 5 | El estado del sistema y el registro de administración, en [`system_spec.md`](system_spec.md) (ADR-0028) | Especificada. Falta el servidor, la web y el manual |
 
 ## Fuera de alcance
 
@@ -29,7 +31,8 @@ Se entrega por partes. Aquí se detallan la primera y la tercera. Las copias de 
 - Pasar una cuenta, un coche o un documento de un taller a otro (`IDN-R001`).
 - Borrar talleres o cuentas: se desactivan (`IDN-R008`).
 - Enviar correos o mensajes desde el servidor.
-- Consultar `audit_log` desde la web. Se decidirá con el estado del sistema.
+- Ver desde la web lo que `audit_log` anota de dentro de los talleres: el registro de administración
+  enseña solo una lista cerrada (`SYS-R008`).
 
 ## Quién ve cada cosa
 
@@ -39,6 +42,8 @@ Se entrega por partes. Aquí se detallan la primera y la tercera. Las copias de 
 | Administración, con los talleres | No | No | Sí |
 | Manual de administración | No | No | Sí |
 | Nombre y logo, para cambiarlos | No | No | Sí |
+| Estado del sistema, y su aviso en el inicio | No | No | Sí |
+| Registro de administración | No | No | Sí |
 
 El nombre y el logo los ve todo el mundo, también antes de entrar (ADR-0026).
 
@@ -212,8 +217,9 @@ De la parte 3:
 - **Parte 3.** Con un logo propio, el icono para instalar la aplicación en un móvil saldrá de su icono
   cuadrado, en la E12. Hasta entonces es el de Open Garage.
 - **Parte 4.** Las copias están en [`ops_spec.md`](ops_spec.md) (ADR-0024). Restaurar una copia lo hace
-  siempre una persona, nunca la aplicación por su cuenta. Falta el estado del sistema: el espacio, la cola
-  y los servicios en marcha.
+  siempre una persona, nunca la aplicación por su cuenta.
+- **Parte 5.** El estado del sistema y el registro de administración están en
+  [`system_spec.md`](system_spec.md) (ADR-0028), con su orden de construcción.
 
 ## Preguntas abiertas
 

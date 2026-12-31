@@ -1,7 +1,8 @@
 # Spec — `ops` (copias de seguridad)
 
 - **Contexto:** `ops`
-- **Épica:** `E11`, parte 4: las copias. El estado del sistema irá después, con su propia parte.
+- **Épica:** `E11`, parte 4: las copias. El estado del sistema es la parte 5, en
+  [`system_spec.md`](system_spec.md).
 - **Estado:** borrador
 - **ADRs relacionados:** 0002, 0003, 0012, 0013, 0017, 0019, 0024, 0025
 
@@ -25,7 +26,8 @@ acordarse de copiar. Y poder llevarse la instalación entera a otro equipo.
 
 ## Fuera de alcance
 
-- La página de estado del sistema: espacio, cola de trabajos, servicios en marcha. Va después.
+- El estado del sistema: espacio, cola de trabajos y servicios en marcha. Está en
+  [`system_spec.md`](system_spec.md).
 - Copias de un solo taller, o que un taller se lleve sus datos (ADR-0012).
 - Destinos que se conectan con un permiso del navegador: Google Drive, OneDrive o Dropbox (ADR-0025).
 - Dos destinos a la vez.

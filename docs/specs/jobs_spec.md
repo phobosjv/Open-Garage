@@ -22,7 +22,7 @@ que se pierda si el equipo se apaga.
 - Lo que se hace con cada documento: sacar su texto, el OCR y la versión en PDF de Word y Excel.
   Es de E7. Hasta entonces, los documentos esperan en la cola.
 - Mostrar en cada documento si ya está preparado (E7).
-- Pantallas: la página de estado es de E11.
+- Pantallas: la página de estado es de E11, en [`system_spec.md`](system_spec.md).
 - Trabajos a una hora fija, como una copia de seguridad diaria (E11).
 - Cancelar un trabajo, o cambiarlo de orden a mano.
 - Repartir los trabajos entre varios equipos (ADR-0004).
@@ -150,7 +150,8 @@ Motivos por los que falla un trabajo. Los propios de cada tipo están en
 - **E7.** Qué se hace con cada documento, con un tope de tiempo, porque la cola no puede cortar un
   trabajo desde fuera. Mostrar en cada documento si está preparado, y dejar que su taller lo
   reintente. Está en [`ingestion`](ingestion_spec.md).
-- **E11.** La página de estado, y avisar si el worker no está en marcha.
+- **E11.** La página de estado, y avisar si el worker no está en marcha. Está en
+  [`system_spec.md`](system_spec.md) (ADR-0028).
 
 ## Preguntas abiertas
 
