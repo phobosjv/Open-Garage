@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 
-import { failure, fakeApi, ok, unreachable } from '../test/fake-api'
+import { failure, fakeApi, noContent, ok, unreachable } from '../test/fake-api'
 import {
   AS_INSTALLED,
+  installationApi,
   InstallationStore,
   startInstallation,
   type Installation,
@@ -118,4 +119,43 @@ test('el icono cambia en el acto con el logo', async () => {
   store.note(RUIZ)
 
   expect(link.getAttribute('href')).toBe(RUIZ.iconUrl)
+})
+
+test('cambiarlos: el nombre, poner el logo y quitarlo', async () => {
+  const logo = new Blob(['png'], { type: 'image/png' })
+  const api = fakeApi({
+    'PATCH /installation': ok(AS_SENT),
+    'PUT /installation/logo': ok(AS_SENT),
+    'DELETE /installation/logo': noContent(),
+  })
+
+  await installationApi.rename('Talleres Ruiz')
+  await installationApi.putLogo(logo)
+  await installationApi.removeLogo()
+
+  expect(api.sent).toEqual([
+    { route: 'PATCH /installation', body: { name: 'Talleres Ruiz' } },
+    { route: 'PUT /installation/logo', body: logo },
+    { route: 'DELETE /installation/logo', body: undefined },
+  ])
+})
+
+test('AC-206: si nginx lo rechaza por grande, pide una imagen más sencilla', async () => {
+  const fromNginx = new Response('<html>413 Request Entity Too Large</html>', {
+    status: 413,
+    headers: { 'Content-Type': 'text/html' },
+  })
+  fakeApi({ 'PUT /installation/logo': fromNginx })
+
+  await expect(installationApi.putLogo(new Blob(['png']))).rejects.toMatchObject({
+    message: 'El logo ocupa demasiado. Prueba con una imagen más sencilla',
+    fields: ['logo'],
+  })
+})
+
+test('lo que rechaza la API se dice como lo dice ella', async () => {
+  const message = 'El logo tiene que ser un PNG de como mucho 512 px de lado'
+  fakeApi({ 'PUT /installation/logo': failure(422, 'validation_error', message) })
+
+  await expect(installationApi.putLogo(new Blob(['png']))).rejects.toMatchObject({ message })
 })

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-import { request } from './api'
+import { fieldError, request, toApiError } from './api'
 import type { InstallationResponse } from './api-types'
 
 /** El nombre de la aplicación y su logo, los que haya puesto quien la administra (ADR-0026). */
@@ -18,14 +18,31 @@ const MEMORY = 'instalacion'
 /** Las imágenes solo vienen de aquí. Lo que diga otra cosa no lo ha guardado esta web. */
 const IMAGES = '/api/v1/installation/'
 const USUAL_ICON = { href: '/favicon.svg', type: 'image/svg+xml' }
+const TOO_HEAVY = 'El logo ocupa demasiado. Prueba con una imagen más sencilla'
 
 export function installationOf(response: InstallationResponse): Installation {
   return { name: response.name, logoUrl: response.logo_url, iconUrl: response.icon_url }
 }
 
-/** No exige sesión: se pide también antes de entrar (IDN-R018). */
+/** Verlo no exige sesión: se pide también antes de entrar (IDN-R018). Lo cambia el `admin`. */
 export const installationApi = {
-  get: () => request<InstallationResponse>('GET', '/installation'),
+  get: (signal?: AbortSignal) => request<InstallationResponse>('GET', '/installation', { signal }),
+  rename: (name: string) =>
+    request<InstallationResponse>('PATCH', '/installation', { body: { name } }),
+  /** El PNG que sale de `logoPngOf`. */
+  putLogo: async (logo: Blob) => {
+    try {
+      return await request<InstallationResponse>('PUT', '/installation/logo', { body: logo })
+    } catch (cause) {
+      throw explained(cause)
+    }
+  },
+  removeLogo: () => request<void>('DELETE', '/installation/logo'),
+}
+
+/** Si lo rechaza nginx, no llega en el formato de la API: se dice lo mismo que diría ella. */
+function explained(cause: unknown): unknown {
+  return toApiError(cause).status === 413 ? fieldError('logo', TOO_HEAVY) : cause
 }
 
 /**

@@ -446,8 +446,8 @@ Las fechas:
 
 - **E11.** Que el `admin` cambie el nombre de la aplicación y le ponga un logo. Lo pidió el propietario
   el 2026-12-24. Son de toda la instalación, no de cada taller, porque se ven antes de entrar. Está
-  especificado en [`admin_spec.md`](admin_spec.md), parte 3 (ADR-0026). La web ya dice el nombre y
-  enseña el logo que haya; falta la pantalla «Nombre y logo», que los cambia.
+  especificado en [`admin_spec.md`](admin_spec.md), parte 3 (ADR-0026). La web ya los dice y los
+  cambia desde «Nombre y logo»; falta su apartado en el manual de administración.
 - **E12.** Que se pueda instalar y avise de que hay una versión nueva. Al instalarla, su icono y su
   nombre serán los que haya puesto el `admin`: el icono, el cuadrado que saca el servidor del logo.
 - **Rellenar un coche con fotos.** Lo pidió el propietario el 2026-12-25. Falta su especificación, y

@@ -4,6 +4,7 @@ import { AccountsPage } from '../features/accounts/AccountsPage'
 import { NewAccountPage } from '../features/accounts/NewAccountPage'
 import { AdminPage } from '../features/admin/AdminPage'
 import { BackupsPage } from '../features/admin/BackupsPage'
+import { InstallationPage } from '../features/admin/InstallationPage'
 import { NewWorkshopPage } from '../features/admin/NewWorkshopPage'
 import { WorkshopPage } from '../features/admin/WorkshopPage'
 import { WorkshopsPage } from '../features/admin/WorkshopsPage'
@@ -78,6 +79,7 @@ export const routes: RouteObject[] = [
               { path: 'talleres/nuevo', element: <NewWorkshopPage /> },
               { path: 'talleres/:id', element: <WorkshopPage /> },
               { path: 'copias', element: <BackupsPage /> },
+              { path: 'nombre-y-logo', element: <InstallationPage /> },
             ],
           },
           { path: '*', element: <NotFoundPage /> },

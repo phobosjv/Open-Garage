@@ -19,7 +19,7 @@ Se entrega por partes. Aquí se detallan la primera y la tercera. Las copias de 
 |---|---|---|
 | 1 | Talleres, sus responsables y las cuentas de cada taller. El manual de administración | Está hecha |
 | 2 | Lo común a todos los talleres: categorías, modelos y tamaño máximo de un documento | Está hecha |
-| 3 | El nombre de la aplicación y su logo (ADR-0026) | Hechos el servidor y verlos en la web. Falta cambiarlos desde la web |
+| 3 | El nombre de la aplicación y su logo (ADR-0026) | Hechos el servidor y la web. Falta el manual de administración |
 | 4 | Las copias de seguridad, en [`ops_spec.md`](ops_spec.md). Después, el estado del sistema | Hechas las copias: se ven, se hacen, se restauran, se exportan, se importan y se guardan fuera del servidor (ADR-0025). Falta el estado del sistema |
 
 ## Fuera de alcance
@@ -197,7 +197,7 @@ De la parte 3:
 2. El servidor: la tabla, las rutas y el logo. **Hecho.**
 3. La web, en dos piezas:
    1. El nombre y el logo en todas las pantallas, recordados en el dispositivo. **Hecho.**
-   2. La pantalla «Nombre y logo», que los cambia, y la reducción del logo en el navegador.
+   2. La pantalla «Nombre y logo», que los cambia, y la reducción del logo en el navegador. **Hecho.**
 4. Su apartado en el manual de administración.
 
 ## Pendiente para las demás partes

@@ -1,0 +1,42 @@
+.section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+}
+
+.previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: end;
+}
+
+/* Sobre el fondo de la pantalla de entrada, para ver cómo queda un logo transparente. */
+.entry,
+.icon {
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.75rem;
+  border: 1px solid var(--linea);
+  border-radius: 0.5rem;
+  background: var(--chapa);
+}
+
+.icon {
+  justify-items: center;
+}
+
+.entry figcaption,
+.icon figcaption {
+  color: var(--gris);
+  font-size: 0.9375rem;
+}
