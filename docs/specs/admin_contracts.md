@@ -61,14 +61,20 @@ export interface Installation {
 /** El que ha llegado; si aún no, el que recuerda el dispositivo; si tampoco, «Open Garage» (ADM-R006). */
 export function useInstallation(): Installation
 
+/** El logo de Open Garage y su icono, que lleva la web: salen cuando no hay logo propio (ADR-0027). */
+export const OPEN_GARAGE_LOGO = '/logo-open-garage.png'
+export const OPEN_GARAGE_ICON = '/icons/icon-192.png'
+
 /** El logo elegido, reducido a 512 px de lado como mucho y en PNG. Falla si no se puede abrir. */
 export function logoPngOf(file: File): Promise<Blob>
 ```
 
 - Se pide una vez al abrir la web y otra al cambiarlo desde «Nombre y logo». No hace falta sesión.
 - Lo recuerda en `localStorage`: el nombre y las dos direcciones, que no son de nadie.
-- El icono de la pestaña es el `<link rel="icon">` de la página. Con logo, apunta a `iconUrl`; sin él,
-  a `/favicon.svg`.
+- `logoUrl` e `iconUrl` valen `null` si no hay logo propio. Entonces la entrada y la cabecera enseñan
+  `OPEN_GARAGE_LOGO`.
+- El icono de la pestaña es el `<link rel="icon">` de la página. Con logo propio, apunta a `iconUrl`;
+  sin él, a `OPEN_GARAGE_ICON`.
 - `tabTitleOf` y la invitación toman el nombre de aquí. `invitationText` no cambia de forma.
 - `logoPngOf` admite PNG, JPG y WebP. Abre la imagen con el navegador, la dibuja en un `canvas` y la
   saca en PNG, con su transparencia. No la agranda.

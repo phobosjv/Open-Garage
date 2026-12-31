@@ -3,7 +3,7 @@
 - **Contexto:** ninguno. Son pantallas de `frontend/`, y usan la API de los demás módulos.
 - **Épica:** `E11`
 - **Estado:** aprobada
-- **ADRs relacionados:** 0012, 0016, 0017, 0021, 0022, 0026
+- **ADRs relacionados:** 0012, 0016, 0017, 0021, 0022, 0026, 0027
 
 ## Propósito
 
@@ -19,7 +19,7 @@ Se entrega por partes. Aquí se detallan la primera y la tercera. Las copias de 
 |---|---|---|
 | 1 | Talleres, sus responsables y las cuentas de cada taller. El manual de administración | Está hecha |
 | 2 | Lo común a todos los talleres: categorías, modelos y tamaño máximo de un documento | Está hecha |
-| 3 | El nombre de la aplicación y su logo (ADR-0026) | Hechos el servidor y la web. Falta el manual de administración |
+| 3 | El nombre de la aplicación y su logo (ADR-0026). Sin el suyo, el de Open Garage (ADR-0027) | Hechos el servidor y la web. Falta el logo de Open Garage por defecto y el manual de administración |
 | 4 | Las copias de seguridad, en [`ops_spec.md`](ops_spec.md). Después, el estado del sistema | Hechas las copias: se ven, se hacen, se restauran, se exportan, se importan y se guardan fuera del servidor (ADR-0025). Falta el estado del sistema |
 
 ## Fuera de alcance
@@ -53,8 +53,8 @@ que no existe.
 | `ADM-R002` | La web prepara la invitación, pero no la envía. Quién la recibe, y por dónde, lo elige la persona. |
 | `ADM-R003` | La pantalla de un taller enseña su nombre, su estado y sus responsables. Nunca cuántos coches, documentos o clientes tiene, ni quiénes son sus demás cuentas (`WKS-R005`). |
 | `ADM-R004` | Antes de desactivar algo o de restablecer una contraseña se pregunta, y la pregunta dice a quién echa en ese momento. |
-| `ADM-R005` | La web dice el nombre que haya puesto el `admin` donde antes decía «Open Garage»: en la pestaña, en la pantalla de entrada y en la invitación. Los manuales siguen diciendo «Open Garage», porque cuentan cómo funciona el programa. |
-| `ADM-R006` | La web pide el nombre y el logo al abrirse, también antes de entrar, y los recuerda en ese dispositivo. Mientras llegan, usa los que recuerda. Si nunca los ha visto y no llegan, dice «Open Garage», sin logo. |
+| `ADM-R005` | La web dice el nombre que haya puesto el `admin` donde antes decía «Open Garage»: en la pestaña, en la pantalla de entrada y en la invitación. Los manuales siguen diciendo «Open Garage», porque cuentan cómo funciona el programa, y llevan su logo en la portada (ADR-0027). |
+| `ADM-R006` | La web pide el nombre y el logo al abrirse, también antes de entrar, y los recuerda en ese dispositivo. Mientras llegan, usa los que recuerda. Si nunca los ha visto y no llegan, dice «Open Garage», con su logo. |
 
 ## Pantallas
 
@@ -131,12 +131,14 @@ Es la parte 3. Se llega desde «Administración», en «Nombre y logo».
 - Arriba avisa: lo que se pone aquí lo ve cualquiera que abra la dirección, también sin entrar.
 - **El nombre.** Un campo con el actual y «Guardar». Dice dónde sale: en la pestaña, en la pantalla de
   entrada y en las invitaciones.
-- **El logo.** Si hay, se ve como queda en la pantalla de entrada y como icono, con «Cambiar logo» y
-  «Quitar logo». Si no, «Poner logo».
+- **El logo.** Se ve como queda en la pantalla de entrada y como icono. Sin logo propio, es el de Open
+  Garage, con «Poner otro logo». Con uno propio, «Cambiar logo» y «Volver al de Open Garage»
+  (ADR-0027).
 - Poner o cambiar el logo abre el selector de ficheros: PNG, JPG o WebP. También vale una foto del móvil.
   La web lo reduce, como mucho a 512 px de lado y sin agrandarlo, y lo envía en PNG, con su
   transparencia (`IDN-R019`).
-- Quitar el logo pregunta antes, y dice que vuelve el icono de siempre.
+- «Volver al de Open Garage» pregunta antes, y dice que la entrada, la cabecera y la pestaña vuelven a
+  él. Borra el logo propio.
 - Al guardar, la pestaña, la cabecera y el icono cambian en el acto. Quien ya tenga la web abierta lo
   verá al volver a abrirla.
 
@@ -148,13 +150,13 @@ Es la parte 3. Se llega desde «Administración», en «Nombre y logo».
   En el inicio, el título es el nombre del taller. No crece con la letra, para dejar sitio al título:
   como mucho 32 px de alto y 96 px de ancho, con su forma. El visor de documentos, que ocupa la
   pantalla entera, no lo lleva.
-- **La pestaña:** el nombre en su título, y el icono en lugar del de Open Garage.
+- **La pestaña:** el nombre en su título, y el icono del logo.
 - **La invitación:** su primera línea es el nombre.
-- Sin logo, todo queda como hasta ahora: sin imagen en la entrada ni en la cabecera, y el icono de
-  siempre en la pestaña.
+- Sin logo propio, en todos esos sitios sale el de Open Garage, que lleva la web (ADR-0027). Su icono
+  es también el del móvil al instalarla, y la web lo guarda para abrirse sin conexión.
 - Un lector de pantalla no anuncia el logo: lo que dice ya está escrito, en el título o al lado.
 - `index.html` no escribe ningún nombre: la web lo pone en cuanto lo sabe. El manifiesto sigue diciendo
-  «Open Garage» hasta la E12, que lo cambiará por estos.
+  «Open Garage», con su icono, hasta la E12, que los cambiará por estos.
 
 El manual de uso gana un capítulo, «Las cuentas de tu taller», para quien es responsable (`DOCS-R003`).
 
@@ -195,17 +197,19 @@ De la parte 3:
 
 1. La especificación y ADR-0026. **Hecho.**
 2. El servidor: la tabla, las rutas y el logo. **Hecho.**
-3. La web, en dos piezas:
+3. La web, en tres piezas:
    1. El nombre y el logo en todas las pantallas, recordados en el dispositivo. **Hecho.**
    2. La pantalla «Nombre y logo», que los cambia, y la reducción del logo en el navegador. **Hecho.**
-4. Su apartado en el manual de administración.
+   3. El logo de Open Garage cuando no hay otro, sus iconos y «Volver al de Open Garage» (ADR-0027).
+4. Su apartado en el manual de administración, y el logo de Open Garage en la portada de los dos
+   manuales.
 
 ## Pendiente para las demás partes
 
 - **Parte 2.** Borrar una categoría o un modelo pide elegir a cuál pasa lo que tenía (`TAX-R002`,
   `VEH-R007`). El `admin` no ve de quién es.
-- **Parte 3.** El icono para instalar la aplicación en un móvil saldrá del icono cuadrado del logo, en la
-  E12.
+- **Parte 3.** Con un logo propio, el icono para instalar la aplicación en un móvil saldrá de su icono
+  cuadrado, en la E12. Hasta entonces es el de Open Garage.
 - **Parte 4.** Las copias están en [`ops_spec.md`](ops_spec.md) (ADR-0024). Restaurar una copia lo hace
   siempre una persona, nunca la aplicación por su cuenta. Falta el estado del sistema: el espacio, la cola
   y los servicios en marcha.

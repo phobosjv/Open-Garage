@@ -75,10 +75,18 @@ Son los de las partes 1 y 3. Los de las demás se añaden al detallar cada una.
 - **Entonces** la web envía un PNG de 512 × 384 px.
 - **Y** el logo sale en la pantalla de entrada, en la cabecera y en el icono de la pestaña.
 
-### AC-012 — Quitar el logo
-- **Dado** un logo puesto
-- **Cuando** el `admin` lo quita y lo confirma
-- **Entonces** la entrada y la cabecera quedan sin imagen, y la pestaña vuelve al icono de siempre.
+### AC-012 — Volver al logo de Open Garage
+- **Dado** un logo propio
+- **Cuando** el `admin` elige «Volver al de Open Garage» y lo confirma
+- **Entonces** la entrada, la cabecera y la pestaña enseñan el de Open Garage, y el servidor dice que no
+  hay logo propio.
+
+### AC-013 — Sin logo propio, el de Open Garage
+- **Dado** una instalación sin logo propio
+- **Cuando** se abren la pantalla de entrada y cualquier otra
+- **Entonces** sale el logo de Open Garage, grande en la entrada y pequeño en la cabecera, y su icono en
+  la pestaña.
+- **Y** «Nombre y logo» lo enseña con «Poner otro logo», sin «Volver al de Open Garage».
 
 ## Casos límite
 
@@ -122,7 +130,7 @@ Son los de las partes 1 y 3. Los de las demás se añaden al detallar cada una.
 ### AC-108 — El servidor no da el nombre
 - **Dado** que `GET /installation` falla
 - **Cuando** se abre la web
-- **Entonces** usa el nombre y el logo que recuerda. Si nunca los ha visto, dice «Open Garage», sin
+- **Entonces** usa el nombre y el logo que recuerda. Si nunca los ha visto, dice «Open Garage», con su
   logo.
 
 ### AC-109 — Un logo alargado y transparente
@@ -227,7 +235,7 @@ Son los de las partes 1 y 3. Los de las demás se añaden al detallar cada una.
 | `ADM-R003` | AC-302 |
 | `ADM-R004` | AC-004, AC-005, AC-008 |
 | `ADM-R005` | AC-010 |
-| `ADM-R006` | AC-107, AC-108 |
+| `ADM-R006` | AC-013, AC-107, AC-108 |
 | `IDN-R002` | AC-201 |
 | `IDN-R003` | AC-001, AC-006, AC-007 |
 | `IDN-R005` a `IDN-R008` | AC-001, AC-004, AC-005, AC-006, AC-008 |
@@ -241,4 +249,4 @@ Son los de las partes 1 y 3. Los de las demás se añaden al detallar cada una.
 | `WEB-R009` | AC-004, AC-005, AC-008 |
 | `WKS-R005` | AC-302 |
 
-AC-003, AC-009, AC-012, AC-101, AC-105 y AC-501 comprueban las pantallas de la especificación.
+AC-003, AC-009, AC-012, AC-013, AC-101, AC-105 y AC-501 comprueban las pantallas de la especificación.
