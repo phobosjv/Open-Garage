@@ -19,7 +19,7 @@ Se entrega por partes. Aquí se detalla la primera; cada una de las demás se de
 | 1 | Talleres, sus responsables y las cuentas de cada taller. El manual de administración | Está hecha, salvo una ruta |
 | 2 | Lo común a todos los talleres: categorías, modelos y tamaño máximo de un documento | Está hecha |
 | 3 | El nombre de la aplicación y su logo | Falta |
-| 4 | Las copias de seguridad, en [`ops_spec.md`](ops_spec.md). Después, el estado del sistema | En marcha: se ven, se hacen, se restauran, se exportan y se importan. Falta subirlas fuera del servidor (ADR-0025) |
+| 4 | Las copias de seguridad, en [`ops_spec.md`](ops_spec.md). Después, el estado del sistema | Hechas las copias: se ven, se hacen, se restauran, se exportan, se importan y se guardan fuera del servidor (ADR-0025). Falta el estado del sistema |
 
 ## Fuera de alcance
 
