@@ -254,6 +254,25 @@ class SqlAuthorNames:
         return dict(self._db.execute(query).all())
 
 
+class SqlWorkshopNames:
+    """Cumple el puerto `WorkshopNames` de `ops`: el registro de administracion (SYS-R008).
+
+    El `admin` ya ve los talleres y quien administra: no dice nada de dentro de ninguno.
+    """
+
+    def __init__(self, db: DbSession) -> None:
+        self._db = db
+
+    def of(self, workshop_ids: Collection[str]) -> Mapping[str, str]:
+        query = sa.select(WorkshopRow.id, WorkshopRow.name).where(WorkshopRow.id.in_(workshop_ids))
+        return dict(self._db.execute(query).all())
+
+    def admin_workshops(self) -> Mapping[str, str]:
+        account = AccountRow
+        query = sa.select(account.id, account.workshop_id).where(account.role == Role.ADMIN.value)
+        return dict(self._db.execute(query).all())
+
+
 class SqlIdentityStore:
     def __init__(self, db: DbSession) -> None:
         self.workshops: WorkshopRepository = SqlWorkshopRepository(db)

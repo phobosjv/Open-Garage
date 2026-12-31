@@ -105,7 +105,8 @@ Llega con la migración 0015.
 
 **Autorización:** rol `admin`
 
-Paginada (`API-R004`): `limit` de 1 a 50, 20 si no se dice; `offset`. La más reciente primero.
+Paginada (`API-R004`): `limit` de 1 a 50, 20 si no se dice; `offset`. La más reciente primero; a la
+misma hora, por su `id`, para que una página no repita ni se salte ninguna.
 
 ```json
 {
@@ -129,13 +130,16 @@ Paginada (`API-R004`): `limit` de 1 a 50, 20 si no se dice; `offset`. La más re
   - el taller, la categoría: su nombre;
   - la cuenta: su usuario;
   - el modelo: su marca, su modelo y sus años, como en la lista de modelos;
-  - la copia: su fecha y su hora en la hora del servidor, sacadas de su nombre;
+  - la copia: su fecha y su hora en la hora del servidor, sacadas de su nombre, o `null` si su nombre
+    no se puede leer;
   - el destino: `s3: <servidor>` o `sftp: <servidor>`, o `null` si no había ninguno;
   - `null` en las que no son sobre nada.
 - `target_gone`: lo que nombraba ya no existe. `target` es entonces `null`. Una copia que ya no existe no
-  cuenta: su fecha va en el nombre.
-- Los nombres se buscan por los casos de uso públicos de su contexto (`ARCH-R002`), sin el filtro de
-  taller: el `admin` ya ve los talleres, sus responsables, las categorías y los modelos.
+  cuenta: su fecha va en el nombre. `category.deleted` y `vehicle_model.deleted` lo llevan siempre: lo
+  borrado ya no existe, y su nombre no se busca.
+- Los nombres los da cada contexto con un adaptador suyo que cumple un puerto de `ops`, en la misma
+  sesión de lectura, como hace `documents` (`ARCH-R002`). Sin el filtro de taller: el `admin` ya ve los
+  talleres, sus responsables, las categorías y los modelos.
 
 **Errores**
 
@@ -188,14 +192,61 @@ class Disks(Protocol):
 ### `AdminActions`
 
 ```python
+@dataclass(frozen=True)
+class LoggedAction:
+    """Una anotación de `audit_log`, con su identificador: `AuditEntry` no lo lleva."""
+
+    id: str
+    action: str
+    target_id: str
+    actor_account_id: str | None  # None: una orden del servidor
+    workshop_id: str | None
+    occurred_at: datetime
+
+
 class AdminActions(Protocol):
     """Lee `audit_log`. No escribe nunca (`SYS-R009`)."""
 
-    def page(self, actions: Collection[str], page: Page) -> PagedResult[AuditEntry]: ...
+    def page(
+        self, actions: Collection[str], admin_workshops: Mapping[str, str], page: Page
+    ) -> PagedResult[LoggedAction]: ...
 ```
 
-Las condiciones de `account.password_reset` se aplican después, con el taller de quien lo hizo. `total`
-las tiene en cuenta.
+| Método | Precondiciones | Postcondiciones | Errores |
+|---|---|---|---|
+| `page` | `admin_workshops`: cada cuenta `admin`, con su taller | Las de `actions`, la más reciente primero. `account.password_reset` solo si lo hizo el servidor, o un `admin` en otro taller que el suyo. `total` lo tiene en cuenta | — |
+
+La condición va en la consulta, y no después: si no, `total` y las páginas no cuadrarían.
+
+### Los nombres
+
+Los cumple cada contexto con un adaptador suyo, en la misma sesión de lectura. Los une
+`container_ops.py` (`ARCH-R002`).
+
+```python
+class WorkshopNames(Protocol):  # identity
+    def of(self, workshop_ids: Collection[str]) -> Mapping[str, str]: ...
+    def admin_workshops(self) -> Mapping[str, str]: ...
+
+
+class AccountNames(Protocol):  # identity: el SqlAuthorNames de las anotaciones
+    def of(self, account_ids: Collection[str]) -> Mapping[str, str]: ...
+
+
+class CategoryNames(Protocol):  # taxonomy
+    def of(self, category_ids: Collection[str]) -> Mapping[str, str]: ...
+
+
+class ModelTitles(Protocol):  # vehicles
+    def of(self, model_ids: Collection[str]) -> Mapping[str, str]: ...
+```
+
+| Método | Postcondiciones |
+|---|---|
+| `of` | Solo los que existen, con su nombre de ahora. Las cuentas desactivadas también. El modelo, como en la lista de modelos de la web: «SEAT Ibiza, 1999 a 2002», «…, 2001», «…, desde 2017» |
+| `admin_workshops` | Cada cuenta `admin`, con su taller |
+
+Todos los de una página se piden de una vez, no uno por línea.
 
 ## Web
 

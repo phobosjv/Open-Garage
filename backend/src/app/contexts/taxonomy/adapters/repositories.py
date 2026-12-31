@@ -6,7 +6,7 @@ para que no se repita un nombre en el mismo lugar y para encontrar todo lo que c
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import asdict
 
@@ -128,7 +128,7 @@ class SqlCategoryBranch:
 
 
 class SqlCategoryNames:
-    """Cumple el puerto `CategoryNames` de `documents`. Son pocas: se miran todas."""
+    """Cumple el puerto `CategoryNames` de `documents`, y el de `ops`. Son pocas: se miran todas."""
 
     def __init__(self, db: DbSession) -> None:
         self._db = db
@@ -138,6 +138,12 @@ class SqlCategoryNames:
         categories = self._db.execute(sa.select(row.id, row.name, row.path)).all()
         named = [f"{each.path}/" for each in categories if word.is_in(each.name)]
         return [each.id for each in categories if f"{each.path}/".startswith(tuple(named))]
+
+    def of(self, category_ids: Collection[str]) -> Mapping[str, str]:
+        """Su nombre de ahora, para el registro de administracion (SYS-R008)."""
+        row = CategoryRow
+        query = sa.select(row.id, row.name).where(row.id.in_(category_ids))
+        return dict(self._db.execute(query).all())
 
 
 class SqlTaxonomyStore:

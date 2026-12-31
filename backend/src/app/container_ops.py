@@ -12,7 +12,9 @@ from sqlalchemy import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
+from app.contexts.identity.adapters.repositories import SqlAuthorNames, SqlWorkshopNames
 from app.contexts.identity.application.access import Access
+from app.contexts.ops.adapters.admin_actions import OtherNames, admin_log_reading
 from app.contexts.ops.adapters.backup_folder import LocalBackupStore
 from app.contexts.ops.adapters.database_revision import AlembicRevision
 from app.contexts.ops.adapters.destination_files import LocalDestinationSettings
@@ -29,6 +31,7 @@ from app.contexts.ops.adapters.maintenance_flag import MaintenanceFlag
 from app.contexts.ops.adapters.remote import RcloneRemoteBackups, RcloneRemoteMirror
 from app.contexts.ops.adapters.restoration_log import SqlInstallLog
 from app.contexts.ops.adapters.state_db import SqliteOpsState
+from app.contexts.ops.application.admin_actions import AdminActionLog
 from app.contexts.ops.application.daily import DailyBackups
 from app.contexts.ops.application.destinations import ConnectDestination, ManageDestination
 from app.contexts.ops.application.exporting import ExportBackup
@@ -50,6 +53,8 @@ from app.contexts.ops.ports.destination import DestinationSettings, RemoteBackup
 from app.contexts.ops.ports.maintenance import Maintenance
 from app.contexts.ops.ports.state import OpsState
 from app.contexts.ops.ports.system import DatabaseRevision, Disks, Heartbeats
+from app.contexts.taxonomy.adapters.repositories import SqlCategoryNames
+from app.contexts.vehicles.adapters.other_contexts import SqlModelTitles
 from app.platform.migrations import migrate
 from app.shared.clock import Clock
 from app.version import VERSION
@@ -303,3 +308,17 @@ class OpsProviders:
     @cached_property
     def copias_beat(self) -> Beat:
         return Beat(self.heartbeats[Service.COPIAS], Service.COPIAS, self.clock)
+
+    @cached_property
+    def admin_action_log(self) -> AdminActionLog:
+        """Los nombres de ahora, de cada contexto, en la misma sesion (SYS-R008)."""
+        reading = admin_log_reading(
+            self.session_factory,
+            names_of=lambda db: OtherNames(
+                workshops=SqlWorkshopNames(db),
+                accounts=SqlAuthorNames(db),
+                categories=SqlCategoryNames(db),
+                models=SqlModelTitles(db),
+            ),
+        )
+        return AdminActionLog(reading, self.settings.zone)

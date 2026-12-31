@@ -51,7 +51,7 @@ from app.contexts.ops.adapters.destination_routes import (
 )
 from app.contexts.ops.adapters.import_routes import create_imports_router
 from app.contexts.ops.adapters.routes import create_backups_router
-from app.contexts.ops.adapters.system_routes import create_system_status_router
+from app.contexts.ops.adapters.system_routes import create_system_router
 from app.contexts.taxonomy.adapters.routes import create_categories_router
 from app.contexts.vehicles.adapters.model_routes import create_brands_router, create_models_router
 from app.contexts.vehicles.adapters.photo_routes import create_photos_router
@@ -136,5 +136,5 @@ def _protected_routes(container: Container) -> APIRouter:
     router.include_router(create_imports_router(container.import_backup))
     router.include_router(create_destination_router(container.manage_destination))
     router.include_router(create_remote_backups_router(container.fetch_backup))
-    router.include_router(create_system_status_router(container.system_status))
+    router.include_router(create_system_router(container.system_status, container.admin_action_log))
     return router

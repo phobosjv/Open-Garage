@@ -92,6 +92,28 @@ class SqlVehicleBrands:
         return {name: (listed[key], key) for name, key in keys.items() if key in listed}
 
 
+class SqlModelTitles:
+    """Cumple el puerto `ModelTitles` de `ops`: el registro de administracion (SYS-R008)."""
+
+    def __init__(self, db: DbSession) -> None:
+        self._db = db
+
+    def of(self, model_ids: Collection[str]) -> Mapping[str, str]:
+        """Como en la lista de modelos de la web: «SEAT Ibiza, 1999 a 2002»."""
+        model = VehicleModelRow
+        query = sa.select(model.id, model.brand, model.name, model.year_from, model.year_to)
+        rows = self._db.execute(query.where(model.id.in_(model_ids)))
+        return {
+            row.id: f"{row.brand} {row.name}, {_years(row.year_from, row.year_to)}" for row in rows
+        }
+
+
+def _years(year_from: int, year_to: int | None) -> str:
+    if year_to is None:
+        return f"desde {year_from}"
+    return str(year_from) if year_from == year_to else f"{year_from} a {year_to}"
+
+
 class SqlActiveCars:
     """Cumple el puerto `ActiveCars` de `documents`: lo archivado no avisa (DOC-R019)."""
 
