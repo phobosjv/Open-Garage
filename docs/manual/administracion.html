@@ -50,7 +50,10 @@
         <li>creas talleres y das acceso a su responsable;</li>
         <li>desactivas un taller, o lo vuelves a activar;</li>
         <li>pones otra contraseña a un responsable que ha olvidado la suya;</li>
-        <li>cambias el nombre de la aplicación y su logo.</li>
+        <li>
+          cambias el nombre y el logo, y ves cómo está el servidor y lo que se
+          ha hecho.
+        </li>
       </ul>
       <p>
         También corriges los datos de cualquier documento compartido, desde su
@@ -291,6 +294,10 @@ tailscale serve status</pre>
               <b>Talleres.</b> Los que hay, y el botón <i>Crear taller</i>.
             </li>
             <li>
+              <b>Estado del sistema.</b> Lo cuenta
+              <a href="#estado">Ver cómo está</a>.
+            </li>
+            <li>
               <b>Copias de seguridad.</b> Lo cuenta
               <a href="#copias">su capítulo</a>.
             </li>
@@ -298,11 +305,15 @@ tailscale serve status</pre>
               <b>Nombre y logo.</b> Lo cuenta
               <a href="#nombre-y-logo">su apartado</a>.
             </li>
+            <li>
+              <b>Registro de administración.</b> Lo cuenta
+              <a href="#registro">Lo que se ha hecho</a>.
+            </li>
             <li><b>Este manual,</b> en otra pestaña.</li>
           </ol>
         </div>
         <img
-          class="alta-5"
+          class="alta-7"
           src="generado/administracion/administracion.png"
           alt="La pantalla de administración"
         />
@@ -967,7 +978,7 @@ docker compose up -d</pre>
         también esa carpeta.
       </p>
 
-      <h2>Pasar a una versión nueva</h2>
+      <h2 id="version-nueva">Pasar a una versión nueva</h2>
       <ol class="pasos sin-captura">
         <li>
           Copia <a href="#carpeta">la carpeta entera</a>: si hay que volver a la
@@ -982,6 +993,12 @@ docker compose up -d</pre>
           <pre>
 git pull
 docker compose up -d --build</pre>
+        </li>
+        <li>
+          En <i>Administración</i>, abre <i>Estado del sistema</i>. El servidor
+          y la web tienen que tener la misma versión, que es una fecha, como
+          2026.12.31, y la base de datos tiene que estar al día. Si la web sigue
+          con la de antes, recarga la página.
         </li>
       </ol>
       <p>
@@ -1134,7 +1151,93 @@ sudo find data/storage -mindepth 1 -delete</pre>
         la aplicación no encontrará los documentos.
       </p>
 
-      <h2>Ver cómo está</h2>
+      <div class="tarea">
+        <div>
+          <h2 id="estado">Ver cómo está</h2>
+          <p>
+            En <i>Administración</i>, elige <i>Estado del sistema</i>. Lo mira
+            al abrirla, y otra vez con <i>Volver a mirar</i>. Si algo va mal,
+            sale arriba de todo.
+          </p>
+          <ol class="pasos">
+            <li>
+              <b>Espacio:</b> cada disco, con lo que guarda. Con menos de 5 GB
+              libres dice que queda poco; con menos de 2 GB, qué deja de
+              funcionar.
+            </li>
+            <li>
+              <b>Documentos por preparar:</b> los que esperan, el que se prepara
+              y los que fallaron, con su motivo.
+              <i>Reintentar los fallidos</i> los pone otra vez en la cola.
+            </li>
+            <li>
+              <b>Servicios:</b> el que prepara los documentos y el de las
+              copias. Cada uno da señales cada minuto: tres minutos sin ellas y
+              sale parado.
+            </li>
+            <li>
+              <b>Versión:</b> la del servidor y la de la web, que tienen que ser
+              la misma, y si la base de datos está al día.
+            </li>
+          </ol>
+        </div>
+        <img
+          src="generado/administracion/estado.png"
+          alt="La pantalla del estado del sistema"
+        />
+      </div>
+
+      <div class="tarea">
+        <div>
+          <h2>El aviso del inicio</h2>
+          <p>
+            Si un servicio está parado, queda poco espacio, no se encuentra el
+            disco de las copias, o la web y el servidor no son de la misma
+            versión, tu inicio lo dice encima de todo. Cuenta lo primero que va
+            mal y cuántas cosas más hay. <i>Ver el estado del sistema</i> lleva
+            a la pantalla.
+          </p>
+          <p>
+            Los documentos que fallan no avisan: con un fichero dañado, el aviso
+            no se quitaría nunca. Se ven en la pantalla. El aviso solo lo ve tu
+            cuenta.
+          </p>
+        </div>
+        <img
+          class="alta-5"
+          src="generado/administracion/aviso.png"
+          alt="El aviso en el inicio de quien administra"
+        />
+      </div>
+
+      <div class="tarea">
+        <div>
+          <h2 id="registro">Lo que se ha hecho</h2>
+          <p>
+            En <i>Administración</i>, elige <i>Registro de administración</i>.
+            Sale lo hecho desde la administración, lo más reciente primero: qué,
+            sobre qué, quién y cuándo. Lo hecho con una orden en el servidor
+            sale como <i>El servidor</i>.
+          </p>
+          <p>
+            Están los talleres y las contraseñas que pones en otros, quién pasa
+            a administrar, lo común a todos los talleres, el nombre y el logo,
+            los documentos que se reintentan, las copias y el destino.
+          </p>
+          <p>
+            Lo de dentro de los talleres no sale: ni sus documentos, ni sus
+            coches, ni sus clientes, ni lo que haces en el tuyo como
+            responsable. Nada se puede cambiar ni borrar.
+          </p>
+        </div>
+        <img
+          class="alta-5"
+          src="generado/administracion/registro.png"
+          alt="El registro de administración"
+        />
+      </div>
+
+      <h2>Si la web no abre</h2>
       <p>
         La primera orden dice qué está en marcha: tienen que salir
         <code>api</code>, <code>copias</code>, <code>web</code> y
@@ -1215,6 +1318,41 @@ openssl x509 -in red-local/certificado.pem -noout -sha256 -fingerprint</pre>
           sigue sin terminar, mira su registro, como arriba.
           <pre>docker compose restart copias</pre>
         </dd>
+        <dt>El inicio avisa de que algo va mal</dt>
+        <dd>
+          Pulsa <i>Ver el estado del sistema</i>: arriba sale todo lo que va
+          mal. Lo que sigue cuenta qué hacer con cada cosa.
+        </dd>
+        <dt>Un servicio está parado, o no ha arrancado nunca</dt>
+        <dd>
+          Arráncalo. Si se vuelve a parar, mira su registro. El de las copias se
+          llama <code>copias</code>. Mientras se restaura una copia, el que
+          prepara los documentos sale parado: es normal.
+          <pre>
+docker compose up -d
+docker compose logs worker --tail 20</pre>
+        </dd>
+        <dt>La web y el servidor no son de la misma versión</dt>
+        <dd>
+          Recarga la página: el navegador puede seguir con la web de antes. Si
+          sigue igual, termina de
+          <a href="#version-nueva">pasar a la versión nueva</a>.
+          <pre>docker compose up -d --build</pre>
+        </dd>
+        <dt>No se encuentra el disco de las copias</dt>
+        <dd>
+          Conéctalo, y mira que esté donde dice <code>BACKUP_TARGET_PATH</code>,
+          en <code>.env</code>. Mientras falte, no se hacen copias, y no se sabe
+          si su servicio está en marcha.
+        </dd>
+        <dt>Un documento no se ha podido preparar</dt>
+        <dd>
+          Su motivo sale en <i>Estado del sistema</i>. Un fichero dañado o un
+          PDF con contraseña no se arreglan reintentando: su taller tiene que
+          subirlo otra vez. Si faltó espacio o se cortó a medias, libera espacio
+          o arranca otra vez el servicio, y pulsa
+          <i>Reintentar los fallidos</i>.
+        </dd>
         <dt>La búsqueda no encuentra algo que está guardado</dt>
         <dd>
           Vuelve a crear su índice. Mientras dura se puede consultar, pero no
@@ -1234,7 +1372,6 @@ docker compose exec api python -m app.cli rebuild-search-index</pre>
       <ul>
         <li>
           <b>Más destinos para las copias:</b> Google Drive, OneDrive o Dropbox.
-          Y el estado del servidor.
         </li>
         <li>
           <b>Lo que comparten todos los talleres:</b> ordenar las categorías,

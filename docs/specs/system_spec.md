@@ -201,7 +201,7 @@ Sobre qué, con el nombre de ahora:
 3. La web, en dos piezas:
    1. La pantalla «Estado del sistema» y el aviso en el inicio. **Hecho.**
    2. La pantalla «Registro de administración». **Hecho.**
-4. Su apartado en el manual de administración.
+4. Su apartado en el manual de administración. **Hecho.**
 
 ## Preguntas abiertas
 

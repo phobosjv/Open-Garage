@@ -3,11 +3,18 @@
  * números son los de docs/manual/administracion.html.
  */
 
+import type { Page } from '@playwright/test'
+
 import { expect, succeed, test as base } from '../e2e/support'
 import { ADDRESS, button, link, openWithAddress, shootInto } from './captura'
 import { openWorkshop } from './datos'
 
 const shoot = shootInto('administracion')
+
+interface Status {
+  disks: { state: string }[]
+  services: { name: string; state: string }[]
+}
 
 const test = base.extend<object, { workshop: string; newcomer: string }>({
   workshop: [
@@ -27,8 +34,10 @@ test('lo que se puede administrar', async ({ page }) => {
   const row = (name: string) => page.getByRole('listitem').filter({ has: link(page, name) })
   await shoot(page, 'administracion', [
     row('Talleres'),
+    row('Estado del sistema'),
     row('Copias de seguridad'),
     row('Nombre y logo'),
+    row('Registro de administración'),
     row('Manual de administración'),
   ])
 })
@@ -163,4 +172,47 @@ test('el nombre y el logo', async ({ page }) => {
     page.getByLabel('Nombre de la aplicación'),
     page.getByRole('figure', { name: 'Al entrar' }),
   ])
+})
+
+/** Una parte de «Estado del sistema», por su título. */
+const part = (page: Page, name: string) =>
+  page.locator('section').filter({ has: page.getByRole('heading', { name, level: 2 }) })
+
+test('el estado del sistema', async ({ page }) => {
+  await page.goto('/administracion/estado')
+  await expect(part(page, 'Servicios').getByText('En marcha').first()).toBeVisible()
+  // Sin la cabecera, para que quepan las cuatro partes. Lo que va mal lo cuenta el texto.
+  await page.getByRole('heading', { name: 'Espacio' }).evaluate((title) => title.scrollIntoView())
+  const parts = ['Espacio', 'Documentos por preparar', 'Servicios', 'Versión']
+  await shoot(
+    page,
+    'estado',
+    parts.map((name) => part(page, name).locator('dl')),
+  )
+})
+
+/**
+ * En la instalación de prueba todo va bien: el aviso no saldría. Se finge el worker parado, y los
+ * discos bien, para que sea eso lo que cuente.
+ */
+test('el aviso del inicio', async ({ page }) => {
+  await page.route('**/api/v1/system-status', async (route) => {
+    const response = await route.fetch()
+    const status = (await response.json()) as Status
+    const disks = status.disks.map((disk) => ({ ...disk, state: 'ok' }))
+    const services = status.services.map((service) =>
+      service.name === 'worker' ? { ...service, state: 'stopped' } : service,
+    )
+    await route.fulfill({ response, json: { ...status, disks, services } })
+  })
+  await page.goto('/')
+  await expect(page.getByRole('alert')).toBeVisible()
+  await shoot(page, 'aviso')
+})
+
+/** La última: así recoge lo que han hecho las demás. */
+test('el registro de administración', async ({ page }) => {
+  await page.goto('/administracion/registro')
+  await expect(page.getByRole('listitem').first()).toBeVisible()
+  await shoot(page, 'registro')
 })
