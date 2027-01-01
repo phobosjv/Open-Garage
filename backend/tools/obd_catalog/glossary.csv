@@ -170,6 +170,8 @@ message,mensaje,
 signal,señal|señales,
 switch,interruptor|conmut|pulsador|contactor|cambi|oscil,
 switch off,quita el contacto|quitar el contacto|apag|desconect,Apagar el vehículo
+switches off,se apaga|se apagan|apag|desconect,Apagarse algo solo
+switches on,se enciende|se encienden|enciend|conect,Encenderse algo solo
 position sensor,sensor de posición|sensores de posición,
 temperature,temperatura,
 pressure,presión|presiones,
