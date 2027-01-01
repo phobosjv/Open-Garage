@@ -2,7 +2,16 @@ import { randomUUID } from 'node:crypto'
 
 import type { Page } from '@playwright/test'
 
-import { addVehicle, expect, expectAccessible, expectNoSideScroll, signIn, test } from './support'
+import { addDocument } from './documents'
+import {
+  addLongModel,
+  addVehicle,
+  expect,
+  expectAccessible,
+  expectNoSideScroll,
+  signIn,
+  test,
+} from './support'
 
 const names = (page: Page) =>
   page.locator('main ul a').filter({ hasNotText: /Añadir coche|Poner foto/ })
@@ -197,3 +206,43 @@ test('AC-104: un alias largo cabe en un móvil pequeño y con la letra al doble'
     expect(cut, 'textos cortados').toEqual([])
   }
 })
+
+test('AC-104: el nombre largo de un modelo cabe en un móvil pequeño y con la letra al doble', async ({
+  page,
+  account,
+  own,
+}) => {
+  const model = await addLongModel(own)
+  const { id } = await addVehicle(own, 'Corto', { model_id: model.id })
+  const manual = await addDocument(own, {
+    title: 'Manual de taller',
+    vehicles: [id],
+    models: [model.id],
+  })
+  await page.setViewportSize({ width: 320, height: 640 })
+  await openHome(page, account)
+  const paths = [
+    '/',
+    '/coches',
+    `/coches/${id}`,
+    `/coches/${id}/editar`,
+    `/documentos/${manual.id}`,
+  ]
+  for (const path of paths) {
+    await page.goto(path)
+    await expect(page.getByText(model.name).first()).toBeVisible()
+    for (const size of ['100%', '200%']) {
+      await page.evaluate((value) => (document.documentElement.style.fontSize = value), size)
+      await expectNoSideScroll(page)
+      expect(await cutTexts(page), `textos cortados en ${path} con la letra al ${size}`).toEqual([])
+    }
+  }
+})
+
+function cutTexts(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    [...document.querySelectorAll('main span, main p, main dd')]
+      .filter((element) => element.clientWidth > 0 && element.scrollWidth > element.clientWidth + 1)
+      .map((element) => element.className || element.outerHTML.slice(0, 80)),
+  )
+}

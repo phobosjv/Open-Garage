@@ -61,7 +61,7 @@ function ExistingModel({ model, onPick }: { model: VehicleModel; onPick: () => v
   return (
     <div role="alert" className={styles.notice}>
       <p>Ese modelo ya existe:</p>
-      <p>
+      <p className={styles.long}>
         <strong>{modelTitle(model)}</strong>
         <br />
         {engineText(model)}

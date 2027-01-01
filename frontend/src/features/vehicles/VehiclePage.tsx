@@ -200,7 +200,7 @@ function VehicleData({ vehicle }: { vehicle: Vehicle }) {
   ]
   return (
     <>
-      <p>
+      <p className={styles.long}>
         <strong>{modelTitle(model)}</strong>
         <br />
         {engineText(model)}

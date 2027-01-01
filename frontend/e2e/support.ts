@@ -165,6 +165,24 @@ export async function addVehicle(
   return (await succeed(own.post('/api/v1/vehicles', body))).json()
 }
 
+/**
+ * Un modelo de 60 letras sin espacios (AC-104). Los modelos son de todos: con una marca que no busca
+ * ninguna otra prueba, y algo al azar en el nombre, a nadie más le sale.
+ */
+export async function addLongModel(own: APIRequestContext) {
+  const mark = randomUUID().slice(0, 8)
+  const data = {
+    kind: 'car',
+    brand: 'Pegaso',
+    name: `Z102berlinetaconcarroceríadealuminio${mark}`.padEnd(60, 'x'),
+    year_from: 1999,
+    fuel: 'diesel',
+    engine_code: `E2E${mark}`,
+  }
+  const created = await succeed(own.post('/api/v1/vehicle-models', { data }))
+  return { ...data, id: ((await created.json()) as { id: string }).id }
+}
+
 export async function signIn(page: Page, { username, password }: Account) {
   await page.getByLabel('Usuario').fill(username)
   await page.getByLabel('Contraseña', { exact: true }).fill(password)

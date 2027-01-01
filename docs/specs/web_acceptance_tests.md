@@ -262,7 +262,7 @@ Todos los talleres, cuentas, coches, clientes y documentos de prueba son inventa
 - **Entonces** se ven los coches y los documentos, y el grupo de clientes dice que ha fallado.
 
 ### AC-104 — Textos largos y pantallas pequeñas
-- **Dado** un alias de 60 caracteres y un título de 150, sin espacios
+- **Dado** un alias y el nombre de un modelo de 60 caracteres, y un título de 150, sin espacios
 - **Cuando** se ven en un móvil de 320 píxeles de ancho, o con la letra al doble
 - **Entonces** nada se sale de la pantalla ni tapa a otra cosa, y no hay que moverse en horizontal.
 

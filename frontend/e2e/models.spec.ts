@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import type { Page } from '@playwright/test'
 
-import { expect, expectAccessible, expectNoSideScroll, signIn, test } from './support'
+import { addLongModel, expect, expectAccessible, expectNoSideScroll, signIn, test } from './support'
 
 const chooseModel = (page: Page) => page.getByRole('button', { name: /^Modelo/ })
 
@@ -104,4 +104,33 @@ test('elegir modelo cabe en un móvil pequeño, y es accesible', async ({ page, 
   await expectNoSideScroll(page)
   await page.getByRole('dialog').getByLabel('Código de motor').scrollIntoViewIfNeeded()
   await expect(page.getByRole('dialog').getByLabel('Código de motor')).toBeInViewport()
+})
+
+test('AC-104: el aviso de que ya existe cabe con un nombre largo en un móvil pequeño', async ({
+  page,
+  account,
+  own,
+}) => {
+  test.slow()
+  const model = await addLongModel(own)
+  const form = page.getByRole('dialog', { name: 'Modelo nuevo' })
+  await page.setViewportSize({ width: 320, height: 640 })
+  await openForm(page, account)
+  await chooseModel(page).click()
+  await page.getByRole('button', { name: 'No está: crear modelo' }).click()
+  await form.getByLabel('Marca').fill(model.brand)
+  await form.getByLabel('Modelo', { exact: true }).fill(model.name)
+  await form.getByLabel('Primer año').fill(String(model.year_from))
+  await form.getByLabel('Combustible').selectOption('Diésel')
+  await form.getByLabel('Código de motor').fill(model.engine_code)
+  await form.getByRole('button', { name: 'Crear modelo' }).click()
+  const notice = form.getByRole('alert')
+  await expect(notice).toContainText('Ese modelo ya existe')
+  for (const size of ['100%', '200%']) {
+    await page.evaluate((value) => (document.documentElement.style.fontSize = value), size)
+    await expectNoSideScroll(page)
+    // El diálogo se desplaza por dentro: la página no se ensancha, pero el aviso sí.
+    const extra = await notice.evaluate((element) => element.scrollWidth - element.clientWidth)
+    expect(extra, `lo que se sale del aviso con la letra al ${size}`).toBeLessThanOrEqual(1)
+  }
 })
