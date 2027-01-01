@@ -120,7 +120,8 @@ taller-docs/
 │   │   ├── contexts/<ctx>/{domain,application,ports,adapters}
 │   │   ├── worker/         # poller de cola + handlers
 │   │   └── backup_service/ # copias de seguridad: a su hora y lo que pide la web (ADR-0024)
-│   └── tests/{unit,integration,contract,e2e}
+│   ├── tests/{unit,integration,contract,e2e}
+│   └── tools/              # preparación de datos de partida, fuera de la imagen: el catálogo de códigos de avería (ADR-0030)
 └── frontend/
     ├── e2e/                    # recorridos completos con Playwright
     ├── public/manifest.webmanifest

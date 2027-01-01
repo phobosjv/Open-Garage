@@ -145,8 +145,14 @@ de seguridad. Quién, qué, cuándo. Nunca el contenido del dato sensible.
 | Códigos genéricos: título, descripción, causas y síntomas | OBDex, revisado entre octubre y noviembre de 2026 | CC0, dominio público |
 | Códigos de marca: título | Wal33D/dtc-database, solo los que dicen su marca | MIT. No dice de dónde salen los datos |
 
-- Consultadas en enero de 2027. Por qué estas y qué se descartó: ADR-0030.
-- **Traducidas al español con IA** al preparar los datos, con un glosario fijo y comprobaciones
+- Consultadas en enero de 2027: OBDex en el commit `143c98a` y Wal33D/dtc-database en `a39716f`.
+  Por qué estas y qué se descartó: ADR-0030. Sus licencias, en
+  [`backend/tools/obd_catalog/LICENSES.md`](../../backend/tools/obd_catalog/LICENSES.md).
+- Se preparan con `backend/tools/obd_catalog`, que lee las fuentes tal como las da GitHub y apunta
+  de qué commit salen. La traducción se guarda en su `translations.jsonl`, una vez por texto en
+  inglés y con la tanda de la que sale. Las pruebas comprueban de nuevo toda la traducción guardada
+  con el glosario del momento.
+- **Traducidas al español con IA** (Claude Opus 5.5) al preparar los datos, con un glosario fijo y comprobaciones
   automáticas: ningún código, banco, sensor, cilindro, número ni unidad cambia. El propietario
   revisa una muestra de los códigos más comunes antes de dar por buena cada forma de traducir. Nadie
   lee la traducción entera, y la aplicación avisa en cada ficha de que es una traducción automática

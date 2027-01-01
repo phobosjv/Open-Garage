@@ -1,0 +1,395 @@
+{"batch": "2027-01-01-muestra", "en": "\"A\" Camshaft Position - Timing Over-Advanced or System Performance (Bank 1)", "es": "Posición del árbol de levas «A»: distribución demasiado adelantada o funcionamiento del sistema (bancada 1)", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "5 V reference shorted by another sensor on the same supply", "es": "Referencia de 5 V en cortocircuito por otro sensor de la misma alimentación", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "A/C may be switched off", "es": "Puede desconectarse el aire acondicionado", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "ABS control module internally faulty", "es": "Centralita ABS averiada por dentro", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "ABS warning lamp on", "es": "Testigo del ABS encendido", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "ABS, ESC and brake warning lamps on", "es": "Testigos de ABS, ESC y de freno encendidos", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "ABS, traction and stability control disabled", "es": "ABS, control de tracción y control de estabilidad desactivados", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "ABS/ESC software that fails to wake up or restarts (update released)", "es": "Software ABS/ESC que no se activa o se reinicia (hay actualización)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "ABS/ESP module or wheel speed sensor faulty (signal source)", "es": "Centralita ABS/ESP o sensor de velocidad de rueda averiados (origen de la señal)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Actual fault stored in the transmission module (sensor, solenoid, ratio, speed sensor)", "es": "Avería real guardada en la centralita del cambio (sensor, electroválvula, relación de marchas, sensor de velocidad)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Aged sensor or poor contact in the wiring", "es": "Sensor envejecido o mal contacto en el cableado", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Aged, sooted or poisoned upstream sensor (oil, silicone, coolant, additives)", "es": "Sonda anterior envejecida, con hollín o contaminada (aceite, silicona, refrigerante, aditivos)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Air flow sensor dirty or drifting (measures too little air)", "es": "Caudalímetro sucio o con deriva (mide menos aire del real)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Air leak after the air flow sensor (intake manifold gasket, vacuum hoses, throttle body gasket, brake booster line)", "es": "Toma de aire después del caudalímetro (junta del colector de admisión, tubos de vacío, junta del cuerpo de mariposa, tubo del servofreno)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Air leak between sensor and engine (cracked or loose intake duct, boost leak)", "es": "Toma de aire entre el sensor y el motor (conducto de admisión agrietado o suelto, fuga de presión de turbo)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Air leak or faulty MAF/MAP sensor (model comparison)", "es": "Toma de aire, o caudalímetro o sensor MAP averiados (comparación con el modelo)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Airbag warning lamp or service airbag message stays on", "es": "El testigo del airbag o el mensaje de revisar el airbag se quedan encendidos", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Alternator or regulator delivering too little", "es": "El alternador o el regulador dan demasiado poco", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Automatic car creeps at standstill", "es": "Con cambio automático, el coche avanza solo estando parado", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Automatic shifts harshly or wrongly", "es": "El cambio automático cambia brusco o mal", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Battery faulty (shorted cell)", "es": "Batería averiada (elemento en cortocircuito)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Battery or charge warning lamp", "es": "Testigo de batería o de carga", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Black smoke, sooted spark plugs", "es": "Humo negro, bujías con hollín", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Boost control valve or electric actuator faulty", "es": "Electroválvula de control del turbo o actuador eléctrico averiados", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Boost or manifold sensor reading too high (drift)", "es": "Sensor de presión de turbo o del colector que marca de más (deriva)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Boost overshoots on acceleration, then power drops", "es": "Al acelerar, la presión de turbo se pasa y después cae la potencia", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Broken control or supply wire", "es": "Cable de control o de alimentación roto", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Broken or worn conductor in the clock spring", "es": "Conductor roto o desgastado en la espiral del airbag", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Bus pair chafed, pinched or crushed in the harness", "es": "Par de cables del bus rozado, pellizcado o aplastado en el mazo", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Bypass valve leaking (torn diaphragm) or its control", "es": "Válvula de recirculación con fugas (membrana rota) o su control", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "CAN communication fault (message missing)", "es": "Fallo de comunicación CAN (falta un mensaje)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Calibration needing an update (several manufacturer bulletins)", "es": "Calibración que necesita actualizarse (varios boletines de los fabricantes)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Calibration setting the code without a defect (Ram 6.7 L 2015, bulletin 18-037-16)", "es": "Calibración que guarda el código sin que haya avería (Ram 6,7 L 2015, boletín 18-037-16)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Cam phaser worn or its locking pin sticking", "es": "Variador de levas desgastado o su pasador de bloqueo agarrotado", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Camshaft Position Sensor A Circuit Bank 1 or Single Sensor", "es": "Circuito del sensor de posición del árbol de levas A, bancada 1 o sensor único", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Camshaft or crankshaft sensor signal disturbed", "es": "Señal del sensor del árbol de levas o del cigüeñal alterada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Camshaft phaser stuck at an end stop, oil control valve or oil pressure faulty", "es": "Variador del árbol de levas bloqueado en un tope, electroválvula de control del aceite o presión de aceite averiadas", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Camshaft position sensor faulty (heat, moisture)", "es": "Sensor de posición del árbol de levas averiado (calor, humedad)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Carboned or mechanically sticking throttle plate", "es": "Mariposa con carbonilla o que se agarrota", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Catalyst System Efficiency Below Threshold Bank 1", "es": "Eficiencia del catalizador por debajo del umbral, bancada 1", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Catalyst aged or poisoned (oil consumption, silicone, coolant)", "es": "Catalizador envejecido o contaminado (consumo de aceite, silicona, refrigerante)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Catalyst overheated by misfire or rich running", "es": "Catalizador sobrecalentado por fallos de encendido o mezcla rica", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Chafed lead in the steering wheel or column harness", "es": "Cable rozado en el mazo del volante o de la columna", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Chafed or pinched CAN wiring", "es": "Cableado CAN rozado o pellizcado", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Chain rattle at cold start on chain-driven engines", "es": "Ruido de cadena en el arranque en frío en motores con cadena", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Check engine light on", "es": "Testigo de avería encendido", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Check engine light on (after two drive cycles)", "es": "Testigo de avería encendido (tras dos ciclos de conducción)", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Check engine light on, flashing at a catalyst-damaging rate", "es": "Testigo de avería encendido; parpadea si los fallos llegan a dañar el catalizador", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Check engine light on, often without driveability problems", "es": "Testigo de avería encendido, a menudo sin problemas de conducción", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Check engine light on, otherwise often no change in driving", "es": "Testigo de avería encendido; por lo demás, a menudo no se nota nada al conducir", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Check engine light, at Ford also the wrench lamp", "es": "Testigo de avería y, en Ford, también el de la llave inglesa", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Check engine light, possibly transmission warning", "es": "Testigo de avería y, a veces, aviso del cambio", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Clogged air filter or intake, air flow sensor reading high; flex-fuel: wrongly learned ethanol content", "es": "Filtro de aire o admisión obstruidos, caudalímetro que marca de más; en motores de combustible flexible, contenido de etanol mal aprendido", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Clogged or wrongly fitted air filter, modified intake", "es": "Filtro de aire obstruido o mal montado, admisión modificada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Codes in several modules", "es": "Códigos en varias centralitas", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Coil or motor in the EGR valve burnt out", "es": "Bobina o motor de la válvula EGR quemados", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Comparison sensor wrong, or mechanical cause (dirty throttle, EGR stuck open)", "es": "Sensor de comparación incorrecto, o causa mecánica (mariposa sucia, EGR bloqueada abierta)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Connector at the EGR valve corroded or loose", "es": "Conector de la válvula EGR oxidado o flojo", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Connector at the coil corroded, loose or with a spread pin", "es": "Conector de la bobina oxidado, flojo o con un terminal dilatado", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Connector at the cylinder 1 injector loose, corroded or with a broken or pushed-back pin", "es": "Conector del inyector del cilindro 1 flojo, oxidado o con un terminal roto o salido", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Connector corroded, contact resistance in signal or ground", "es": "Conector oxidado, resistencia de contacto en la señal o en la masa", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Connector or wiring corroded or open, 5 V reference disturbed", "es": "Conector o cableado oxidado o interrumpido, referencia de 5 V alterada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Connector or wiring corroded, chafed, oil-soaked or open", "es": "Conector o cableado oxidado, rozado, empapado de aceite o interrumpido", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Connector unplugged or loose, or wire broken", "es": "Conector desenchufado o flojo, o cable roto", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Contact resistance in signal or ground wire", "es": "Resistencia de contacto en el cable de señal o de masa", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Contaminated sensing element (oil from oiled sport filter, dust)", "es": "Elemento sensor contaminado (aceite de un filtro deportivo aceitado, polvo)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Control Module Processor", "es": "Procesador de la centralita", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Control line shorted (makers reporting all line faults under P0670, e.g. Saab)", "es": "Línea de control en cortocircuito (hay fabricantes que dan todos los fallos de la línea como P0670, por ejemplo Saab)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Control module or sensor interface chip faulty", "es": "Centralita o chip de interfaz de la sonda averiados", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Control module software", "es": "Software de la centralita", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Control, supply or ground wire open or chafed", "es": "Cable de control, alimentación o masa interrumpido o rozado", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Coolant Thermostat (Coolant Temperature Below Thermostat Regulating Temperature)", "es": "Termostato del refrigerante (temperatura del refrigerante por debajo de la de regulación del termostato)", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Coolant sensor reading too low, or corrosion and resistance in its circuit", "es": "Sensor de refrigerante que marca de menos, o corrosión y resistencia en su circuito", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Corroded or loose sensor connector", "es": "Conector del sensor oxidado o flojo", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Corroded or poorly seated connector between steering wheel harness and airbag module", "es": "Conector oxidado o mal encajado entre el mazo del volante y el módulo del airbag", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Corroded terminals, ground straps or alternator cable", "es": "Bornes, cables de masa o cable del alternador oxidados", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Corroded, loose or bent pins at a module or splice connector", "es": "Terminales oxidados, flojos o doblados en una centralita o en un conector de empalme", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Cracked or porous EVAP hoses or leaking connections", "es": "Tubos EVAP agrietados o porosos, o uniones con fugas", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Crankcase ventilation leaking or faulty (PCV hose, diaphragm in valve cover, oil cap, dipstick)", "es": "Ventilación del cárter con fugas o averiada (tubo PCV, membrana en la tapa de válvulas, tapón del aceite, varilla del nivel)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Crankcase ventilation leaking or wrongly routed", "es": "Ventilación del cárter con fugas o mal conectada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Crankshaft Position - Camshaft Position Correlation (Bank 1 Sensor A)", "es": "Correlación entre la posición del cigüeñal y la del árbol de levas (bancada 1, sensor A)", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Crankshaft Position Sensor A Circuit", "es": "Circuito del sensor de posición del cigüeñal A", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Crankshaft position sensor faulty (heat, age – typical hot-start failure)", "es": "Sensor de posición del cigüeñal averiado (calor, edad: fallo típico al arrancar en caliente)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Cruise control not working", "es": "El control de crucero no funciona", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Cylinder 1 Injector A Circuit/Open", "es": "Inyector A del cilindro 1: circuito abierto", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Cylinder 1 Misfire Detected", "es": "Fallo de encendido en el cilindro 1", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Cylinder shut off (injection off), risk to the catalyst if driven on", "es": "Cilindro desactivado (sin inyección); si se sigue circulando, riesgo para el catalizador", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "DEF or exhaust fluid quality warning in the instrument cluster", "es": "Aviso de calidad del AdBlue o del líquido de escape en el cuadro de instrumentos", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "DPF full or exhaust filter message in the cluster", "es": "Mensaje de DPF lleno o de filtro de escape en el cuadro de instrumentos", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Damaged CAN lines or loose, corroded terminals between ECM and TCM", "es": "Líneas CAN dañadas o bornes flojos u oxidados entre la ECM y la TCM", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Depending on the transmission fault: limp mode, harsh or delayed shifts", "es": "Según la avería del cambio: modo de emergencia, cambios bruscos o tardíos", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Diesel Particulate Filter Efficiency Below Threshold (Bank 1)", "es": "Eficiencia del filtro de partículas por debajo del umbral (bancada 1)", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Diesel Particulate Filter Restriction - Soot Accumulation (Bank 1)", "es": "Filtro de partículas obstruido: acumulación de hollín (bancada 1)", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Diesel: air mass meter drifting or air leak after the turbo", "es": "Diésel: caudalímetro con deriva o toma de aire después del turbo", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Diesel: oxidation catalyst sooted or poisoned, post-injection faulty", "es": "Diésel: catalizador de oxidación con hollín o contaminado, postinyección averiada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Differential pressure sensor or hoses reporting too much restriction", "es": "Sensor de presión diferencial o sus tubos indican demasiada obstrucción", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Differential pressure sensor, its hoses or wiring reading too high", "es": "Sensor de presión diferencial, sus tubos o su cableado marcan de más", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Diluted or contaminated DEF, or a clogged or leaking dosing valve", "es": "AdBlue diluido o contaminado, o válvula dosificadora obstruida o con fugas", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Driver Frontal Stage 1 Deployment Control", "es": "Control del disparo de la etapa 1 del airbag frontal del conductor", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Driver frontal airbag may not deploy in a crash", "es": "El airbag frontal del conductor puede no dispararse en un choque", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Driver in the engine module", "es": "Etapa de potencia de la centralita del motor", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Driver in the engine module faulty", "es": "Etapa de potencia de la centralita del motor averiada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Driver stage in the engine module faulty", "es": "Etapa de potencia de la centralita del motor averiada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Driving pattern or conditions (much idling, extreme cold, strong heating)", "es": "Forma o condiciones de uso (mucho tiempo al ralentí, frío extremo, calefacción fuerte)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "ECM internally faulty or software not running", "es": "ECM averiada por dentro o software que no funciona", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "ECM/PCM without power or ground (fuse, main relay, ground point)", "es": "ECM/PCM sin alimentación o sin masa (fusible, relé principal, punto de masa)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "EGR A Control Circuit/Open", "es": "EGR A: circuito de control abierto", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "EGR A Flow Insufficient Detected", "es": "Caudal insuficiente en la EGR A", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "EGR passages, valve or cooler carboned up", "es": "Conductos, válvula o enfriador de la EGR con carbonilla", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "EGR switched off: pinging (petrol) or higher NOx", "es": "EGR desactivada: picado (gasolina) o más NOx", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "EGR valve faulty or stuck closed", "es": "Válvula EGR averiada o bloqueada cerrada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "EVAP System Leak Detected (small leak)", "es": "Fuga en el sistema EVAP (fuga pequeña)", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Emission test failed (higher HC, CO, NOx)", "es": "No pasa la prueba de emisiones (más HC, CO y NOx)", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Engine Coolant Temperature Sensor 1 Circuit Low", "es": "Sensor 1 de temperatura del refrigerante: señal baja en el circuito", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Engine control module faulty", "es": "Centralita del motor averiada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Engine cranks but does not start", "es": "El motor gira pero no arranca", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Engine may stall at idle", "es": "El motor puede calarse al ralentí", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Engine may stall or not crank", "es": "El motor puede calarse o no girar al arrancar", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Engine module", "es": "Centralita del motor", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Engine module input stage", "es": "Etapa de entrada de la centralita del motor", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Engine software or diagnostic calibration", "es": "Software del motor o calibración del diagnóstico", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Engine stalls while driving or at idle", "es": "El motor se cala en marcha o al ralentí", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Exhaust leak ahead of or at the rear sensor", "es": "Fuga de escape antes de la sonda posterior o en ella", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Exhaust leak ahead of the sensor (manifold gasket, crack)", "es": "Fuga de escape antes de la sonda (junta del colector, grieta)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Exhaust leak ahead of the sensor or mixture fault (plausibility versions)", "es": "Fuga de escape antes de la sonda o fallo de la mezcla (versiones con prueba de plausibilidad)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Exhaust leak between the two NOx sensors", "es": "Fuga de escape entre los dos sensores de NOx", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "False air (vacuum hose, intake gasket, brake booster)", "es": "Entrada de aire falso (tubo de vacío, junta de admisión, servofreno)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "False air (vacuum leak, crankcase ventilation, intake gasket)", "es": "Entrada de aire falso (toma de aire, ventilación del cárter, junta de admisión)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "False detection: tone wheel or pulley, rough road, vibration, software", "es": "Detección falsa: rueda fónica o polea, carretera en mal estado, vibraciones, software", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Fault that prevents regeneration (fuel doser, temperature sensor)", "es": "Fallo que impide la regeneración (dosificador de combustible, sensor de temperatura)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Faulty differential pressure sensor or leaking sensor hoses on pressure-based systems", "es": "Sensor de presión diferencial averiado o tubos del sensor con fugas, en sistemas que miden la presión", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Faulty module software (update available)", "es": "Software de la centralita defectuoso (hay actualización)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Filler neck corroded, tank or sender seal leaking", "es": "Boca de llenado oxidada, o fugas por la junta del depósito o del aforador", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Filter has reached its ash capacity after high mileage or operating hours", "es": "El filtro ha llegado a su capacidad de ceniza tras muchos kilómetros u horas de funcionamiento", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Filter removed, emptied or bypassed", "es": "Filtro quitado, vaciado o anulado", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Filter substrate cracked or melted, often after an uncontrolled regeneration", "es": "Cerámica del filtro agrietada o fundida, a menudo tras una regeneración descontrolada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Follow-up codes P0133/P0134 possible (cold sensor)", "es": "Pueden aparecer después P0133/P0134 (sonda fría)", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Ford: DPFE sensor or its hoses blocked, cracked or swapped", "es": "Ford: sensor DPFE o sus tubos obstruidos, agrietados o cambiados de sitio", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Fuel Quantity Actuator Y231", "es": "Actuador de cantidad de combustible Y231", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Fuel Rail Pressure Sensor A Circuit Range/Performance", "es": "Sensor A de presión de la rampa: rango/funcionamiento del circuito", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Fuel Rail/System Pressure - Too Low", "es": "Presión de la rampa/del sistema de combustible demasiado baja", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Fuel System Leak Detected - Large Leak", "es": "Fuga en el sistema de combustible: fuga grande", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Fuel cap seal worn, wrong or not clicked in", "es": "Junta del tapón de combustible desgastada, inadecuada o tapón sin encajar", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Fuel in the engine oil (short trips, leaking injectors), vapour via crankcase ventilation", "es": "Combustible en el aceite del motor (trayectos cortos, inyectores con fugas), vapores por la ventilación del cárter", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Fuel pressure or delivery too low (weak pump, clogged filter, regulator, tank nearly empty)", "es": "Presión o caudal de combustible demasiado bajos (bomba débil, filtro obstruido, regulador, depósito casi vacío)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Fuel pressure too high (faulty regulator, blocked return, regulator vacuum hose)", "es": "Presión de combustible demasiado alta (regulador averiado, retorno obstruido, tubo de vacío del regulador)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Fuel pressure too low or high, contaminated fuel", "es": "Presión de combustible demasiado baja o alta, combustible contaminado", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Fuel shortage or clogged filter", "es": "Falta de combustible o filtro obstruido", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Fuel smell or visible leak", "es": "Olor a combustible o fuga visible", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Fuse or relay of the coil supply (then usually several codes)", "es": "Fusible o relé de la alimentación de la bobina (entonces suele haber varios códigos)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Fuse or relay of the heater supply faulty", "es": "Fusible o relé de la alimentación de la calefacción averiado", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Gauges for engine speed or temperature drop out", "es": "Los indicadores de régimen del motor o de temperatura dejan de marcar", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Genuine pressure fault: high-pressure pump, pressure or volume control valve, tank pump", "es": "Fallo real de presión: bomba de alta presión, válvula reguladora de presión o de caudal, bomba del depósito", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Glow Plug Control Module 1 Control Circuit/Open", "es": "Centralita de precalentamiento 1: circuito de control abierto", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Glow Plug/Heater Circuit A", "es": "Circuito A de los calentadores", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Glow module faulty (input open) or without supply or ground (fuse, terminal 30)", "es": "Centralita de precalentamiento averiada (entrada abierta) o sin alimentación o masa (fusible, borne 30)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Glow plug control module or glow relay faulty", "es": "Centralita de los calentadores o relé de precalentamiento averiados", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Glow plug lamp behaves implausibly (stays off or on)", "es": "El testigo de precalentamiento hace cosas raras (se queda apagado o encendido)", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Glow plug light or check engine light on or flashing", "es": "Testigo de precalentamiento o testigo de avería encendido o parpadeando", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Glow plug(s) in circuit A burnt out", "es": "Calentador(es) del circuito A fundidos", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Hard cold start (no enrichment, engine reported hot)", "es": "Arranque en frío difícil (no enriquece la mezcla porque cree que el motor está caliente)", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Hard or no cold start in frost, since no plug heats", "es": "Arranque en frío difícil o imposible con heladas, porque no calienta ningún calentador", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Hard starting or stalling", "es": "Arranca con dificultad o se cala", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Hard starting when cold, long cranking", "es": "Arranca con dificultad en frío y tarda en arrancar", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Hard starting, stalling", "es": "Arranca con dificultad, se cala", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Harness or connector at the transmission corroded or damaged", "es": "Mazo o conector del cambio oxidado o dañado", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Heater does not get properly warm", "es": "La calefacción no llega a calentar bien", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Heater driver in the control module faulty", "es": "Etapa de potencia de la calefacción en la centralita averiada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Heater element of the sensor burnt out (sensor must be replaced)", "es": "Resistencia de calefacción de la sonda quemada (hay que cambiar la sonda)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Heater wiring or connector open, corroded or shorted", "es": "Cableado o conector de la calefacción interrumpido, oxidado o en cortocircuito", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Hesitation or lack of power when accelerating", "es": "Tirones o falta de potencia al acelerar", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Hesitation, delayed throttle response", "es": "Tirones, respuesta tardía del acelerador", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Hesitation, flat spot, poor throttle response", "es": "Tirones, huecos al acelerar, mala respuesta del acelerador", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "High Speed CAN Communication Bus", "es": "Bus de comunicación CAN de alta velocidad", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "High oil consumption or unsuitable oil (high ash content) speeding up ash build-up", "es": "Consumo de aceite alto o aceite inadecuado (alto contenido en cenizas) que acelera la acumulación de ceniza", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "High quiescent current or many consumers at idle", "es": "Consumo en reposo alto o muchos consumidores al ralentí", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "High resistance in signal, reference or ground wire", "es": "Resistencia alta en el cable de señal, de referencia o de masa", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "High-pressure leak or excessive injector return flow", "es": "Fuga de alta presión o retorno excesivo de los inyectores", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "High-pressure line or rail fitting leaking", "es": "Fugas en un tubo de alta presión o en un racor de la rampa", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "High-pressure pump worn", "es": "Bomba de alta presión desgastada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Higher NOx, emission test failed", "es": "Más NOx; no pasa la prueba de emisiones", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Higher consumption, black smoke possible on diesels", "es": "Mayor consumo; en diésel, posible humo negro", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Higher consumption, fuel smell", "es": "Mayor consumo, olor a combustible", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Higher consumption, often with lean codes P0171/P0174", "es": "Mayor consumo, a menudo con los códigos de mezcla pobre P0171/P0174", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Higher consumption, possibly rough running (no mixture control)", "es": "Mayor consumo; puede funcionar irregular (sin regulación de la mezcla)", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Higher emissions, possible emissions test failure", "es": "Más emisiones; puede no pasar la prueba de emisiones", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Higher fuel consumption", "es": "Mayor consumo", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Hissing from false air", "es": "Siseo por una toma de aire", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Hissing or whistling from the engine bay (air leak, PCV)", "es": "Siseo o silbido en el vano motor (toma de aire, PCV)", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "History entry after a voltage dip or tester connected with ignition on", "es": "Registro de historial tras una caída de tensión o tras conectar el equipo de diagnosis con el contacto puesto", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Hot-start problem: starts again after cooling down", "es": "Problema de arranque en caliente: vuelve a arrancar cuando se enfría", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Ice in the charge air cooler, boost sensor or connector, or software", "es": "Hielo en el intercooler, en el sensor de presión de turbo o en el conector, o software", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Idle Control System RPM - Higher Than Expected", "es": "Sistema de control del ralentí: régimen más alto de lo previsto", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Idle speed too high", "es": "Régimen de ralentí demasiado alto", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Idle valve stuck open", "es": "Válvula de ralentí bloqueada abierta", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Ignition Coil A Primary Control Circuit/Open", "es": "Bobina de encendido A: circuito de control del primario abierto", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Ignition coil A faulty (output stage in the coil or primary winding open)", "es": "Bobina de encendido A averiada (etapa de salida de la bobina o bobinado primario interrumpido)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Ignition coil of cylinder 1 faulty (coil, connector, ground)", "es": "Bobina de encendido del cilindro 1 averiada (bobina, conector, masa)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Incorrect assembly after a belt or chain replacement", "es": "Montaje incorrecto tras cambiar la correa o la cadena", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Injector coil open", "es": "Bobina del inyector interrumpida", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Injector of cylinder 1 clogged or leaking, or its control", "es": "Inyector del cilindro 1 obstruido o con fugas, o su control", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Injector supply missing (fuse, relay) – then usually several cylinders at once", "es": "Falta la alimentación de los inyectores (fusible, relé): entonces suelen fallar varios cilindros a la vez", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Injector with excessive leak-off", "es": "Inyector con fuga de retorno excesiva", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Injectors clogged, or exhaust leak ahead of the oxygen sensor", "es": "Inyectores obstruidos, o fuga de escape antes de la sonda lambda", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Intake Air Temperature Sensor 1 Circuit High Bank 1", "es": "Sensor 1 de temperatura del aire de admisión: señal alta en el circuito, bancada 1", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Internal fault in the driver airbag module (stage 1 squib)", "es": "Avería interna del módulo del airbag del conductor (detonador de la etapa 1)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Internal hardware defect (processor, voltage regulator, output stage chip)", "es": "Avería interna del hardware (procesador, regulador de tensión, chip de la etapa de salida)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Jerking under load", "es": "Tirones en carga", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Knock sensor faulty (cracked piezo, moisture, heat damage)", "es": "Sensor de picado averiado (piezoeléctrico agrietado, humedad, daños por calor)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Knock/Combustion Vibration Sensor A Circuit", "es": "Circuito del sensor A de picado/vibración de la combustión", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Knocking under full load (petrol) or smoke (diesel)", "es": "Picado a plena carga (gasolina) o humo (diésel)", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Leak detection pump itself leaking (VW/Audi)", "es": "La propia bomba de detección de fugas pierde (VW/Audi)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Leak in the charge air path (hose off or torn, cooler leaking, clamps)", "es": "Fuga en el circuito de sobrealimentación (manguito suelto o roto, intercooler con fugas, abrazaderas)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Leaking or disconnected crankcase ventilation", "es": "Ventilación del cárter con fugas o desconectada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Leaking or dripping injectors (also direct injection)", "es": "Inyectores con fugas o que gotean (también en inyección directa)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Limp mode or 'Reduced Engine Power'", "es": "Modo de emergencia o aviso de potencia del motor reducida", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Limp mode possible on diesel and direct injection", "es": "Puede entrar en modo de emergencia en diésel y en inyección directa", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Limp mode with clear loss of power", "es": "Modo de emergencia con una clara pérdida de potencia", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Limp mode with reduced power ('Reduced Engine Power') on electronic throttles", "es": "Modo de emergencia con menos potencia (aviso de potencia del motor reducida) en mariposas electrónicas", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Limp mode with reduced power or RPM limit", "es": "Modo de emergencia con menos potencia o régimen limitado", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Limp mode, power limited", "es": "Modo de emergencia, potencia limitada", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Long Term Fuel Trim Add Fuel Bank 1 System Too Lean", "es": "Ajuste de combustible a largo plazo: añade combustible, bancada 1, mezcla demasiado pobre", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Long cranking", "es": "Tarda en arrancar", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Long cranking or hard starting", "es": "Tarda en arrancar o arranca con dificultad", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Longer cold-start phase without mixture control, more fuel and emissions", "es": "Fase de arranque en frío más larga sin regulación de la mezcla, con más consumo de combustible y emisiones", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Longer cranking before the engine starts", "es": "El motor tarda más en arrancar", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Loss of power (cam timing held in its base position)", "es": "Pérdida de potencia (el calado de los árboles de levas se queda en su posición básica)", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Loss of power at high load due to back pressure", "es": "Pérdida de potencia con mucha carga por la contrapresión", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Loss of power or limp mode on turbo engines", "es": "Pérdida de potencia o modo de emergencia en motores turbo", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Loss of power or reduced power mode", "es": "Pérdida de potencia o modo de potencia reducida", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Loss of power, hesitation", "es": "Pérdida de potencia, falta de respuesta", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Loss of power, jerking under load", "es": "Pérdida de potencia, tirones en carga", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Loss of power, rough idle", "es": "Pérdida de potencia, ralentí irregular", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Loss of power, sluggish acceleration", "es": "Pérdida de potencia, aceleración lenta", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Loss of power, sluggish response from ignition retard", "es": "Pérdida de potencia y respuesta lenta por el retraso del encendido", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Lost Communication With Anti-Lock Brake System (ABS) Control Module A", "es": "Pérdida de comunicación con la centralita A del sistema antibloqueo de frenos (ABS)", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Lost Communication With ECM/PCM A", "es": "Pérdida de comunicación con la ECM/PCM A", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Low compression on cylinder 1 (valve, rings, head gasket) or local false air", "es": "Poca compresión en el cilindro 1 (válvula, segmentos, junta de culata) o toma de aire en ese cilindro", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Low coolant level or air in the system", "es": "Nivel de refrigerante bajo o aire en el circuito", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Low system voltage or weak battery", "es": "Tensión del sistema baja o batería débil", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Low voltage, voltage dips or a poor ground or supply at the module", "es": "Tensión baja, caídas de tensión o mala masa o alimentación en la centralita", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Low-pressure supply too weak: lift pump, clogged filter, low tank level or waxing", "es": "Alimentación de baja presión insuficiente: bomba de transferencia, filtro obstruido, nivel bajo en el depósito o gasóleo parafinado", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "MIL on and reduced engine power", "es": "Testigo de avería encendido y menos potencia del motor", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "MIL on, often several U codes in other modules", "es": "Testigo de avería encendido, a menudo con varios códigos U en otras centralitas", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "MIL or DPF service message", "es": "Testigo de avería o mensaje de mantenimiento del DPF", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Malfunction indicator lamp on", "es": "Testigo de avería encendido", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Manifold Absolute Pressure/Barometric Pressure Sensor Circuit Range/Performance", "es": "Sensor de presión absoluta del colector/presión barométrica: rango/funcionamiento del circuito", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Many lost-communication codes stored alongside", "es": "Muchos códigos de pérdida de comunicación guardados a la vez", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Mass or Volume Air Flow Sensor A Circuit Range/Performance", "es": "Caudalímetro A: rango/funcionamiento del circuito", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Misfire and rough running on cylinder 1, often also P0301", "es": "Fallo de encendido y funcionamiento irregular en el cilindro 1; a menudo también P0301", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Misfire and rough running, misfire code P0301", "es": "Fallos de encendido y funcionamiento irregular, código P0301", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Missing battery or ignition supply of the control module (fuse)", "es": "Falta la alimentación de batería o de contacto de la centralita (fusible)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Mixture fault: air leak, injectors, fuel pressure, air flow sensor", "es": "Fallo de la mezcla: toma de aire, inyectores, presión de combustible, caudalímetro", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Moisture in the engine oil from short trips (Ford hybrids)", "es": "Humedad en el aceite del motor por trayectos cortos (híbridos de Ford)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Moisture or coolant in the connector", "es": "Humedad o refrigerante en el conector", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "No change in driving", "es": "No se nota nada al conducir", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "No speed signal from the right front wheel", "es": "Sin señal de velocidad de la rueda delantera derecha", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "O2 Sensor Circuit Bank 1 Sensor 1", "es": "Circuito de la sonda lambda, bancada 1, sonda 1", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "O2 Sensor Circuit Slow Response Bank 1 Sensor 1", "es": "Sonda lambda: respuesta lenta del circuito, bancada 1, sonda 1", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "O2 Sensor Heater Circuit Bank 1 Sensor 1", "es": "Circuito de calefacción de la sonda lambda, bancada 1, sonda 1", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "O2 Sensor Heater Control Circuit Bank 2 Sensor 2", "es": "Circuito de control de la calefacción de la sonda lambda, bancada 2, sonda 2", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "OBD System Readiness Test Not Complete", "es": "Pruebas de preparación del sistema OBD sin completar", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Often no noticeable symptoms", "es": "A menudo no se nota nada", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Often no symptoms if the fault was intermittent", "es": "A menudo no se nota nada si la avería fue intermitente", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Often together with voltage codes P0562/P0563", "es": "A menudo junto con los códigos de tensión P0562/P0563", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Oil control valve mechanically sticking", "es": "Electroválvula de control del aceite que se agarrota", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Oil level too low, oil sludged or wrong viscosity", "es": "Nivel de aceite demasiado bajo, aceite con lodos o de viscosidad incorrecta", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "One module or its transceiver disturbing the whole bus", "es": "Una centralita o su transceptor que perturba todo el bus", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Open or shorted supply wire to the right front sensor", "es": "Cable de alimentación del sensor delantero derecho interrumpido o en cortocircuito", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Output driver in the engine module faulty", "es": "Etapa de salida de la centralita del motor averiada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Output speed sensor or vehicle speed sensor faulty or dirty (metal debris on the magnet)", "es": "Sensor de velocidad de salida o sensor de velocidad del vehículo averiados o sucios (virutas metálicas en el imán)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Oxygen sensor faulty internally", "es": "Sonda lambda averiada por dentro", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "P0420 may follow", "es": "Puede aparecer después P0420", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Particulate Filter Restriction - Ash Accumulation (Bank 1)", "es": "Filtro de partículas obstruido: acumulación de ceniza (bancada 1)", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Pinging or knocking under load (petrol)", "es": "Picado en carga (gasolina)", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Poor ground point or supply fuse of the ABS module", "es": "Mal punto de masa o fusible de alimentación de la centralita ABS", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Poor throttle response", "es": "Mala respuesta del acelerador", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Possibly slight fuel smell", "es": "Puede haber un ligero olor a combustible", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Pressure control or metering valve sticking", "es": "Válvula reguladora de presión o dosificadora agarrotada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Pressure relief or control valve leaking", "es": "Fugas en la válvula limitadora o en la reguladora de presión", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Purge or vent valve does not seal", "es": "La válvula de purga o de ventilación no cierra bien", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Purge valve stuck open or charcoal canister saturated", "es": "Electroválvula de purga bloqueada abierta o cánister saturado", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Radiator fan running constantly (relay stuck, wrong control)", "es": "Ventilador del radiador funcionando siempre (relé pegado, mando incorrecto)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Radiator fan runs constantly", "es": "El ventilador del radiador funciona siempre", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Rail pressure sensor drifting", "es": "Sensor de presión de la rampa con deriva", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Rail pressure sensor drifting or stuck (wrong offset at 0 bar)", "es": "Sensor de presión de la rampa con deriva o bloqueado (desviación incorrecta a 0 bar)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Random/Multiple Cylinder Misfire Detected", "es": "Fallo de encendido aleatorio o en varios cilindros", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Rarely stalling or no start", "es": "Rara vez se cala o no arranca", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Rattling from the timing drive at cold start", "es": "Traqueteo de la distribución en el arranque en frío", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Rattling or loss of power if the catalyst has broken up", "es": "Traqueteo o pérdida de potencia si el catalizador se ha roto por dentro", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Readiness or emission inspection not passed", "es": "No pasa la inspección de emisiones o los monitores no están listos", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Rear oxygen sensor sluggish, dirty or unsuitable", "es": "Sonda lambda posterior lenta, sucia o inadecuada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Reduced brake assistance or vehicle stays in Park", "es": "Menos asistencia de freno o el coche se queda en la posición P", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Regenerations becoming more frequent", "es": "Regeneraciones cada vez más frecuentes", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Regenerations not completed because of short trips or long idling", "es": "Regeneraciones sin terminar por trayectos cortos o mucho tiempo al ralentí", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Reluctor wheel on crankshaft or camshaft slipped", "es": "Rueda fónica del cigüeñal o del árbol de levas desplazada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Right Front Wheel Speed Sensor Supply", "es": "Alimentación del sensor de velocidad de la rueda delantera derecha", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Risk of valve damage on interference engines if the timing has jumped", "es": "Riesgo de dañar las válvulas en motores de interferencia si se ha saltado la distribución", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Rough idle and loss of power", "es": "Ralentí irregular y pérdida de potencia", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Rough idle or stalling", "es": "Ralentí irregular o se cala", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Rough idle or starting problems after refuelling; converter damage possible later", "es": "Ralentí irregular o problemas de arranque después de repostar; más adelante puede dañarse el catalizador", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Rough idle, hesitation, poor response", "es": "Ralentí irregular, tirones, mala respuesta", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Rough idle, jerking, vibration", "es": "Ralentí irregular, tirones, vibraciones", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Rough idle, occasionally stalling", "es": "Ralentí irregular; a veces se cala", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Rough or too high idle", "es": "Ralentí irregular o demasiado alto", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Rough or unstable idle, as valve overlap is too large", "es": "Ralentí irregular o inestable, porque el cruce de válvulas es demasiado grande", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Rough or unsteady idle, possibly stalling", "es": "Ralentí irregular o inestable; puede calarse", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Rough running", "es": "Funcionamiento irregular", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "SCR NOx Catalyst Efficiency Below Threshold (Bank 1)", "es": "Eficiencia del catalizador SCR de NOx por debajo del umbral (bancada 1)", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "SCR catalyst aged, overheated or poisoned", "es": "Catalizador SCR envejecido, sobrecalentado o contaminado", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Safety note: do not probe the airbag circuit yourself; unplug airbag connectors only with the battery disconnected and the stated wait time observed", "es": "Aviso de seguridad: no compruebes tú el circuito del airbag; desenchufa sus conectores solo con la batería desconectada y tras esperar el tiempo indicado", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Scan tool reaches some modules only or none at all", "es": "El equipo de diagnosis solo llega a algunas centralitas o a ninguna", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Screen at the oil control valve clogged with debris", "es": "Filtro de malla de la electroválvula de control del aceite tapado por suciedad", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Sensor and catalyst readiness not set", "es": "Los monitores de la sonda y del catalizador no quedan listos", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Sensor heater weak or intermittent (sensor too cold)", "es": "Calefacción de la sonda débil o intermitente (sonda demasiado fría)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Sensor loose or wrongly torqued", "es": "Sensor flojo o apretado con un par incorrecto", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Sensor oiled or sooted, port blocked (EGR soot), characteristic drifted", "es": "Sensor aceitado o con hollín, toma obstruida (hollín de la EGR), curva característica desviada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Sensor open internally", "es": "Sensor interrumpido por dentro", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Sensor or idle stop misadjusted (cable systems)", "es": "Sensor o tope de ralentí mal ajustados (sistemas con cable)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Sensor return (ground) wire open", "es": "Cable de retorno (masa) del sensor interrumpido", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Sensor shorted internally and pulling the supply down", "es": "Sensor en cortocircuito por dentro que hace caer la alimentación", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Sensor shorted internally or coolant inside the sensor", "es": "Sensor en cortocircuito por dentro o refrigerante dentro del sensor", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Sensor supply output of the ABS module faulty", "es": "Salida de alimentación de los sensores de la centralita ABS averiada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Several warning lamps and messages at the same time", "es": "Varios testigos y mensajes a la vez", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Shift problems on automatics (wrong load signal)", "es": "Problemas de cambio de marcha en cambios automáticos (señal de carga incorrecta)", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Shifting, steering assist or brake functions in fallback mode", "es": "Cambio de marchas, asistencia de la dirección o funciones del freno en modo de emergencia", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Short on a 5 V sensor reference loading the internal supply", "es": "Cortocircuito en una referencia de 5 V de los sensores que carga la alimentación interna", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Signal wire shorted to a voltage source", "es": "Cable de señal en cortocircuito con una fuente de tensión", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Signal wire shorted to ground (chafing, pinched harness)", "es": "Cable de señal en cortocircuito a masa (roce, mazo pellizcado)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Simple OBD reader shows only P0700", "es": "Un lector OBD sencillo solo muestra P0700", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Slightly higher consumption", "es": "Consumo algo mayor", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Slightly richer mixture and higher consumption possible", "es": "Puede haber mezcla algo más rica y mayor consumo", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Smell of unburnt fuel, higher consumption", "es": "Olor a combustible sin quemar, mayor consumo", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Smoke and rough running after a cold start", "es": "Humo y funcionamiento irregular tras un arranque en frío", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Software or calibration, tuning", "es": "Software o calibración, reprogramación", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Spark plug of cylinder 1 worn, sooted, cracked or wrongly gapped", "es": "Bujía del cilindro 1 desgastada, con hollín, agrietada o con la separación de electrodos incorrecta", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Speed limitation countdown on some vehicles if the fault persists", "es": "En algunos vehículos, cuenta atrás para limitar la velocidad si el fallo continúa", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Speedometer dead or jumping", "es": "El velocímetro no marca o da saltos", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Speedometer or gear display erratic, several U codes", "es": "El velocímetro o el indicador de marcha marcan de forma errática; varios códigos U", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Start-stop and driver assistance unavailable", "es": "Start-stop y asistentes a la conducción no disponibles", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Starting problems, dim lights", "es": "Problemas de arranque, luces débiles", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "System Too Lean Bank 1", "es": "Mezcla demasiado pobre, bancada 1", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "System Too Rich Bank 1", "es": "Mezcla demasiado rica, bancada 1", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "System Voltage Low", "es": "Tensión del sistema baja", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Tachometer drops out, check engine light on", "es": "El cuentarrevoluciones deja de marcar y se enciende el testigo de avería", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Temperature gauge at hot end", "es": "Indicador de temperatura al máximo", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Temperature gauge stays low or drops while driving", "es": "El indicador de temperatura se queda bajo o baja al circular", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Thermostat stuck open or opening too early", "es": "Termostato bloqueado abierto o que abre demasiado pronto", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Throttle not closing fully (deposits, ice, stop misadjusted)", "es": "La mariposa no cierra del todo (suciedad, hielo, tope mal ajustado)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Throttle/Pedal Position Sensor/Switch A Circuit Range/Performance", "es": "Sensor de posición/interruptor A de la mariposa/pedal: rango/funcionamiento del circuito", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Timing chain stretched, or belt or chain jumped a tooth", "es": "Cadena de distribución estirada, o correa o cadena saltada un diente", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Timing chain worn or fitted incorrectly after a repair", "es": "Cadena de distribución desgastada o mal montada tras una reparación", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Timing drive jumped or wrongly assembled", "es": "Distribución saltada o mal montada", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Tone wheel damaged, loose or clogged with chips; air gap wrong after engine work", "es": "Rueda fónica dañada, floja o tapada por virutas; entrehierro incorrecto tras trabajar en el motor", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Tone wheel on the camshaft or phaser damaged, loose or at the wrong distance", "es": "Rueda fónica del árbol de levas o del variador dañada, floja o a una distancia incorrecta", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Torque limitation on some systems", "es": "Limitación del par en algunos sistemas", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Transmission Control System (MIL Request)", "es": "Sistema de control del cambio (pide encender el testigo de avería)", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Transmission module or software faulty", "es": "Centralita o software del cambio averiados", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Transmission stuck in a substitute gear or harsh shifts", "es": "Cambio bloqueado en una marcha de emergencia o cambios bruscos", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Turbo vanes sticking or turbo worn (diesel)", "es": "Álabes del turbo agarrotados o turbo desgastado (diésel)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Turbocharger/Supercharger A Overboost Condition", "es": "Turbo/compresor A: sobrepresión", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Turbocharger/Supercharger A Underboost Condition", "es": "Turbo/compresor A: falta de presión", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Unsuitable replacement sensor (different heater resistance)", "es": "Sonda de recambio inadecuada (otra resistencia de calefacción)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Upstream or downstream NOx sensor reading wrong", "es": "Sensor de NOx anterior o posterior que marca mal", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Usually hardly noticeable", "es": "Normalmente apenas se nota", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Usually no change in driveability", "es": "Normalmente no se nota nada al conducir", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Usually no loss of power", "es": "Normalmente no hay pérdida de potencia", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "VVT System", "es": "Sistema de distribución variable VVT", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Vacuum control of the valve faulty", "es": "Mando por vacío de la válvula averiado", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Vacuum leak at the intake manifold or boost leak (hose, clamp, charge air cooler)", "es": "Toma de aire en el colector de admisión o fuga de presión de turbo (manguito, abrazadera, intercooler)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Valve timing (stretched chain), valves, compression on several cylinders", "es": "Distribución (cadena estirada), válvulas, compresión en varios cilindros", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Variable turbine vanes sooted or stuck closed (diesel)", "es": "Álabes de geometría variable con hollín o bloqueados cerrados (diésel)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Vehicle Speed Sensor A Circuit", "es": "Circuito del sensor de velocidad del vehículo A", "kind": "title"}
+{"batch": "2027-01-01-muestra", "en": "Visible soot at the tailpipe in severe cases", "es": "En casos graves, hollín visible en el tubo de escape", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Wastegate faulty (rod off, preload lost, vacuum or solenoid, diaphragm)", "es": "Válvula de descarga averiada (varilla suelta, sin precarga, vacío o electroválvula, membrana)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Wastegate stuck closed, actuator or linkage sticking, control hose off or blocked", "es": "Válvula de descarga bloqueada cerrada, actuador o varillaje agarrotados, tubo de control suelto u obstruido", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Water ingress or corroded terminals at the ABS/EBCM connector", "es": "Entrada de agua o bornes oxidados en el conector ABS/EBCM", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Water or oil in the plug well", "es": "Agua o aceite en el pozo de la bujía", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Weak battery or voltage dip during cranking (history code)", "es": "Batería débil o caída de tensión al arrancar (código de historial)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Weak pump or low-pressure supply mistaken for a leak", "es": "Bomba débil o alimentación de baja presión insuficiente que parecen una fuga", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Whistling or hissing from the charge air path under load", "es": "Silbido o siseo en el circuito de sobrealimentación en carga", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "White or blue smoke and rough running after a cold start", "es": "Humo blanco o azul y funcionamiento irregular tras un arranque en frío", "kind": "symptom"}
+{"batch": "2027-01-01-muestra", "en": "Wire between module and injector open or chafed (heat, rodents)", "es": "Cable entre la centralita y el inyector interrumpido o rozado (calor, roedores)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Wire or connector between engine and glow module open or corroded (bent pin, contact tension)", "es": "Cable o conector entre la centralita del motor y la de precalentamiento interrumpido u oxidado (terminal doblado, tensión de contacto)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Wire or connector open or shorted, corrosion", "es": "Cable o conector interrumpido o en cortocircuito, corrosión", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Wiring or connector chafed, broken or corroded (sensor often under the intake manifold)", "es": "Cableado o conector rozado, roto u oxidado (el sensor suele estar debajo del colector de admisión)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Wiring or connector fault (feedback line, plug connector, supply)", "es": "Fallo del cableado o del conector (línea de retorno de información, conector del calentador, alimentación)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Wiring or connector of the bank 1 upstream sensor damaged, corroded or wet", "es": "Cableado o conector de la sonda anterior de la bancada 1 dañado, oxidado o mojado", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Wiring resistance or aftermarket sensor with different characteristics", "es": "Resistencia en el cableado o sonda de recambio con otras características", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Worn or wrong spark plugs on several cylinders, faulty ignition coils", "es": "Bujías desgastadas o inadecuadas en varios cilindros, bobinas de encendido averiadas", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Worn potentiometer track (signal sticks or jumps)", "es": "Pista del potenciómetro desgastada (la señal se queda fija o salta)", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Wrong or aftermarket sensor type", "es": "Tipo de sonda incorrecto o de recambio no original", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Wrong throttle learned value after cleaning or replacement", "es": "Valor aprendido de la mariposa incorrecto tras limpiarla o cambiarla", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Wrong transmission fluid level or condition causing slip or ratio codes", "es": "Nivel o estado del aceite del cambio incorrectos, que causan códigos de patinaje o de relación de marchas", "kind": "cause"}
+{"batch": "2027-01-01-muestra", "en": "Wrong tyre or axle data programmed", "es": "Datos de neumáticos o del eje mal programados", "kind": "cause"}
