@@ -32,11 +32,13 @@ Lo común a toda la API (sesión, cuerpos, errores y paginación) está en
   "id": "6f1e2d3c-4b5a-4978-8a1b-2c3d4e5f6a7b",
   "code": "P0300",
   "brand": null,
+  "also_for": [],
   "title": "Fallo de encendido aleatorio o en varios cilindros"
 }
 ```
 
-`brand` es `null` en los genéricos.
+`brand` es `null` en los genéricos. `also_for` son las otras marcas para las que vale (`OBD-R009`):
+`["Audi", "Cupra", "Seat", "Skoda"]` en los de Volkswagen, y vacía en los demás.
 
 ### Objeto común: código
 
@@ -45,6 +47,7 @@ Lo común a toda la API (sesión, cuerpos, errores y paginación) está en
   "id": "6f1e2d3c-4b5a-4978-8a1b-2c3d4e5f6a7b",
   "code": "P0300",
   "brand": null,
+  "also_for": [],
   "system": "powertrain",
   "title": "Fallo de encendido aleatorio o en varios cilindros",
   "description": "The engine module detects misfire from crankshaft speed…",
@@ -61,6 +64,7 @@ Lo común a toda la API (sesión, cuerpos, errores y paginación) está en
 
 | Campo | Contenido |
 |---|---|
+| `also_for` | Como en el código de una lista (`OBD-R009`) |
 | `system` | `powertrain` (P), `chassis` (C), `body` (B) o `network` (U) |
 | `description` | `null` si no tiene |
 | `description_language` | `es`, o `en` si aún no está traducida (`OBD-R003`). `null` si no hay descripción |

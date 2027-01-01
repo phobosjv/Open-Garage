@@ -164,8 +164,9 @@ de seguridad. Quién, qué, cuándo. Nunca el contenido del dato sensible.
 - **Límites que hay que reconocer:**
   - No se sabe de dónde salen los códigos de marca. El propietario lo sabe y acepta el riesgo de
     derechos de autor.
-  - Los códigos de marca cubren sobre todo marcas americanas y japonesas. Faltan Seat, Renault,
-    Peugeot, Citroën, Fiat, Opel, Skoda, Audi, Hyundai y Volvo.
+  - Los códigos de marca cubren sobre todo marcas americanas y japonesas. Audi, Cupra, Seat y Skoda
+    usan los de Volkswagen, que son del grupo (ADR-0031). Faltan Renault, Dacia, Peugeot, Citroën,
+    Fiat, Opel, Hyundai y Volvo.
   - Las descripciones se ven en inglés hasta que llega su tanda de traducción.
 
 ## Documentación de terceros

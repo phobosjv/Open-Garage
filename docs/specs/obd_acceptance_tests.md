@@ -78,6 +78,12 @@ pequeño e inventado. Los del catálogo de partida (AC-401 a AC-405) usan el de 
 - **Cuando** se buscan documentos con el texto «p0420», buscando dentro
 - **Entonces** salen los dos primeros y no el tercero (`OBD-R008`).
 
+### AC-013 — Un código de Volkswagen vale para su grupo
+- **Dado** el «P1102» de «Volkswagen» y el genérico «P0300»
+- **Cuando** se busca cada uno y se pide su ficha
+- **Entonces** el de Volkswagen llega, en la lista y en la ficha, con `also_for`
+  `["Audi", "Cupra", "Seat", "Skoda"]`, y el genérico, con `also_for` vacío (`OBD-R009`).
+
 ## Casos límite
 
 ### AC-101 — El mismo código en varias marcas
@@ -130,6 +136,18 @@ pequeño e inventado. Los del catálogo de partida (AC-401 a AC-405) usan el de 
 - **Dado** un código con causas y síntomas
 - **Cuando** el `admin` envía `causes` vacía y `symptoms` con uno nuevo
 - **Entonces** se queda sin causas y solo con ese síntoma.
+
+### AC-111 — Un código propio de una marca del grupo
+- **Dado** el «P1234» de «Volkswagen», con una nota del taller, y un «P1234» de «Seat» que añade el
+  `admin`
+- **Cuando** se busca «P1234» y se piden las notas de cada uno
+- **Entonces** salen los dos, primero el de Seat y después el de Volkswagen; el de Seat, con
+  `also_for` vacío y sin la nota, que sigue en el de Volkswagen.
+
+### AC-112 — Volkswagen escrito de otra forma
+- **Dado** un código nuevo que el `admin` añade con la marca «VOLKSWAGEN»
+- **Cuando** se pide
+- **Entonces** llega con la marca tal como se escribió y con `also_for` del grupo (`VEH-R006`).
 
 ## Errores, permisos y privacidad
 
@@ -275,6 +293,11 @@ pequeño e inventado. Los del catálogo de partida (AC-401 a AC-405) usan el de 
 - **Cuando** se usan solo con el teclado, con un lector de pantalla y a 320 px de ancho
 - **Entonces** todo se puede hacer y nada se sale de la pantalla (`WEB-R008`).
 
+### AC-509 — Las marcas del grupo en pantalla
+- **Dado** el «P1102» de «Volkswagen»
+- **Cuando** se busca y se abre
+- **Entonces** la fila y la ficha dicen que vale también para Audi, Cupra, Seat y Skoda.
+
 ## Cómo se comprueba cada uno
 
 | Criterios | Dónde |
@@ -285,7 +308,7 @@ pequeño e inventado. Los del catálogo de partida (AC-401 a AC-405) usan el de 
 | AC-401, AC-402 y AC-403 | `backend/tests/integration/`, con la migración de verdad, y el guion que prepara el catálogo |
 | AC-404 | A mano, por el propietario |
 | AC-405 | A mano, al revisar el cambio |
-| AC-501 a AC-508 | Recorridos de la web con Playwright, y a mano con un lector de pantalla |
+| AC-501 a AC-509 | Recorridos de la web con Playwright, y a mano con un lector de pantalla |
 
 ## Trazabilidad
 
@@ -299,6 +322,7 @@ pequeño e inventado. Los del catálogo de partida (AC-401 a AC-405) usan el de 
 | `OBD-R006` | AC-011, AC-105 |
 | `OBD-R007` | AC-007, AC-008, AC-202, AC-203, AC-505 |
 | `OBD-R008` | AC-012, AC-504 |
+| `OBD-R009` | AC-013, AC-111, AC-112, AC-509 |
 | `WKS-R001` a `WKS-R005` | AC-202, AC-204 |
 | `SEA-R006` | AC-208, AC-502 |
 | `SEC-R005` | AC-210 |

@@ -242,6 +242,7 @@ tabla de cola.
 | `OBD-R006` | Borrar un código es definitivo. Las notas de los talleres sobre él se conservan, y vuelven si se crea otra vez con el mismo código y la misma marca. |
 | `OBD-R007` | Las notas de un código son privadas del taller. Una nota es un texto. La modifica quien la escribió; la borran esa persona y el responsable del taller. Borrarla es definitivo. |
 | `OBD-R008` | La ficha de un código muestra los documentos que lo mencionan, con el mismo filtro que la búsqueda (`WKS-R006`). |
+| `OBD-R009` | Los códigos de Volkswagen valen también para Audi, Cupra, Seat y Skoda, y lo dicen. Esas marcas pueden tener además códigos propios. |
 
 ### Aislamiento entre talleres (ADR-0012)
 

@@ -3,7 +3,7 @@
 - **Contexto:** `obd`
 - **Épica:** `E10`
 - **Estado:** aprobada
-- **ADRs relacionados:** 0012, 0020, 0030
+- **ADRs relacionados:** 0012, 0020, 0030, 0031
 
 ## Propósito
 
@@ -12,7 +12,8 @@ suele pasar, qué se nota, qué documentos lo nombran y qué apuntó el taller l
 
 ## Alcance
 
-- Un catálogo común de códigos OBD2: los genéricos y los de marca, en español (ADR-0030).
+- Un catálogo común de códigos OBD2: los genéricos y los de marca, en español (ADR-0030). Los de
+  Volkswagen valen también para Audi, Cupra, Seat y Skoda (ADR-0031).
 - Buscar un código por su número, por su principio o por palabras de su título.
 - La ficha de un código: título, descripción, causas y síntomas, de dónde salen esos textos, los
   documentos que lo mencionan y las notas del taller.
@@ -65,6 +66,7 @@ Los documentos que menciona la ficha son los que esa cuenta ya ve al buscar.
 | `OBD-R006` | Borrar un código es definitivo. Las notas de los talleres sobre él se conservan, y vuelven si se crea otra vez con el mismo código y la misma marca. |
 | `OBD-R007` | Las notas de un código son privadas del taller. Una nota es un texto. La modifica quien la escribió; la borran esa persona y el responsable del taller. Borrarla es definitivo. |
 | `OBD-R008` | La ficha de un código muestra los documentos que lo mencionan, con el mismo filtro que la búsqueda (`WKS-R006`). |
+| `OBD-R009` | Los códigos de Volkswagen valen también para Audi, Cupra, Seat y Skoda, y lo dicen. Esas marcas pueden tener además códigos propios. |
 
 Aclaraciones:
 
@@ -80,6 +82,10 @@ Aclaraciones:
   ve ni borra las notas de otros talleres (`WKS-R005`).
 - **`OBD-R008`.** Es la búsqueda de siempre, con el código como texto y buscando dentro de los
   documentos y de las anotaciones del taller. No añade ninguna ruta.
+- **`OBD-R009`.** Son códigos del grupo entero (ADR-0031). La lista de marcas es fija, y las
+  marcas se comparan como en `VEH-R006`: vale para todo código de Volkswagen, también los que
+  añade el `admin`. Un código propio de Seat es otro código (`OBD-R002`) y sale junto al de
+  Volkswagen. Las notas sobre el de Volkswagen son de ese código, sea cual sea el coche del taller.
 
 ## Buscar
 
@@ -90,6 +96,7 @@ Aclaraciones:
   las mayúsculas ni las tildes, y una palabra vale si es el principio de otra.
 - **Sin texto**: todos.
 - Siempre por orden de código. Con el mismo código, primero el genérico y después por marca.
+- Un código de Volkswagen sale una vez, con su marca, y no una por cada marca del grupo (`OBD-R009`).
 - Lo que se busca no se guarda ni va en la dirección (`SEA-R006`).
 
 ## Invariantes
@@ -144,10 +151,10 @@ Su origen, sus licencias y cómo se tradujo están en
 
 - **En el menú**, «Códigos de avería», para todas las cuentas.
 - **Buscar**: una caja de búsqueda y la lista de resultados, por páginas. Cada fila dice el código, la
-  marca si la tiene y el título. Una búsqueda sin resultados lo dice, y sugiere probar con el
-  principio del código.
+  marca si la tiene y el título; los de Volkswagen dicen también «Audi, Cupra, Seat y Skoda». Una
+  búsqueda sin resultados lo dice, y sugiere probar con el principio del código.
 - **La ficha** de un código:
-  - su código, su marca y su sistema;
+  - su código, su marca y su sistema, y en los de Volkswagen, las otras marcas para las que vale;
   - el título, la descripción, las causas, con su probabilidad, y los síntomas;
   - de dónde salen, y si es una traducción automática o la ha corregido la administración;
   - los documentos que lo mencionan, como en la búsqueda, con un enlace para verlos todos;
