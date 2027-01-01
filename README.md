@@ -162,20 +162,31 @@ un servicio S3 o SFTP que se elige desde la web (ADR-0025).
 ## Acceso desde el móvil y desde fuera de casa
 
 La web solo escucha en el propio servidor. Los demás equipos entran por HTTPS a través de
-[Tailscale](https://tailscale.com), una red privada gratuita para uso no comercial. El
-porqué está en `docs/adr/0015-acceso-remoto-con-tailscale.md`.
+[Tailscale](https://tailscale.com), una red privada gratuita para uso no comercial. Va en su propio
+contenedor: quien reciba la invitación llega a la aplicación y a nada más del servidor. El porqué
+está en `docs/adr/0015-acceso-remoto-con-tailscale.md` y `docs/adr/0029-tailscale-en-un-contenedor.md`.
 
-1. Instala Tailscale en el servidor, fuera de Docker, y dale un nombre neutro: queda en un
-   registro público de certificados.
-2. En la consola de Tailscale, apartado DNS, activa **MagicDNS** y **HTTPS Certificates**.
-3. Publica la web en tu red privada. Se mantiene tras reiniciar:
+1. En la consola de Tailscale, apartado DNS, activa **MagicDNS** y **HTTPS Certificates**.
+2. Pídelo en `.env`, con un nombre neutro: queda en un registro público de certificados.
 
    ```bash
-   sudo tailscale serve --bg 8080
-   tailscale serve status        # muestra la dirección https://...ts.net
+   sed -i '/COMPOSE_PROFILES=/d; /^TAILSCALE_HOSTNAME=/d' .env
+   echo COMPOSE_PROFILES=tailscale >> .env
+   echo TAILSCALE_HOSTNAME=garaje >> .env
    ```
 
-4. En la consola, comparte **solo esa máquina** con cada persona. Instalará Tailscale,
+3. En la consola, en **Settings › Keys**, crea una clave con **Generate auth key**, sin marcar
+   **Reusable**. Arráncalo con ella; no se guarda en ningún sitio, y Tailscale la anula al usarla:
+
+   ```bash
+   read -rsp "Clave: " TS_AUTHKEY; echo
+   TS_AUTHKEY=$TS_AUTHKEY docker compose up -d tailscale
+   unset TS_AUTHKEY
+   docker compose exec tailscale tailscale serve status   # la dirección https://...ts.net
+   ```
+
+4. En **Machines**, elige **Disable key expiry** en ese equipo, o dejará de funcionar a los seis
+   meses. Después, con **Share**, compártelo **solo a él** con cada persona. Instalará Tailscale,
    aceptará la invitación y abrirá esa dirección.
 
 **No uses `tailscale funnel`**: abriría la aplicación a todo internet.

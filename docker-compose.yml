@@ -81,12 +81,38 @@ services:
       context: ./frontend
     container_name: taller-web
     restart: unless-stopped
-    # Solo este equipo (FND-R006). Desde fuera se entra por Tailscale (ADR-0015).
+    # Solo este equipo (FND-R006). Desde fuera se entra por Tailscale (ADR-0015, ADR-0029).
     ports:
       - "127.0.0.1:8080:80"
     depends_on:
       api:
         condition: service_healthy
+    logging: *registros
+
+  # Opcional: entrar desde fuera por la red privada de Tailscale (ADR-0029). Arranca con
+  # COMPOSE_PROFILES=tailscale en .env. Es un equipo más de esa red: quien reciba la invitación
+  # llega a este contenedor y no al servidor. No publica ningún puerto; llega a la web por la red
+  # de la aplicación. Nunca funnel (SEC-R007): tailscale/serve.json lo deja apagado.
+  tailscale:
+    image: tailscale/tailscale:v1.106.6
+    container_name: taller-tailscale
+    restart: unless-stopped
+    profiles: ["tailscale"]
+    environment:
+      TS_HOSTNAME: ${TAILSCALE_HOSTNAME:-garaje}
+      # Solo la primera vez, escrita al arrancar: no va en .env, que llega a los demás servicios.
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_AUTH_ONCE: "true"
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_SERVE_CONFIG: /config/serve.json
+    volumes:
+      - tailscale-estado:/var/lib/tailscale
+      - ./tailscale:/config:ro
+    mem_limit: 128m
+    memswap_limit: 128m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     logging: *registros
 
   # Opcional. Se levanta con:  docker compose --profile ia up -d
@@ -101,6 +127,8 @@ services:
 
 volumes:
   ollama-models:
+  # La identidad del contenedor de Tailscale: si se borra, hay que conectarlo otra vez.
+  tailscale-estado:
 
 networks:
   salida-copias:

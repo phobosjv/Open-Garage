@@ -232,50 +232,66 @@ bash scripts/abrir-red-local.sh 192.168.1.50</pre>
 rm -r red-local docker-compose.override.yml
 docker compose up -d</pre>
 
-      <h2>Desde cualquier sitio, con Tailscale</h2>
+      <h2 id="tailscale">Desde cualquier sitio, con Tailscale</h2>
       <p>
         <a href="https://tailscale.com">Tailscale</a> une vuestros equipos en
         una red privada, sin dejar nada a la vista en internet. Para uso no
         comercial es gratis hasta seis usuarios.
       </p>
+      <p>
+        Va en su propio contenedor, junto a la aplicación. Quien reciba tu
+        invitación llega a Open Garage y a nada más del servidor.
+      </p>
       <ol class="pasos sin-captura">
         <li>
-          Instálalo en el servidor y conéctalo. La segunda orden enseña una
-          dirección: ábrela y entra con tu cuenta, o créala.
+          Crea tu cuenta en Tailscale. En su consola, en <b>DNS</b>, activa
+          <b>MagicDNS</b> y <b>HTTPS Certificates</b>.
+        </li>
+        <li>
+          Pide el contenedor y dale un nombre neutro, sin personas ni talleres:
+          quedará en un registro público.
           <pre>
-curl -fsSL https://tailscale.com/install.sh | sh
-sudo tailscale up</pre>
+sed -i '/COMPOSE_PROFILES=/d; /^TAILSCALE_HOSTNAME=/d' .env
+echo COMPOSE_PROFILES=tailscale &gt;&gt; .env
+echo TAILSCALE_HOSTNAME=garaje &gt;&gt; .env</pre>
         </li>
         <li>
-          Ponle un nombre neutro: quedará en un registro público.
-          <pre>sudo tailscale set --hostname=garaje</pre>
+          En la consola, en <b>Settings</b> y luego <b>Keys</b>, pulsa
+          <b>Generate auth key</b>. Deja sin marcar <b>Reusable</b> y copia la
+          clave: sirve una sola vez.
         </li>
         <li>
-          En su consola, en <b>DNS</b>, activa <b>MagicDNS</b> y
-          <b>HTTPS Certificates</b>.
-        </li>
-        <li>
-          Publica la web en tu red privada. La segunda orden enseña su
-          dirección, que acaba en <b>.ts.net</b>. Sigue así aunque reinicies el
-          servidor.
+          Arráncalo con ella. La primera orden te la pide y no se ve al pegarla.
+          No se guarda en ningún sitio.
           <pre>
-sudo tailscale serve --bg 8080
-tailscale serve status</pre>
+read -rsp "Clave: " TS_AUTHKEY; echo
+TS_AUTHKEY=$TS_AUTHKEY docker compose up -d tailscale
+unset TS_AUTHKEY</pre>
+        </li>
+        <li>
+          Pasados unos segundos, esta orden enseña su dirección, que acaba en
+          <b>.ts.net</b>. Sigue así aunque reinicies el servidor.
+          <pre>docker compose exec tailscale tailscale serve status</pre>
         </li>
         <li>
           En la consola, en <b>Machines</b>, abre el menú de ese equipo y elige
-          <b>Share</b>. Manda la invitación a cada persona. Solo verá ese
-          equipo, no el resto de tu red.
+          <b>Disable key expiry</b>. Si no, a los seis meses deja de funcionar.
+        </li>
+        <li>
+          En el mismo menú, elige <b>Share</b> y manda una invitación a cada
+          persona: cada una sirve una sola vez. Solo verá ese equipo, no el
+          resto de tu red.
         </li>
       </ol>
       <p>
         Cada persona instala Tailscale en su móvil o su ordenador, acepta la
         invitación y abre la dirección. Después le hace falta su cuenta de Open
-        Garage, como siempre.
+        Garage, como siempre. Créala abriendo tú la web por esa dirección: la
+        invitación de la cuenta lleva la dirección desde la que la creas.
       </p>
       <p>
-        Estos pasos son los de la documentación de Tailscale en diciembre de
-        2026. Si no coinciden con lo que ves, siguen en
+        Estos pasos son los de la documentación de Tailscale en enero de 2027.
+        Si no coinciden con lo que ves, siguen en
         <a href="https://tailscale.com/docs">tailscale.com/docs</a>.
       </p>
     </section>
@@ -1050,6 +1066,13 @@ sudo chown -R 1000:1000 data</pre>
       <p>
         El último paso sobra: las cuentas están en la copia. Todos tendrán que
         entrar otra vez.
+      </p>
+      <p>
+        Si entráis con <a href="#tailscale">Tailscale</a>, la copia no lo lleva.
+        En su consola, en <b>Machines</b>, borra el equipo viejo con
+        <b>Remove</b>. Después repite en el nuevo los pasos 2 a 7 de ese
+        apartado, con una clave nueva: así conserva el nombre y la dirección.
+        Las invitaciones son de cada equipo, y hay que mandarlas otra vez.
       </p>
     </section>
 

@@ -104,6 +104,7 @@ taller-docs/
 ├── CLAUDE.md · AGENTS.md · PARAMETROS.md · README.md
 ├── docker-compose.yml · .env.example · .editorconfig · .gitignore
 ├── scripts/                # comprobación con Docker, la que ejecuta la CI, y abrir la web a la red local
+├── tailscale/              # lo que publica el contenedor de Tailscale en la red privada (ADR-0029)
 ├── .agents/rules/          # Reglas detalladas con ID
 ├── docs/
 │   ├── specs/              # Especificaciones, contratos y tests de aceptación por módulo
