@@ -79,6 +79,7 @@ wiring,cableado,
 connector,conector,
 ground,masa,
 slippery ground,deslizante|resbaladiz,Suelo que resbala: no es la masa eléctrica
+ground contact,masa|suelo,Contacto de masa o golpe contra el suelo
 short to battery,cortocircuito a positivo|cortocircuito a batería,
 shorted to battery,cortocircuito a positivo|cortocircuito a batería,
 short to voltage,cortocircuito a positivo,
