@@ -2,8 +2,9 @@
 
 - **Contexto:** transversal (`shared/`, `platform/`, `worker/`, despliegue)
 - **Épica:** `E1`
-- **Estado:** aprobada e implementada; falta AC-402, el acceso por Tailscale
-- **ADRs relacionados:** 0001, 0002, 0003, 0004, 0015, 0017
+- **Estado:** aprobada e implementada; AC-402 comprobado desde fuera de casa el 2027-01-01; falta
+  comprobar que en casa se entra sin internet
+- **ADRs relacionados:** 0001, 0002, 0003, 0004, 0015, 0017, 0029
 
 ## Propósito
 

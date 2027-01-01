@@ -16,7 +16,7 @@ bloque de respuesta obligatorio previo. Ver `CLAUDE.md`, sección 10.
 
 | Épica | Módulo | Estado |
 |---|---|---|
-| E1 | [cimientos](cimientos_spec.md) | implementado; falta AC-402, el acceso por Tailscale |
+| E1 | [cimientos](cimientos_spec.md) | implementado; de AC-402 (Tailscale) falta comprobar que en casa se entra sin internet |
 | E2 | [identity](identity_spec.md) (talleres, cuentas, roles) | implementado |
 | E3 | [taxonomy](taxonomy_spec.md) (categorías) | implementado |
 | E4 | [vehicles](vehicles_spec.md) (modelos y coches) | implementado |
