@@ -1,6 +1,6 @@
 # Fuentes del catálogo de códigos de avería
 
-El catálogo sale de dos fuentes (ADR-0030). Por qué estas, y qué se toma de cada una, en
+El catálogo sale de tres fuentes (ADR-0030 y ADR-0032). Por qué estas, y qué se toma de cada una, en
 [`data_governance.md`](../../../docs/governance/data_governance.md#origen-de-los-códigos-de-avería).
 
 ## OBDex
@@ -43,6 +43,22 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## OBDb
+
+Los códigos de marca que dtc-database no trae: su título. Solo de las marcas con lista propia.
+
+- <https://github.com/OBDb>, la lista `dtcs/v1/default.json` de cada marca, en estos commits:
+  - Volkswagen: `9370100809b3919cc1203cd75e4f7d60cbf12013`
+  - Hyundai: `3e763addf02bd03452d0379db188b66db475161e`
+  - Peugeot: `fbd2caa3aa55164473b23070c86b4ba197befea5`
+  - Nissan: `f34591a7247456123596ed0c16e302d723f6936b`
+- Autoría: OBDb y quienes colaboran en él.
+- Licencia: Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA-4.0),
+  <https://creativecommons.org/licenses/by-sa/4.0/>. Se usa tal cual, sin garantías.
+- Cambios: de cada código solo se toman el código y el título, sin su grupo ni su ruta, y el título
+  se traduce al español. Esos títulos y su traducción en `translations.jsonl` se publican con la
+  misma licencia, CC-BY-SA-4.0. La ficha de cada código dice si sale de OBDb.
 
 ## La traducción
 

@@ -6,10 +6,13 @@
     review FUENTES -o muestra.html
     status FUENTES
 
-FUENTES son `--obdex` y `--brands`: los .tar.gz de OBDex y de Wal33D/dtc-database, descargados
-de GitHub en el commit que se quiera. «pending» escribe los textos aun sin traducir; se rellena
-«es» en cada uno, y «accept» guarda en la memoria los que pasan las comprobaciones. Los que no,
-los dice y no los guarda. «review» hace la pagina con la que el propietario revisa la muestra.
+FUENTES son `--obdex`, `--brands` y `--obdb`: los .tar.gz de OBDex, de Wal33D/dtc-database y de
+cada marca de OBDb con lista propia (ADR-0032), descargados de GitHub en el commit que se quiera.
+De OBDb solo entran los codigos que la lista de marca no trae.
+
+«pending» escribe los textos aun sin traducir; se rellena «es» en cada uno, y «accept» guarda en
+la memoria los que pasan las comprobaciones. Los que no, los dice y no los guarda. «review» hace
+la pagina con la que el propietario revisa la muestra.
 """
 
 from __future__ import annotations
@@ -23,7 +26,14 @@ from pathlib import Path
 
 from obd_catalog.checks import load_glossary, problems
 from obd_catalog.memory import LIMITS, Translation, load, save, texts_of
-from obd_catalog.sources import SourceCode, read_manufacturer_list, read_obdex
+from obd_catalog.sources import (
+    SourceCode,
+    SourceError,
+    missing_from,
+    read_manufacturer_list,
+    read_obdb,
+    read_obdex,
+)
 
 # Los que revisa el propietario antes de traducir el resto (AC-404): comunes, con diesel.
 _SAMPLE_CODES = """
@@ -50,7 +60,11 @@ LIKELIHOODS = {"high": "alta", "medium": "media", "low": "baja"}
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
-    result: int = args.run(args)
+    try:
+        result: int = args.run(args)
+    except SourceError as error:
+        print(error, file=sys.stderr)
+        return 1
     return result
 
 
@@ -100,7 +114,9 @@ def _status(args: argparse.Namespace) -> int:
 
 
 def _codes(args: argparse.Namespace, only_sample: bool) -> list[SourceCode]:
-    codes = [*read_obdex(args.obdex).codes, *read_manufacturer_list(args.brands).codes]
+    brand_list = read_manufacturer_list(args.brands).codes
+    obdb = [code for archive in args.obdb for code in read_obdb(archive).codes]
+    codes = [*read_obdex(args.obdex).codes, *brand_list, *missing_from(obdb, brand_list)]
     if not only_sample:
         return codes
     by_key = {(code.code, code.brand): code for code in codes}
@@ -156,6 +172,9 @@ def _with_sources(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
     parser.add_argument("--obdex", type=Path, required=True, help="el .tar.gz de OBDex")
     parser.add_argument(
         "--brands", type=Path, required=True, help="el .tar.gz de la lista de marca"
+    )
+    parser.add_argument(
+        "--obdb", type=Path, nargs="+", required=True, help="el .tar.gz de cada marca de OBDb"
     )
     return parser
 
