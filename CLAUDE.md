@@ -163,8 +163,8 @@ tabla de cola.
 | `vehicles` | `VehicleModel` (genérico) y `VehicleUnit` (unidad concreta) |
 | `customers` | Clientes de cada taller, con datos mínimos (ADR-0013) |
 | `documents` | Documento privado o compartido, fichero, texto extraído, versión en PDF, vínculos, deduplicación por hash, anotaciones, índice FTS5 y búsqueda (ADR-0020) |
-| `obd` | Catálogo de códigos de diagnosis genéricos |
-| `sources` | Plugins de fuentes externas (NHTSA, semilla OBD2, heurística en F2) |
+| `obd` | Catálogo de códigos de avería OBD2, genéricos y de marca, y las notas de cada taller sobre ellos (ADR-0030) |
+| `sources` | Plugins de fuentes externas (NHTSA, heurística en F2) |
 | `jobs` | Cola de trabajos, estados, reintentos |
 | `ops` | Backup, restauración, estado del sistema |
 | `assistant` | RAG y chat sobre documentos — **Fase 2, opcional** |
@@ -233,6 +233,14 @@ tabla de cola.
 | `CUS-R004` | Los clientes no tienen acceso a la aplicación. |
 | `CUS-R005` | Cualquier cuenta del taller crea y modifica clientes. Solo el responsable los borra. |
 | `CUS-R006` | Al borrar un cliente, sus coches se quedan en el taller, sin cliente. |
+| `OBD-R001` | El catálogo de códigos de avería es común a todos los talleres. Lo consulta cualquier cuenta; solo el `admin` añade, corrige y borra códigos. |
+| `OBD-R002` | Un código se identifica por el código y la marca. Los genéricos no llevan marca. No hay dos iguales, y la marca se compara como en `VEH-R006`. El código y la marca no se cambian. |
+| `OBD-R003` | Cada código tiene título, y puede tener descripción, causas y síntomas. Se muestran en español. Una descripción aún sin traducir se muestra en inglés, avisándolo. |
+| `OBD-R004` | Cada código dice de dónde salen sus textos y si son una traducción automática. Se conserva el original en inglés de lo traducido. |
+| `OBD-R005` | Las versiones nuevas del catálogo solo cambian textos: no añaden ni quitan códigos, y no tocan los textos que ha corregido el `admin`. |
+| `OBD-R006` | Borrar un código es definitivo. Las notas de los talleres sobre él se conservan, y vuelven si se crea otra vez con el mismo código y la misma marca. |
+| `OBD-R007` | Las notas de un código son privadas del taller. Una nota es un texto. La modifica quien la escribió; la borran esa persona y el responsable del taller. Borrarla es definitivo. |
+| `OBD-R008` | La ficha de un código muestra los documentos que lo mencionan, con el mismo filtro que la búsqueda (`WKS-R006`). |
 
 ### Aislamiento entre talleres (ADR-0012)
 
@@ -290,7 +298,7 @@ tabla de cola.
 | `DATA-R002` | El VIN, la matrícula y los datos de clientes son sensibles: no aparecen en logs ni en nombres de fichero. |
 | `DATA-R003` | Los ficheros se referencian con **ruta relativa** a `STORAGE_ROOT`, para poder mover el almacén a un disco externo sin migrar datos. |
 | `DATA-R004` | *Lineage*: todo texto indexado registra su origen (`native` / `ocr`), el motor, su versión y la fecha. |
-| `DATA-R005` | Retención: sin borrado automático. Borrado lógico y purga manual por administrador. Excepciones: `DATA-R014`, `TAX-R007`, `VEH-R007`, `VEH-R008`, `VEH-R009`, `DOC-R012`, `DOC-R015` y la rotación de copias de seguridad (`OPS-R002`). |
+| `DATA-R005` | Retención: sin borrado automático. Borrado lógico y purga manual por administrador. Excepciones: `DATA-R014`, `TAX-R007`, `VEH-R007`, `VEH-R008`, `VEH-R009`, `DOC-R012`, `DOC-R015`, `OBD-R006`, `OBD-R007` y la rotación de copias de seguridad (`OPS-R002`). |
 | `DATA-R006` | Deduplicación por `sha256`. Ante duplicado se avisa y se ofrece vincular, no duplicar. |
 | `DATA-R011` | A un proveedor externo solo se envían la conversación y los fragmentos necesarios de documentos **compartidos**. Nunca documentos privados ni completos, VIN, matrícula, alias, anotaciones ni datos de clientes o usuarios. |
 | `DATA-R012` | Los embeddings se generan siempre en local: hacerlo fuera enviaría todo el archivo documental. |
@@ -298,7 +306,7 @@ tabla de cola.
 | `DATA-R014` | Borrar un cliente elimina sus datos de forma definitiva. Es una excepción a `DATA-R005`. |
 
 Clasificación: público (taxonomía, códigos OBD2), interno (documentos compartidos), privado
-del taller (documentos no compartidos, coches, anotaciones, clientes), sensible (hash de contraseña, sesión, VIN,
+del taller (documentos no compartidos, coches, anotaciones, notas de los códigos de avería, clientes), sensible (hash de contraseña, sesión, VIN,
 matrícula, datos de clientes, claves de API). Lista completa en
 `.agents/rules/05_data_rules.md`.
 

@@ -7,9 +7,9 @@
 
 | Clase | Datos | Tratamiento |
 |---|---|---|
-| Público | Taxonomía, códigos OBD2 genéricos, modelos de vehículo | Sin restricción |
+| Público | Taxonomía, códigos OBD2 genéricos y de marca, modelos de vehículo | Sin restricción |
 | Interno | Documentos compartidos | Todos los usuarios autenticados |
-| Privado del taller | Documentos no compartidos, coches, anotaciones, clientes, intervenciones | Solo usuarios de ese taller |
+| Privado del taller | Documentos no compartidos, coches, anotaciones, notas de los códigos de avería, clientes, intervenciones | Solo usuarios de ese taller |
 | Sensible | Hash de contraseña, token de sesión, VIN, matrícula, datos de clientes, claves de API | Nunca en logs ni en nombres de fichero |
 
 ## Datos personales
@@ -92,6 +92,8 @@ excepciones:
 | Categorías vacías (`TAX-R007`) | De forma definitiva |
 | Modelos que no usa ningún coche ni documento (`VEH-R007`) | De forma definitiva |
 | Anotaciones (`DOC-R015`) | De forma definitiva |
+| Códigos de avería (`OBD-R006`) | De forma definitiva. Las notas de los talleres sobre ellos se quedan |
+| Notas de los códigos de avería (`OBD-R007`) | De forma definitiva |
 | Coches (`VEH-R008`) | Se archivan. El responsable de su taller los elimina |
 | Fotos de portada de los coches (`VEH-R009`) | De forma definitiva, también al cambiarlas por otra |
 | Documentos (`DOC-R012`) | Van a la papelera. El responsable de su taller los elimina |
@@ -103,8 +105,8 @@ elimina.
 
 Se registra en `audit_log`: creación y desactivación de talleres y cuentas,
 restablecimiento de contraseñas, borrado definitivo de documentos, clientes y coches, compartir un
-documento y dejar de compartirlo, cambios en la taxonomía
-y en los modelos de vehículo, cambios de configuración, y restauración de copias
+documento y dejar de compartirlo, cambios en la taxonomía,
+en los modelos de vehículo y en los códigos de avería, cambios de configuración, y restauración de copias
 de seguridad. Quién, qué, cuándo. Nunca el contenido del dato sensible.
 
 ## Copias de seguridad
@@ -135,6 +137,30 @@ de seguridad. Quién, qué, cuándo. Nunca el contenido del dato sensible.
   ninguna.
 - **Límite que hay que reconocer:** son los motores habituales en Países Bajos. Alguno común en
   España puede faltar, sobre todo diésel y motos.
+
+## Origen de los códigos de avería
+
+| Dato | Fuente | Licencia |
+|---|---|---|
+| Códigos genéricos: título, descripción, causas y síntomas | OBDex, revisado entre octubre y noviembre de 2026 | CC0, dominio público |
+| Códigos de marca: título | Wal33D/dtc-database, solo los que dicen su marca | MIT. No dice de dónde salen los datos |
+
+- Consultadas en enero de 2027. Por qué estas y qué se descartó: ADR-0030.
+- **Traducidas al español con IA** al preparar los datos, con un glosario fijo y comprobaciones
+  automáticas: ningún código, banco, sensor, cilindro, número ni unidad cambia. El propietario
+  revisa una muestra de los códigos más comunes antes de dar por buena cada forma de traducir. Nadie
+  lee la traducción entera, y la aplicación avisa en cada ficha de que es una traducción automática
+  (`OBD-R004`).
+- Cada texto traducido conserva su original en inglés. Cada código dice de qué fuente sale y qué
+  versión del catálogo escribió sus textos. Lo que corrige el `admin` queda marcado, y las versiones
+  nuevas del catálogo no lo tocan (`OBD-R005`).
+- De OBDex no se toman el coste ni las horas de reparación, ni el alemán.
+- **Límites que hay que reconocer:**
+  - No se sabe de dónde salen los códigos de marca. El propietario lo sabe y acepta el riesgo de
+    derechos de autor.
+  - Los códigos de marca cubren sobre todo marcas americanas y japonesas. Faltan Seat, Renault,
+    Peugeot, Citroën, Fiat, Opel, Skoda, Audi, Hyundai y Volvo.
+  - Las descripciones se ven en inglés hasta que llega su tanda de traducción.
 
 ## Documentación de terceros
 

@@ -49,7 +49,7 @@ Crear un contexto nuevo **exige un ADR**.
 | `WKS-R006` | Búsqueda, exploración, visor, descarga y asistente aplican el mismo filtro de visibilidad: lo del propio taller más lo compartido. |
 
 **Privado:** clientes, coches concretos, documentos no compartidos, anotaciones, vínculos
-entre documento y coche, e intervenciones (Fase 2). **Común:** documentos compartidos,
+entre documento y coche, notas de los códigos de avería e intervenciones (Fase 2). **Común:** documentos compartidos,
 modelos de vehículo, categorías y códigos OBD2.
 
 ## Eventos de dominio

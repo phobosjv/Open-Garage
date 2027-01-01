@@ -26,9 +26,9 @@ bloque de respuesta obligatorio previo. Ver `CLAUDE.md`, sección 10.
 | E7 | [ingestion](ingestion_spec.md) (texto, OCR, y Word y Excel en PDF) | implementado |
 | E8 | [search](search_spec.md) (búsqueda) y [web](web_spec.md) (primeras pantallas) | implementado |
 | E9 | [web](web_spec.md) (visor, exploración y las demás pantallas del taller) | implementado |
-| E10 | obd | pendiente |
+| E10 | [obd](obd_spec.md) (códigos de avería OBD2, ADR-0030) | especificado; falta todo lo demás |
 | E11 | [admin](admin_spec.md) (pantallas de administración), [ops](ops_spec.md) (copias) y [system](system_spec.md) (estado del sistema y registro de administración) | implementado: talleres y cuentas, lo común, el nombre y el logo (ADR-0026 y ADR-0027), las copias de seguridad (ADR-0024 y ADR-0025), y el estado del sistema y el registro de administración (ADR-0028) |
-| E19 | [documents](documents_spec.md), [search](search_spec.md) y [web](web_spec.md) (fechas en los documentos y avisos de lo que caduca) | en curso: el servidor ya guarda las fechas y avisa de lo que caduca (partes 2 y 3), y la web las pone al subir y al corregir y las enseña en la ficha, en las filas y al compartir (parte 4a), y avisa en la ficha del documento, en la del coche (parte 4b) y en el inicio (parte 5a), y el manual de uso lo cuenta (parte 5b); falta instalarlo |
+| E19 | [documents](documents_spec.md), [search](search_spec.md) y [web](web_spec.md) (fechas en los documentos y avisos de lo que caduca) | implementado: las fechas de los documentos y los avisos de lo que caduca, en la ficha del documento, en la del coche y en el inicio, y el manual de uso lo cuenta |
 | E12 | pwa | pendiente |
 
 El orden de la tabla es el de construcción. Los identificadores no se renumeran: E13 a E17

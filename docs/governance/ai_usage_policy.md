@@ -18,12 +18,15 @@
 | Implementación de casos de uso y adaptadores | Alta | Revisión humana antes de fusionar |
 | Escritura de tests | Alta | Revisión humana; los tests no se relajan para que pase el código |
 | Migraciones de base de datos | Media | Revisión obligatoria; se prueban sobre copia |
+| Traducción del catálogo de códigos de avería | Alta: traduce los datos de partida | Glosario fijo, comprobaciones automáticas, una muestra revisada por el propietario y aviso en la aplicación (ADR-0030) |
 | Decisiones de seguridad | Baja: propone, no decide | Decisión humana explícita |
 | Copias de seguridad y restauración en producción | Nula en ejecución | Solo el humano ejecuta |
 
 ## Supervisión
 
-Nada generado por IA llega a `main` sin lectura humana. El criterio operativo es
+Nada generado por IA llega a `main` sin lectura humana. Única excepción: la traducción del
+catálogo de códigos de avería, que son cientos de miles de palabras. La lee una muestra, la
+comprueban pruebas automáticas y la aplicación avisa de que es automática (ADR-0030). El criterio operativo es
 el del recordatorio de `CLAUDE.md`: **colaborador junior muy productivo pero poco
 fiable**. Se lee dos veces antes de fusionar.
 
