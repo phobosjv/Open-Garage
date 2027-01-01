@@ -144,9 +144,11 @@ de seguridad. Quién, qué, cuándo. Nunca el contenido del dato sensible.
 |---|---|---|
 | Códigos genéricos: título, descripción, causas y síntomas | OBDex, revisado entre octubre y noviembre de 2026 | CC0, dominio público |
 | Códigos de marca: título | Wal33D/dtc-database, solo los que dicen su marca | MIT. No dice de dónde salen los datos |
+| Códigos de marca que esa lista no trae: título | OBDb: Volkswagen, Hyundai, Peugeot y Nissan | CC-BY-SA-4.0: se cita, y la traducción de sus textos sigue con la misma licencia |
 
-- Consultadas en enero de 2027: OBDex en el commit `143c98a` y Wal33D/dtc-database en `a39716f`.
-  Por qué estas y qué se descartó: ADR-0030. Sus licencias, en
+- Consultadas en enero de 2027: OBDex en el commit `143c98a`, Wal33D/dtc-database en `a39716f` y
+  OBDb en un commit por marca, que da ADR-0032. Por qué estas y qué se descartó: ADR-0030 y
+  ADR-0032. Sus licencias, en
   [`backend/tools/obd_catalog/LICENSES.md`](../../backend/tools/obd_catalog/LICENSES.md).
 - Se preparan con `backend/tools/obd_catalog`, que lee las fuentes tal como las da GitHub y apunta
   de qué commit salen. La traducción se guarda en su `translations.jsonl`, una vez por texto en
@@ -162,11 +164,12 @@ de seguridad. Quién, qué, cuándo. Nunca el contenido del dato sensible.
   nuevas del catálogo no lo tocan (`OBD-R005`).
 - De OBDex no se toman el coste ni las horas de reparación, ni el alemán.
 - **Límites que hay que reconocer:**
-  - No se sabe de dónde salen los códigos de marca. El propietario lo sabe y acepta el riesgo de
-    derechos de autor.
+  - No se sabe de dónde salen los códigos de la lista de marca de Wal33D/dtc-database. El
+    propietario lo sabe y acepta el riesgo de derechos de autor.
   - Los códigos de marca cubren sobre todo marcas americanas y japonesas. Audi, Cupra, Seat y Skoda
-    usan los de Volkswagen, que son del grupo (ADR-0031). Faltan Renault, Dacia, Peugeot, Citroën,
-    Fiat, Opel, Hyundai y Volvo.
+    usan los de Volkswagen, que son del grupo (ADR-0031). Hyundai y Peugeot tienen los de OBDb, y
+    Citroën usa los de Peugeot (ADR-0032), pero de Peugeot son solo 13. Faltan Renault, Dacia, DS,
+    Fiat, Opel y Volvo.
   - Las descripciones se ven en inglés hasta que llega su tanda de traducción.
 
 ## Documentación de terceros

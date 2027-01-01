@@ -38,7 +38,8 @@ Lo común a toda la API (sesión, cuerpos, errores y paginación) está en
 ```
 
 `brand` es `null` en los genéricos. `also_for` son las otras marcas para las que vale (`OBD-R009`):
-`["Audi", "Cupra", "Seat", "Skoda"]` en los de Volkswagen, y vacía en los demás.
+`["Audi", "Cupra", "Seat", "Skoda"]` en los de Volkswagen, `["Citroën"]` en los de Peugeot, y vacía
+en los demás.
 
 ### Objeto común: código
 
@@ -69,7 +70,7 @@ Lo común a toda la API (sesión, cuerpos, errores y paginación) está en
 | `description` | `null` si no tiene |
 | `description_language` | `es`, o `en` si aún no está traducida (`OBD-R003`). `null` si no hay descripción |
 | `causes[].likelihood` | `high`, `medium`, `low` o `null`. Van de la más a la menos probable |
-| `origin` | `obdex`, `manufacturer_list` o `admin` (`OBD-R004`) |
+| `origin` | `obdex`, `manufacturer_list`, `obdb` o `admin` (`OBD-R004`) |
 | `is_machine_translation` | Si le queda algún texto traducido que el `admin` no ha corregido |
 | `edited_at` | La última vez que lo corrigió el `admin`. `null` si nunca |
 
@@ -241,7 +242,7 @@ El nombre de quien escribió una nota sale de `identity`, como el de las anotaci
 | | `causes` | TEXT | No | JSON: lista de `{text, text_en, likelihood}`. `[]` si no tiene |
 | | `symptoms` | TEXT | No | JSON: lista de `{text, text_en}`. `[]` si no tiene |
 | | `search_key` | TEXT | No | Los dos títulos en minúsculas y sin tildes, para buscar |
-| | `origin` | TEXT | No | `obdex`, `manufacturer_list` o `admin` |
+| | `origin` | TEXT | No | `obdex`, `manufacturer_list`, `obdb` o `admin` |
 | | `translated` | TEXT | No | JSON: los textos que son traducción automática |
 | | `edited` | TEXT | No | JSON: los textos que ha corregido el `admin` (`OBD-R005`) |
 | | `edited_at` | DATETIME | Sí | UTC |

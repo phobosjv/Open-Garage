@@ -84,6 +84,11 @@ pequeño e inventado. Los del catálogo de partida (AC-401 a AC-405) usan el de 
 - **Entonces** el de Volkswagen llega, en la lista y en la ficha, con `also_for`
   `["Audi", "Cupra", "Seat", "Skoda"]`, y el genérico, con `also_for` vacío (`OBD-R009`).
 
+### AC-014 — Un código de Peugeot vale para Citroën
+- **Dado** un código de «Peugeot»
+- **Cuando** se busca y se pide su ficha
+- **Entonces** llega, en la lista y en la ficha, con `also_for` `["Citroën"]` (`OBD-R009`).
+
 ## Casos límite
 
 ### AC-101 — El mismo código en varias marcas
@@ -244,7 +249,16 @@ pequeño e inventado. Los del catálogo de partida (AC-401 a AC-405) usan el de 
 ### AC-405 — Las licencias
 - **Dado** el repositorio
 - **Cuando** se busca el aviso de las fuentes del catálogo
-- **Entonces** está el de la licencia MIT de la lista de códigos de marca, y el reconocimiento a OBDex.
+- **Entonces** está el de la licencia MIT de la lista de códigos de marca, el reconocimiento a OBDex
+  y la cita de OBDb con su licencia, CC-BY-SA-4.0, que dice que la traducción de sus textos sigue
+  con la misma.
+
+### AC-406 — Los de OBDb
+- **Dado** la misma base de datos
+- **Cuando** se miran los códigos con `origin` `obdb`
+- **Entonces** están los de Volkswagen, Hyundai, Peugeot y Nissan de OBDb que la lista no trae con
+  el mismo código y la misma marca, con su título en español.
+- **Y** ninguno repite un código y una marca de la lista.
 
 ## Pantallas
 
@@ -305,7 +319,7 @@ pequeño e inventado. Los del catálogo de partida (AC-401 a AC-405) usan el de 
 | Validaciones, el código, la búsqueda partida y `OBD-R005` | `backend/tests/unit/`, sin base de datos (`TEST-R003`) |
 | AC-001 a AC-301 | `backend/tests/integration/`, con SQLite real |
 | AC-202 y AC-204 | Además, prueba de aislamiento del repositorio de notas con dos talleres (`TEST-R010`) |
-| AC-401, AC-402 y AC-403 | `backend/tests/integration/`, con la migración de verdad, y el guion que prepara el catálogo |
+| AC-401, AC-402, AC-403 y AC-406 | `backend/tests/integration/`, con la migración de verdad, y el guion que prepara el catálogo |
 | AC-404 | A mano, por el propietario |
 | AC-405 | A mano, al revisar el cambio |
 | AC-501 a AC-509 | Recorridos de la web con Playwright, y a mano con un lector de pantalla |
@@ -317,12 +331,12 @@ pequeño e inventado. Los del catálogo de partida (AC-401 a AC-405) usan el de 
 | `OBD-R001` | AC-009, AC-010, AC-011, AC-201, AC-506 |
 | `OBD-R002` | AC-001, AC-009, AC-101, AC-106, AC-206 |
 | `OBD-R003` | AC-005, AC-006, AC-108, AC-503 |
-| `OBD-R004` | AC-005, AC-006, AC-009, AC-010, AC-401, AC-503 |
+| `OBD-R004` | AC-005, AC-006, AC-009, AC-010, AC-401, AC-406, AC-503 |
 | `OBD-R005` | AC-010, AC-107, AC-108, AC-109 |
 | `OBD-R006` | AC-011, AC-105 |
 | `OBD-R007` | AC-007, AC-008, AC-202, AC-203, AC-505 |
 | `OBD-R008` | AC-012, AC-504 |
-| `OBD-R009` | AC-013, AC-111, AC-112, AC-509 |
+| `OBD-R009` | AC-013, AC-014, AC-111, AC-112, AC-509 |
 | `WKS-R001` a `WKS-R005` | AC-202, AC-204 |
 | `SEA-R006` | AC-208, AC-502 |
 | `SEC-R005` | AC-210 |
@@ -330,5 +344,5 @@ pequeño e inventado. Los del catálogo de partida (AC-401 a AC-405) usan el de 
 | `API-R004` | AC-102 |
 | `DATA-R004` | AC-401, AC-403 |
 | `DATA-R009` | AC-208, AC-209 |
-| `PERS-R004` | AC-401, AC-402 |
+| `PERS-R004` | AC-401, AC-402, AC-406 |
 | `WEB-R002`, `WEB-R008`, `WEB-R009` | AC-502, AC-505, AC-506, AC-508 |

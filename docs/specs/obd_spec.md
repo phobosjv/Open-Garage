@@ -3,7 +3,7 @@
 - **Contexto:** `obd`
 - **Épica:** `E10`
 - **Estado:** aprobada
-- **ADRs relacionados:** 0012, 0020, 0030, 0031
+- **ADRs relacionados:** 0012, 0020, 0030, 0031, 0032
 
 ## Propósito
 
@@ -13,7 +13,8 @@ suele pasar, qué se nota, qué documentos lo nombran y qué apuntó el taller l
 ## Alcance
 
 - Un catálogo común de códigos OBD2: los genéricos y los de marca, en español (ADR-0030). Los de
-  Volkswagen valen también para Audi, Cupra, Seat y Skoda (ADR-0031).
+  Volkswagen valen también para Audi, Cupra, Seat y Skoda (ADR-0031), y los de Peugeot, para
+  Citroën (ADR-0032).
 - Buscar un código por su número, por su principio o por palabras de su título.
 - La ficha de un código: título, descripción, causas y síntomas, de dónde salen esos textos, los
   documentos que lo mencionan y las notas del taller.
@@ -66,15 +67,15 @@ Los documentos que menciona la ficha son los que esa cuenta ya ve al buscar.
 | `OBD-R006` | Borrar un código es definitivo. Las notas de los talleres sobre él se conservan, y vuelven si se crea otra vez con el mismo código y la misma marca. |
 | `OBD-R007` | Las notas de un código son privadas del taller. Una nota es un texto. La modifica quien la escribió; la borran esa persona y el responsable del taller. Borrarla es definitivo. |
 | `OBD-R008` | La ficha de un código muestra los documentos que lo mencionan, con el mismo filtro que la búsqueda (`WKS-R006`). |
-| `OBD-R009` | Los códigos de Volkswagen valen también para Audi, Cupra, Seat y Skoda, y lo dicen. Esas marcas pueden tener además códigos propios. |
+| `OBD-R009` | Los códigos de Volkswagen valen también para Audi, Cupra, Seat y Skoda, y los de Peugeot, para Citroën, y lo dicen. Esas marcas pueden tener además códigos propios. |
 
 Aclaraciones:
 
 - **`OBD-R002`.** «P1000» de Ford y «P1000» de Mazda son dos códigos; «P0300» genérico es uno. Para
   cambiar el código o la marca, se borra y se crea otro.
-- **`OBD-R004`.** Hay tres orígenes: OBDex, la lista de códigos de marca y el `admin`. Cuando el
-  `admin` corrige un código, la ficha dice que lo ha corregido y cuándo. Dice que tiene traducción
-  automática mientras le quede algún texto traducido que el `admin` no haya corregido.
+- **`OBD-R004`.** Hay cuatro orígenes: OBDex, la lista de códigos de marca, OBDb y el `admin`.
+  Cuando el `admin` corrige un código, la ficha dice que lo ha corregido y cuándo. Dice que tiene
+  traducción automática mientras le quede algún texto traducido que el `admin` no haya corregido.
 - **`OBD-R005`.** Cuenta cada texto por separado: título, descripción, causas y síntomas. Si el `admin`
   corrige el título, la descripción sigue llegando traducida en su tanda. Añadir o quitar códigos del
   catálogo de partida exige otra decisión.
@@ -82,10 +83,11 @@ Aclaraciones:
   ve ni borra las notas de otros talleres (`WKS-R005`).
 - **`OBD-R008`.** Es la búsqueda de siempre, con el código como texto y buscando dentro de los
   documentos y de las anotaciones del taller. No añade ninguna ruta.
-- **`OBD-R009`.** Son códigos del grupo entero (ADR-0031). La lista de marcas es fija, y las
-  marcas se comparan como en `VEH-R006`: vale para todo código de Volkswagen, también los que
-  añade el `admin`. Un código propio de Seat es otro código (`OBD-R002`) y sale junto al de
-  Volkswagen. Las notas sobre el de Volkswagen son de ese código, sea cual sea el coche del taller.
+- **`OBD-R009`.** Son códigos del grupo entero (ADR-0031 y ADR-0032). La lista de marcas es fija, y
+  las marcas se comparan como en `VEH-R006`: vale para todo código de Volkswagen o de Peugeot,
+  también los que añade el `admin`. Un código propio de Seat es otro código (`OBD-R002`) y sale
+  junto al de Volkswagen. Las notas sobre el de Volkswagen son de ese código, sea cual sea el coche
+  del taller.
 
 ## Buscar
 
@@ -96,7 +98,8 @@ Aclaraciones:
   las mayúsculas ni las tildes, y una palabra vale si es el principio de otra.
 - **Sin texto**: todos.
 - Siempre por orden de código. Con el mismo código, primero el genérico y después por marca.
-- Un código de Volkswagen sale una vez, con su marca, y no una por cada marca del grupo (`OBD-R009`).
+- Un código de Volkswagen o de Peugeot sale una vez, con su marca, y no una por cada marca para la
+  que vale (`OBD-R009`).
 - Lo que se busca no se guarda ni va en la dirección (`SEA-R006`).
 
 ## Invariantes
@@ -139,6 +142,8 @@ Entra con una migración y un fichero de datos al lado (`PERS-R004`, ADR-0030):
 - **Genéricos**: los 9.533 de OBDex, con título, descripción, causas con su probabilidad y síntomas.
 - **De marca**: los de la lista de códigos de marca que dicen su marca, solo con su título. Las marcas
   que repiten la misma lista, como las de General Motors, la llevan cada una.
+- **De OBDb**: los de marca que la lista no trae con el mismo código y la misma marca, solo con su
+  título: de Volkswagen, Hyundai, Peugeot y Nissan (ADR-0032).
 - **En español**: títulos, causas, síntomas y códigos de marca. Las descripciones se quedan en inglés,
   y llegan traducidas por tandas, cada una con su migración (`OBD-R005`).
 - La traducción se comprueba sola antes de guardarla: no cambia ningún código, banco, sensor,
@@ -151,10 +156,10 @@ Su origen, sus licencias y cómo se tradujo están en
 
 - **En el menú**, «Códigos de avería», para todas las cuentas.
 - **Buscar**: una caja de búsqueda y la lista de resultados, por páginas. Cada fila dice el código, la
-  marca si la tiene y el título; los de Volkswagen dicen también «Audi, Cupra, Seat y Skoda». Una
-  búsqueda sin resultados lo dice, y sugiere probar con el principio del código.
+  marca si la tiene y el título; los de Volkswagen y Peugeot dicen también para qué otras marcas
+  valen. Una búsqueda sin resultados lo dice, y sugiere probar con el principio del código.
 - **La ficha** de un código:
-  - su código, su marca y su sistema, y en los de Volkswagen, las otras marcas para las que vale;
+  - su código, su marca y su sistema, y las otras marcas para las que vale, si las hay;
   - el título, la descripción, las causas, con su probabilidad, y los síntomas;
   - de dónde salen, y si es una traducción automática o la ha corregido la administración;
   - los documentos que lo mencionan, como en la búsqueda, con un enlace para verlos todos;
