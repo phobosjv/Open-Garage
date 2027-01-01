@@ -5,4 +5,4 @@ prueba lo comprueba. Se sube en un commit propio justo antes de instalar. Va tam
 de seguridad, que asi dice que entrega la hizo.
 """
 
-VERSION = "2026.12.31"
+VERSION = "2027.01.01"
