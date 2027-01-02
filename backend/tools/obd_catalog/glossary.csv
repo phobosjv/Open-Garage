@@ -80,6 +80,7 @@ connector,conector,
 ground,masa,
 slippery ground,deslizante|resbaladiz,Suelo que resbala: no es la masa eléctrica
 ground contact,masa|suelo,Contacto de masa o golpe contra el suelo
+ground pad,placa|suelo,Placa de carga inductiva en el suelo: no es la masa eléctrica
 short to battery,cortocircuito a positivo|cortocircuito a batería,
 shorted to battery,cortocircuito a positivo|cortocircuito a batería,
 short to voltage,cortocircuito a positivo,
@@ -114,6 +115,7 @@ check engine light,testigo de avería,
 malfunction indicator lamp,testigo de avería,
 MIL,testigo de avería,
 A/C,aire acondicionado|A/A|climatiz,
+Switch A/C,a/c,Interruptores o sensores A y C: no es el aire acondicionado
 malfunction,avería|fallo|mal funcionamiento,
 faulty,averiad|defectuos,Raíz: vale en masculino y femenino y en plural
 defective,defectuos|averiad,Raíz
