@@ -5,6 +5,7 @@
     accept tanda.json --batch 2027-01-01-muestra
     review FUENTES -o muestra.html
     status FUENTES
+    export FUENTES -o ../alembic/versions/FECHA_codigos_de_averia.jsonl
 
 FUENTES son `--obdex`, `--brands` y `--obdb`: los .tar.gz de OBDex, de Wal33D/dtc-database y de
 cada marca de OBDb con lista propia (ADR-0032), descargados de GitHub en el commit que se quiera.
@@ -12,7 +13,8 @@ De OBDb solo entran los codigos que la lista de marca no trae.
 
 «pending» escribe los textos aun sin traducir; se rellena «es» en cada uno, y «accept» guarda en
 la memoria los que pasan las comprobaciones. Los que no, los dice y no los guarda. «review» hace
-la pagina con la que el propietario revisa la muestra.
+la pagina con la que el propietario revisa la muestra. «export» escribe el fichero de datos que
+carga la migracion, y solo si todo esta traducido.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+from obd_catalog.catalog import MANUFACTURER_LIST, OBDB, OBDEX, catalog_rows, write_catalog
 from obd_catalog.checks import load_glossary, problems
 from obd_catalog.memory import LIMITS, Translation, load, save, texts_of
 from obd_catalog.sources import (
@@ -113,6 +116,25 @@ def _status(args: argparse.Namespace) -> int:
     return 0
 
 
+def _export(args: argparse.Namespace) -> int:
+    """Dice de que commit sale cada fuente, para la migracion que lo carga."""
+    obdex, brand_list = read_obdex(args.obdex), read_manufacturer_list(args.brands)
+    obdb = [read_obdb(archive) for archive in args.obdb]
+    by_origin = {
+        OBDEX: obdex.codes,
+        MANUFACTURER_LIST: brand_list.codes,
+        OBDB: missing_from([code for each in obdb for code in each.codes], brand_list.codes),
+    }
+    rows = catalog_rows(by_origin, {en: each.es for en, each in load().items()})
+    write_catalog(rows, args.output)
+    counts = ", ".join(f"{len(codes)} de {origin}" for origin, codes in by_origin.items())
+    print(f"{len(rows)} códigos en {args.output}: {counts}")
+    print(f"OBDex {obdex.version}\nLista de marca {brand_list.version}")
+    for each in obdb:
+        print(f"OBDb, {each.codes[0].brand} {each.version}")
+    return 0
+
+
 def _codes(args: argparse.Namespace, only_sample: bool) -> list[SourceCode]:
     brand_list = read_manufacturer_list(args.brands).codes
     obdb = [code for archive in args.obdb for code in read_obdb(archive).codes]
@@ -165,6 +187,9 @@ def _parser() -> argparse.ArgumentParser:
     review.add_argument("-o", "--output", type=Path, required=True)
     review.set_defaults(run=_review)
     _with_sources(commands.add_parser("status", help="cuánto falta")).set_defaults(run=_status)
+    export = _with_sources(commands.add_parser("export", help="el fichero para la migración"))
+    export.add_argument("-o", "--output", type=Path, required=True)
+    export.set_defaults(run=_export)
     return parser
 
 

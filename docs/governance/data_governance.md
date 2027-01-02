@@ -153,7 +153,9 @@ de seguridad. Quién, qué, cuándo. Nunca el contenido del dato sensible.
 - Se preparan con `backend/tools/obd_catalog`, que lee las fuentes tal como las da GitHub y apunta
   de qué commit salen. La traducción se guarda en su `translations.jsonl`, una vez por texto en
   inglés y con la tanda de la que sale. Las pruebas comprueban de nuevo toda la traducción guardada
-  con el glosario del momento.
+  con el glosario del momento. Su orden `export` escribe el fichero de datos que carga la migración,
+  una línea por código con su fuente y sus textos en español y en inglés, y solo si está todo
+  traducido.
 - **Traducidas al español con IA** (Claude Opus 5.5) al preparar los datos, con un glosario fijo y comprobaciones
   automáticas: ningún código, banco, sensor, cilindro, número ni unidad cambia. El propietario
   revisa una muestra de los códigos más comunes antes de dar por buena cada forma de traducir. Nadie
