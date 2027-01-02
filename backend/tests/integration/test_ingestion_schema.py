@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from contextlib import closing
+from pathlib import Path
 
 import pytest
 from alembic import command
@@ -28,6 +29,12 @@ from app.shared.pagination import Page
 pytestmark = pytest.mark.usefixtures("no_initial_models")
 
 SOURCE = TextSource(TextOrigin.NATIVE, Engine("pdftotext", "25.03"), NOW)
+
+
+@pytest.fixture(scope="module")
+def migrated_database(catalog_database: Path) -> Path:
+    """Con el catalogo de partida: subir de version lo vuelve a poner (ADR-0030)."""
+    return catalog_database
 
 
 @pytest.fixture

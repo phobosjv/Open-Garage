@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import shutil
+import sqlite3
 from collections.abc import Callable, Iterator
+from contextlib import closing
 from pathlib import Path
 
 import pytest
@@ -35,8 +37,11 @@ TEMPLATE_KEY = "clave-de-prueba-solo-para-migrar-una-vez"
 
 
 @pytest.fixture(scope="session")
-def migrated_database(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Migrar una vez y copiar: la lista de modelos haria lenta cada prueba."""
+def catalog_database(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Migrar una vez y copiar: la lista de modelos haria lenta cada prueba.
+
+    Con el catalogo de codigos de averia de partida, el de verdad (AC-401).
+    """
     folder = tmp_path_factory.mktemp("migrada")
     with pytest.MonkeyPatch.context() as patch:
         for name in Settings.model_fields:
@@ -45,6 +50,22 @@ def migrated_database(tmp_path_factory: pytest.TempPathFactory) -> Path:
         settings = Settings(_env_file=None, secret_key=TEMPLATE_KEY, database_path=database)
     migrate(settings)
     return settings.database_path
+
+
+@pytest.fixture(scope="session")
+def migrated_database(tmp_path_factory: pytest.TempPathFactory, catalog_database: Path) -> Path:
+    """La misma, sin el catalogo de codigos de averia.
+
+    Con el, cada copia y cada lectura de `saved` moverian 43 MB. Las pruebas de `obd` usan uno
+    pequeño e inventado; las del catalogo de partida, `catalog_database`.
+    """
+    database = tmp_path_factory.mktemp("sin-catalogo") / "taller.db"
+    shutil.copy(catalog_database, database)
+    with closing(sqlite3.connect(database)) as db:
+        db.execute("DELETE FROM trouble_code")
+        db.commit()
+        db.execute("VACUUM")
+    return database
 
 
 @pytest.fixture

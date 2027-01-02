@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from app.config import Settings
 from app.container_identity import IdentityProviders
+from app.container_obd import ObdProviders
 from app.container_ops import OpsProviders
 from app.contexts.customers.adapters.repositories import customers_transaction
 from app.contexts.customers.application.customers import Customers
@@ -105,7 +106,7 @@ def _document_events(session: Session) -> EventPublisher:
     return bus
 
 
-class Container(OpsProviders, IdentityProviders):
+class Container(OpsProviders, IdentityProviders, ObdProviders):
     """Contenedor de dependencias. Cada contexto anade aqui sus proveedores.
 
     Las pruebas pasan un reloj simulado y un Argon2id barato. Todo lo demas es lo real.

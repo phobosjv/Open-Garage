@@ -234,3 +234,8 @@ def test_the_errors_say_what_happened() -> None:
     exists = TroubleCodeExistsError("p0300")
     assert exists.message == "Ese código ya existe"
     assert exists.details == {"existing_id": "p0300"}
+
+
+def test_a_duplicate_found_by_the_database_does_not_say_which() -> None:
+    """La base de datos tiene la ultima palabra, pero no dice cual es el que ya estaba."""
+    assert TroubleCodeExistsError().details == {}

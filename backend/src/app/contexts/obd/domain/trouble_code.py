@@ -43,10 +43,14 @@ class TroubleCodeNotFoundError(NotFoundError):
 
 
 class TroubleCodeExistsError(ConflictError):
-    """El catalogo es publico: decir cual es no revela nada de otro taller."""
+    """El catalogo es publico: decir cual es no revela nada de otro taller.
 
-    def __init__(self, existing_id: str) -> None:
-        super().__init__("Ese código ya existe", {"existing_id": existing_id})
+    Sin `existing_id` cuando lo rechaza la base de datos, que no dice cual es.
+    """
+
+    def __init__(self, existing_id: str | None = None) -> None:
+        details: dict[str, object] = {} if existing_id is None else {"existing_id": existing_id}
+        super().__init__("Ese código ya existe", details)
 
 
 class NewTroubleCode(TypedDict):
