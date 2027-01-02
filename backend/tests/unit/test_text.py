@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from app.shared.errors import ValidationError
-from app.shared.text import one_line, plain, several_lines
+from app.shared.text import comparable, one_line, plain, several_lines
 
 
 @pytest.mark.parametrize(
@@ -27,6 +27,22 @@ def test_names_are_sorted_as_a_person_would() -> None:
     names = ["Zoe", "bruno", "Ana", "Álvaro"]
 
     assert sorted(names, key=plain) == ["Álvaro", "Ana", "bruno", "Zoe"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Škoda", "skoda"),
+        ("SKODA", "skoda"),
+        ("Mercedes-Benz", "mercedesbenz"),
+        ("mercedes benz", "mercedesbenz"),
+        ("Peugeot 206+", "peugeot206+"),
+        ("¡...!", ""),
+    ],
+)
+def test_comparable_keeps_only_letters_digits_and_plus(text: str, expected: str) -> None:
+    """VEH-R006 y OBD-R002: no cuentan las mayusculas, las tildes, los espacios ni los signos."""
+    assert comparable(text) == expected
 
 
 def test_a_line_is_tidied() -> None:

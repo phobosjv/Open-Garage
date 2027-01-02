@@ -14,7 +14,6 @@ import sqlalchemy as sa
 from sqlalchemy.orm import Session as DbSession
 
 from app.contexts.vehicles.adapters.tables import VehicleModelRow, VehicleUnitRow
-from app.contexts.vehicles.domain.values import comparable
 from app.contexts.vehicles.domain.vehicle_model import (
     ChosenModelNotFoundError,
     Fuel,
@@ -44,6 +43,7 @@ from app.shared.audit import AuditLog
 from app.shared.errors import ConflictError
 from app.shared.pagination import Page, PagedResult
 from app.shared.search import SearchWord, mention_all
+from app.shared.text import comparable
 
 _FOREIGN_KEY = "FOREIGN KEY constraint failed"
 

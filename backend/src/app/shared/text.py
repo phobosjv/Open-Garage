@@ -9,6 +9,7 @@ from functools import lru_cache
 from app.shared.errors import ValidationError
 
 _NOT_ASCII = re.compile(r"[^\x00-\x7f]")
+_NOT_COMPARED = re.compile(r"[^a-z0-9+]")
 
 
 def plain(text: str) -> str:
@@ -17,6 +18,14 @@ def plain(text: str) -> str:
         return text.lower()
     decomposed = unicodedata.normalize("NFKD", text)
     return "".join(char for char in decomposed if not unicodedata.combining(char)).lower()
+
+
+def comparable(text: str) -> str:
+    """Dos textos con el mismo resultado cuentan como el mismo (VEH-R006, OBD-R002).
+
+    El `+` se conserva porque distingue modelos: el 206+ no es el 206.
+    """
+    return _NOT_COMPARED.sub("", plain(text))
 
 
 @lru_cache(maxsize=1024)

@@ -2,24 +2,14 @@
 
 from __future__ import annotations
 
-import re
-
 from app.shared.errors import ValidationError
-from app.shared.text import plain
+from app.shared.text import comparable
 
 FIRST_YEAR = 1950
 
 
 def invalid(message: str, *fields: str) -> ValidationError:
     return ValidationError(message, {"fields": list(fields)})
-
-
-def comparable(text: str) -> str:
-    """Dos textos con el mismo resultado cuentan como el mismo (VEH-R006).
-
-    El `+` se conserva porque distingue modelos: el 206+ no es el 206.
-    """
-    return re.sub(r"[^a-z0-9+]", "", plain(text))
 
 
 def valid_text(text: str, field: str, label: str, max_length: int) -> str:

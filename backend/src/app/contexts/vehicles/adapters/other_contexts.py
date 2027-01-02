@@ -13,8 +13,8 @@ from sqlalchemy.orm import Session as DbSession
 from sqlalchemy.orm import aliased
 
 from app.contexts.vehicles.adapters.tables import VehicleModelRow, VehicleUnitRow
-from app.contexts.vehicles.domain.values import comparable
 from app.shared.search import SearchWord
+from app.shared.text import comparable
 
 _STILL_MADE = 9_999
 

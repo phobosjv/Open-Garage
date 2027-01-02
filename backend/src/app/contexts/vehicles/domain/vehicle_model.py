@@ -7,15 +7,10 @@ from datetime import datetime
 from enum import StrEnum
 from typing import NotRequired, TypedDict, Unpack
 
-from app.contexts.vehicles.domain.values import (
-    FIRST_YEAR,
-    comparable,
-    ensure_between,
-    invalid,
-    valid_name,
-)
+from app.contexts.vehicles.domain.values import FIRST_YEAR, ensure_between, invalid, valid_name
 from app.shared.errors import ConflictError, NotFoundError, ValidationError
 from app.shared.ids import new_id
+from app.shared.text import comparable
 
 
 class ModelNotFoundError(NotFoundError):
